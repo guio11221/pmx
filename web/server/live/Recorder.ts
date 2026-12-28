@@ -1,0 +1,117 @@
+import type { LinkApp } from "../../../src/shared/link.ts";
+import type { AppEvent } from "../../../src/shared/protocol.ts";
+import type { Database } from "../database.ts";
+
+const MINUTE_MS = 60_000;
+const CLEANUP_MS = 60 * MINUTE_MS;
+const DAY_MS = 24 * 60 * MINUTE_MS;
+/** O maior período que a página mostra. */
+const KEEP_DAYS = 30;
+
+interface Minute {
+  machineId: string;
+  key: string;
+  at: number;
+  cpuSum: number;
+  cpuMax: number;
+  memoryMax: number;
+  count: number;
+}
+
+/** Grava no banco o consumo, resumido por minuto, e os eventos dos apps. */
+export class Recorder {
+  private readonly db: Database;
+  private readonly onError: (error: unknown) => void;
+  private minutes = new Map<string, Minute>();
+  /** Id no banco de cada app já visto. */
+  private readonly appIds = new Map<string, Promise<string>>();
+  private readonly timers: NodeJS.Timeout[];
+
+  constructor(db: Database, onError: (error: unknown) => void) {
+    this.db = db;
+    this.onError = onError;
+    this.timers = [
+      setInterval(() => void this.flush().catch(onError), MINUTE_MS / 4),
+      setInterval(() => void this.cleanUp().catch(onError), CLEANUP_MS),
+    ];
+    void this.cleanUp().catch(onError);
+  }
+
+  /** Junta uma leitura ao minuto dela. Usa o relógio do servidor, igual para todas as máquinas. */
+  addUsage(machineId: string, apps: LinkApp[], now = Date.now()): void {
+    const at = Math.floor(now / MINUTE_MS) * MINUTE_MS;
+    for (const app of apps) {
+      if (app.status !== "online") continue;
+      const id = `${machineId} ${app.key} ${at}`;
+      const minute = this.minutes.get(id) ?? { machineId, key: app.key, at, cpuSum: 0, cpuMax: 0, memoryMax: 0, count: 0 };
+      minute.cpuSum += app.cpuPercent;
+      minute.cpuMax = Math.max(minute.cpuMax, app.cpuPercent);
+      minute.memoryMax = Math.max(minute.memoryMax, app.memoryBytes);
+      minute.count++;
+      this.minutes.set(id, minute);
+    }
+  }
+
+  /** O agente reenvia os eventos antigos ao reconectar. Devolve só os que ainda não estavam no banco. */
+  async addEvents(machineId: string, events: AppEvent[]): Promise<AppEvent[]> {
+    const oldest = Date.now() - KEEP_DAYS * DAY_MS;
+    const recent = events.filter((event) => event.at > oldest);
+    if (!recent.length) return [];
+    const data = await Promise.all(
+      recent.map(async ({ app, at, type, detail }) => ({ appId: await this.appId(machineId, app), at: new Date(at), type, detail })),
+    );
+    const added = await this.db.event.createManyAndReturn({ data, skipDuplicates: true, include: { app: true } });
+    return added.map(({ app, at, type, detail }) => ({ app: app.key, at: at.getTime(), type: type as AppEvent["type"], detail: detail ?? undefined }));
+  }
+
+  /** Grava os minutos que já terminaram ou, ao encerrar, todos. */
+  async flush(all = false): Promise<void> {
+    const current = Math.floor(Date.now() / MINUTE_MS) * MINUTE_MS;
+    const done = [...this.minutes].filter(([, minute]) => all || minute.at < current);
+    if (!done.length) return;
+    for (const [id] of done) this.minutes.delete(id);
+    const data = await Promise.all(
+      done.map(async ([, m]) => ({
+        appId: await this.appId(m.machineId, m.key),
+        at: new Date(m.at),
+        cpuAverage: m.cpuSum / m.count,
+        cpuMax: m.cpuMax,
+        memoryMax: BigInt(Math.round(m.memoryMax)),
+      })),
+    );
+    await this.db.metric.createMany({ data, skipDuplicates: true });
+  }
+
+  /** Uma máquina removida leva os dados dela junto. */
+  forget(machineId: string): void {
+    for (const [id, minute] of this.minutes) if (minute.machineId === machineId) this.minutes.delete(id);
+    for (const id of this.appIds.keys()) if (id.startsWith(`${machineId} `)) this.appIds.delete(id);
+  }
+
+  async close(): Promise<void> {
+    this.timers.forEach(clearInterval);
+    await this.flush(true).catch(this.onError);
+  }
+
+  /** O id do app no banco, criado se for a primeira vez dele. */
+  appId(machineId: string, key: string): Promise<string> {
+    const id = `${machineId} ${key}`;
+    let found = this.appIds.get(id);
+    if (!found) {
+      found = this.db.app
+        .upsert({ where: { machineId_key: { machineId, key } }, create: { machineId, key }, update: {} })
+        .then((app) => app.id);
+      this.appIds.set(id, found);
+      found.catch(() => this.appIds.delete(id)); // A próxima vez tenta de novo.
+    }
+    return found;
+  }
+
+  private async cleanUp(): Promise<void> {
+    const at = { lt: new Date(Date.now() - KEEP_DAYS * DAY_MS) };
+    await this.db.metric.deleteMany({ where: { at } });
+    await this.db.event.deleteMany({ where: { at } });
+    await this.db.issueHour.deleteMany({ where: { at } });
+    await this.db.issue.deleteMany({ where: { lastSeenAt: at } });
+  }
+}

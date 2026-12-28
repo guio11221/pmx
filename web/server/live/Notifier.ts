@@ -1,0 +1,123 @@
+import type { AppEvent } from "../../../src/shared/protocol.ts";
+import type { AlertSettings } from "../../shared/api.ts";
+import type { Database } from "../database.ts";
+import type { Issue, Machine } from "../generated/client.ts";
+
+/** O mesmo aviso não se repete antes disso: um app que cai sem parar geraria uma enxurrada. */
+const REPEAT_MS = 5 * 60_000;
+const SEND_TIMEOUT_MS = 10_000;
+/** Ao reconectar chegam eventos antigos, que já não são notícia. */
+const NEWS_MS = 10 * 60_000;
+const MAX_LENGTH = 1500;
+
+const EVENTS: Partial<Record<AppEvent["type"], { setting: "crashed" | "gaveUp" | "unhealthy"; text: string }>> = {
+  crashed: { setting: "crashed", text: "caiu e será reiniciado" },
+  "gave-up": { setting: "gaveUp", text: "caiu demais e ficou parado" },
+  failed: { setting: "gaveUp", text: "não iniciou" },
+  unhealthy: { setting: "unhealthy", text: "parou de responder" },
+};
+
+export const DEFAULT_ALERTS: AlertSettings = { crashed: true, gaveUp: true, unhealthy: true, issue: true, offline: true, offlineSeconds: 120 };
+
+type OwnedMachine = Pick<Machine, "id" | "name" | "userId">;
+
+/** Avisa sobre problemas no Slack, no Discord ou em um endereço seu. */
+export class Notifier {
+  private readonly db: Database;
+  private readonly onError: (error: unknown) => void;
+  private readonly sentAt = new Map<string, number>();
+  private readonly offlineTimers = new Map<string, NodeJS.Timeout>();
+  /** Máquinas cuja queda foi avisada, para avisar também a volta. */
+  private readonly reportedOffline = new Set<string>();
+
+  constructor(db: Database, onError: (error: unknown) => void) {
+    this.db = db;
+    this.onError = onError;
+  }
+
+  events(machine: OwnedMachine, events: AppEvent[], now: number): void {
+    for (const { app, type, at, detail } of events) {
+      const event = EVENTS[type];
+      if (!event || at < now - NEWS_MS) continue;
+      this.notify(machine, event.setting, `${app} ${type}`, `${app} ${event.text}${detail ? `: ${detail}` : ""}`);
+    }
+  }
+
+  /** `app`: "projeto/app". */
+  issues(machine: OwnedMachine, issues: Array<Pick<Issue, "id" | "title" | "source"> & { app: string }>): void {
+    for (const { id, app, title, source } of issues) this.notify(machine, "issue", id, `Erro novo em ${app}: ${title}${source ? ` (${source})` : ""}`);
+  }
+
+  online(machine: OwnedMachine): void {
+    clearTimeout(this.offlineTimers.get(machine.id));
+    this.offlineTimers.delete(machine.id);
+    if (this.reportedOffline.delete(machine.id)) this.notify(machine, "offline", "online", "O servidor voltou a se conectar");
+  }
+
+  /** Só avisa se a máquina não voltar no tempo escolhido. */
+  async offline(machine: OwnedMachine): Promise<void> {
+    const { offline, offlineSeconds } = await this.settings(machine.userId);
+    if (!offline) return;
+    clearTimeout(this.offlineTimers.get(machine.id));
+    const timer = setTimeout(async () => {
+      this.offlineTimers.delete(machine.id);
+      const exists = await this.db.machine.count({ where: { id: machine.id } }).catch(() => 0);
+      if (!exists) return; // Foi removida do painel, e não é um problema.
+      this.reportedOffline.add(machine.id);
+      this.notify(machine, "offline", "offline", `O servidor está desconectado há mais de ${offlineSeconds} segundos`);
+    }, offlineSeconds * 1000);
+    this.offlineTimers.set(machine.id, timer);
+  }
+
+  /** A máquina saiu do painel. */
+  forget(machineId: string): void {
+    clearTimeout(this.offlineTimers.get(machineId));
+    this.offlineTimers.delete(machineId);
+    this.reportedOffline.delete(machineId);
+  }
+
+  close(): void {
+    this.offlineTimers.forEach(clearTimeout);
+  }
+
+  async settings(userId: string): Promise<AlertSettings> {
+    const saved = await this.db.alerts.findUnique({ where: { userId }, omit: { userId: true } });
+    return saved ? { ...saved, webhookUrl: saved.webhookUrl ?? undefined } : DEFAULT_ALERTS;
+  }
+
+  private notify(machine: OwnedMachine, setting: keyof typeof DEFAULT_ALERTS, id: string, text: string): void {
+    const key = `${machine.id} ${id}`;
+    const now = Date.now();
+    if (now - (this.sentAt.get(key) ?? 0) < REPEAT_MS) return;
+    for (const [old, at] of this.sentAt) if (now - at > REPEAT_MS) this.sentAt.delete(old);
+    this.sentAt.set(key, now);
+    void this.settings(machine.userId)
+      .then((settings) => (settings[setting] && settings.webhookUrl ? sendWebhook(settings.webhookUrl, `[${machine.name}] ${text}`) : undefined))
+      .catch(this.onError);
+  }
+}
+
+/** Slack e Discord esperam campos diferentes. Os outros recebem os dois e usam o que quiserem. */
+export async function sendWebhook(url: string, message: string): Promise<void> {
+  const text = message.slice(0, MAX_LENGTH);
+  const { hostname } = new URL(url);
+  const forSlack = text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+  // O texto vem do log dos apps: sem isto, um "@everyone" nele chamaria todo mundo.
+  const discord = { content: text, allowed_mentions: { parse: [] } };
+  const body = hostname === "hooks.slack.com" ? { text: forSlack } : /(^|\.)discord(app)?\.com$/.test(hostname) ? discord : { text, ...discord };
+  let status: number;
+  try {
+    const response = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      redirect: "manual",
+      signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
+    });
+    await response.body?.cancel();
+    status = response.status;
+  } catch {
+    throw new Error(`Aviso não entregue: sem resposta de ${hostname}.`); // Sem o endereço inteiro, que é um segredo.
+  }
+  if (status < 200 || status > 299) throw new Error(`Aviso não entregue: ${hostname} respondeu ${status}.`);
+}

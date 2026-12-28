@@ -13,6 +13,8 @@ Fica em `%USERPROFILE%\.pmx`:
 ├── state.json        o que está rodando agora
 ├── events.jsonl      histórico, um evento por linha
 ├── daemon.log        log do próprio PMX
+├── link.json         endereço e token do painel web
+├── agent.log         log da conexão com o painel web
 └── logs/
     └── loja/
         ├── api-out.log
@@ -22,6 +24,7 @@ Fica em `%USERPROFILE%\.pmx`:
 | Arquivo | Pode editar? |
 | --- | --- |
 | `config.json` | Sim. É relido a cada comando |
+| `link.json` | Não. Use `pmx link` e `pmx unlink`. Tem um token, então não o compartilhe |
 | Os outros | Não. O PMX os regrava |
 
 Os arquivos JSON são gravados em um temporário e depois renomeados, então uma queda de energia não os deixa pela metade.

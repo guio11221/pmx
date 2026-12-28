@@ -124,4 +124,4 @@ Para desligar em um app, use `"autorestart": false`.
 
 ---
 
-Próximo: [Logs](logs.md)
+Próximo: [Painel web](painel-web.md)

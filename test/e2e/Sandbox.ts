@@ -6,7 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
-export const CLI = path.resolve("src/cli/main.ts");
+export const CLI = path.join(import.meta.dirname, "..", "..", "src", "cli", "main.ts");
 
 /** Servidor que cria um filho, como fazem as ferramentas de dev. */
 const SERVER = `const { spawn } = require("child_process");

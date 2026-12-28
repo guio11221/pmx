@@ -6,12 +6,14 @@ import { FlushCommand } from "./commands/FlushCommand.ts";
 import { HistoryCommand } from "./commands/HistoryCommand.ts";
 import { InitCommand } from "./commands/InitCommand.ts";
 import { KillCommand } from "./commands/KillCommand.ts";
+import { LinkCommand } from "./commands/LinkCommand.ts";
 import { ListCommand } from "./commands/ListCommand.ts";
 import { LogsCommand } from "./commands/LogsCommand.ts";
 import { MonitCommand } from "./commands/MonitCommand.ts";
 import { RestartCommand } from "./commands/RestartCommand.ts";
 import { StartCommand } from "./commands/StartCommand.ts";
 import { StopCommand } from "./commands/StopCommand.ts";
+import { UnlinkCommand } from "./commands/UnlinkCommand.ts";
 import { DaemonClient } from "./DaemonClient.ts";
 
 const HELP_NAMES = ["help", "--help", "-h"];
@@ -31,6 +33,8 @@ export class Cli {
     new LogsCommand(),
     new HistoryCommand(),
     new FlushCommand(),
+    new LinkCommand(),
+    new UnlinkCommand(),
     new KillCommand(),
   ];
 

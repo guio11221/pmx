@@ -24,8 +24,9 @@ O PMX inicia, monitora e reinicia os projetos que você roda em desenvolvimento 
 - **Para de verdade:** encerra o `npm run dev` e tudo o que ele abriu, liberando a porta.
 - **Resistente:** se o PMX cair, os apps continuam rodando e são retomados.
 - **Monitoramento:** painel ao vivo, checagem de saúde, limite de memória e histórico de quedas.
+- **Painel web:** site com login para acompanhar e controlar vários computadores, com histórico. [Como instalar](docs/guia/painel-web.md).
 - **Logs organizados:** saída e erros em arquivos separados, mostrados juntos.
-- **Leve:** nenhuma dependência além do Node.
+- **Leve:** nenhuma dependência além do Node. Só o painel web, que é opcional, usa Postgres e outros pacotes.
 
 ## Instalação
 
@@ -55,6 +56,7 @@ pmx start
 | `pmx list` | Lista os apps |
 | `pmx logs api` | Acompanha a saída e os erros |
 | `pmx monit` | Abre o painel ao vivo |
+| `pmx link` | Conecta ao painel web |
 | `pmx restart api` | Reinicia |
 | `pmx stop all` | Para todos |
 

@@ -1,0 +1,308 @@
+import { randomUUID } from "node:crypto";
+import type { FastifyBaseLogger } from "fastify";
+import type { WebSocket } from "ws";
+import { CLOSE_CODES, HEARTBEAT_MS, LINK_PROTOCOL, type AgentMessage, type LinkAction, type LinkApp, type LinkIssue, type LinkSystem, type PanelMessage } from "../../../src/shared/link.ts";
+import type { AppEvent } from "../../../src/shared/protocol.ts";
+import { MAX_LOGS, type LiveMessage, type LogTarget, type MachineInfo, type PageMessage } from "../../shared/api.ts";
+import { hashSecret } from "../auth/secrets.ts";
+import type { OpenSession, Sessions } from "../auth/Sessions.ts";
+import type { Database } from "../database.ts";
+import type { Machine } from "../generated/client.ts";
+import type { IssueStore } from "./IssueStore.ts";
+import type { Notifier } from "./Notifier.ts";
+import { number, readApps, readEvents, readIssues, readKey, readLogLines, readSystem, text } from "./readState.ts";
+import type { Recorder } from "./Recorder.ts";
+
+const HELLO_TIMEOUT_MS = 10_000;
+/** Iniciar e parar um app pode demorar, mas não tanto. */
+const ACTION_TIMEOUT_MS = 60_000;
+const RECENT_EVENTS = 200;
+const ACTIONS: LinkAction[] = ["start", "stop", "restart"];
+
+interface Agent {
+  socket: WebSocket;
+  machine: Machine;
+  daemon: boolean;
+  now: number;
+  system?: LinkSystem;
+  apps: LinkApp[];
+  events: AppEvent[];
+  /** Quem espera a resposta de cada ação. */
+  pending: Map<string, (errors: string[]) => void>;
+  alive: boolean;
+}
+
+interface Page {
+  socket: WebSocket;
+  session: OpenSession;
+  logs: LogTarget[];
+  alive: boolean;
+}
+
+/** Liga as máquinas às páginas abertas: repassa a situação, os logs e as ações entre elas. */
+export class Hub {
+  private readonly db: Database;
+  private readonly sessions: Sessions;
+  private readonly recorder: Recorder;
+  private readonly issues: IssueStore;
+  private readonly notifier: Notifier;
+  private readonly log: FastifyBaseLogger;
+  private closing = false;
+  private readonly agents = new Map<string, Agent>();
+  private readonly pages = new Set<Page>();
+  private readonly timer: NodeJS.Timeout;
+
+  constructor(db: Database, sessions: Sessions, recorder: Recorder, issues: IssueStore, notifier: Notifier, log: FastifyBaseLogger) {
+    this.db = db;
+    this.sessions = sessions;
+    this.recorder = recorder;
+    this.issues = issues;
+    this.notifier = notifier;
+    this.log = log;
+    this.timer = setInterval(() => void this.beat().catch((e) => log.error(e)), HEARTBEAT_MS);
+  }
+
+  /** Uma máquina chegou. Só vale depois de um "hello" com um token conhecido. */
+  addAgent(socket: WebSocket): void {
+    let agent: Agent | undefined;
+    // Em ordem: a mensagem seguinte espera o "hello" terminar de consultar o banco.
+    let queue = Promise.resolve();
+    const timeout = setTimeout(() => socket.close(CLOSE_CODES.badToken), HELLO_TIMEOUT_MS);
+    socket.on("message", (data) => {
+      queue = queue.then(async () => {
+        const message = JSON.parse(String(data)) as AgentMessage;
+        if (agent) return this.onAgentMessage(agent, message);
+        clearTimeout(timeout);
+        agent = await this.welcome(socket, message);
+      }).catch((e) => {
+        this.log.error(e);
+        socket.close(1011);
+      });
+    });
+    socket.on("pong", () => agent && (agent.alive = true));
+    socket.on("error", (e) => this.log.warn(e));
+    socket.on("close", () => {
+      clearTimeout(timeout);
+      void queue.then(() => agent && this.removeAgent(agent));
+    });
+  }
+
+  addPage(socket: WebSocket, session: OpenSession): void {
+    const page: Page = { socket, session, logs: [], alive: true };
+    this.pages.add(page);
+    socket.on("message", (data) => {
+      this.onPageMessage(page, String(data)).catch((e) => {
+        this.log.warn(e);
+        socket.close(1008);
+      });
+    });
+    socket.on("pong", () => (page.alive = true));
+    socket.on("error", (e) => this.log.warn(e));
+    socket.on("close", () => {
+      this.pages.delete(page);
+      this.updateWatches();
+    });
+    this.sendMachines(page).catch((e) => this.log.error(e));
+    this.updateWatches();
+  }
+
+  /** A lista de máquinas mudou: criada ou removida. */
+  async refreshPages(userId: string): Promise<void> {
+    await Promise.all([...this.pages].filter((p) => p.session.user.id === userId).map((p) => this.sendMachines(p)));
+  }
+
+  issuesChanged(userId: string): void {
+    this.sendToPages(userId, { type: "issues" });
+  }
+
+  /** O token mudou ou a máquina saiu do painel. */
+  disconnectMachine(machineId: string): void {
+    this.agents.get(machineId)?.socket.close(CLOSE_CODES.badToken);
+  }
+
+  /** Fecha as páginas de quem saiu ou trocou a senha. */
+  async recheckSessions(): Promise<void> {
+    await Promise.all(
+      [...this.pages].map(async (page) => {
+        if (!(await this.sessions.get(page.session.id))) page.socket.close(4401);
+      }),
+    );
+  }
+
+  close(): void {
+    this.closing = true;
+    clearInterval(this.timer);
+    this.notifier.close();
+    for (const { socket } of [...this.agents.values(), ...this.pages]) socket.close(1001);
+  }
+
+  private async welcome(socket: WebSocket, message: AgentMessage): Promise<Agent | undefined> {
+    if (message.type !== "hello" || typeof message.token !== "string") return void socket.close(CLOSE_CODES.badToken);
+    if (message.protocol !== LINK_PROTOCOL) return void socket.close(CLOSE_CODES.badProtocol);
+    const found = await this.db.machine.findUnique({ where: { tokenHash: hashSecret(message.token) } });
+    if (!found) return void socket.close(CLOSE_CODES.badToken);
+    const machine = await this.db.machine.update({
+      where: { id: found.id },
+      data: { hostname: text(message.hostname), version: text(message.version), lastSeenAt: new Date() },
+    });
+    if (socket.readyState !== socket.OPEN) return undefined;
+
+    this.agents.get(machine.id)?.socket.close(CLOSE_CODES.replaced);
+    const agent: Agent = { socket, machine, daemon: false, now: Date.now(), apps: [], events: [], pending: new Map(), alive: true };
+    this.agents.set(machine.id, agent);
+    send<PanelMessage>(socket, { type: "welcome", machine: machine.name });
+    this.updateWatches();
+    this.notifier.online(machine);
+    return agent;
+  }
+
+  private async onAgentMessage(agent: Agent, message: AgentMessage): Promise<void> {
+    if (this.agents.get(agent.machine.id) !== agent) return;
+    switch (message.type) {
+      case "state": {
+        agent.daemon = message.daemon === true;
+        agent.now = number(message.now);
+        agent.system = readSystem(message.system);
+        agent.apps = readApps(message.apps);
+        const events = readEvents(message.events);
+        agent.events = mergeEvents(agent.events, events);
+        this.broadcast(agent);
+        this.recorder.addUsage(agent.machine.id, agent.apps);
+        // Um problema no banco não pode parar o painel ao vivo.
+        await this.record(agent, events, readIssues(message.issues)).catch((e) => this.log.error(e));
+        return;
+      }
+      case "log": {
+        const key = readKey(message.key);
+        if (!key) return;
+        const log: LiveMessage = { type: "log", machineId: agent.machine.id, key, reset: message.reset === true, lines: readLogLines(message.lines) };
+        for (const page of this.pages) if (page.logs.some((l) => l.machineId === agent.machine.id && l.key === key)) send(page.socket, log);
+        return;
+      }
+      case "result":
+        agent.pending.get(message.id)?.(Array.isArray(message.errors) ? message.errors.map(text) : []);
+    }
+  }
+
+  private async onPageMessage(page: Page, data: string): Promise<void> {
+    const message = JSON.parse(data) as PageMessage;
+    if (message.type === "logs") {
+      if (!Array.isArray(message.targets)) return;
+      page.logs = message.targets.slice(0, MAX_LOGS).filter(({ machineId, key }) => readKey(key) && this.agentOf(page, machineId));
+      // Fecha e reabre: as linhas antigas só vêm ao abrir, e outra página pode já estar acompanhando.
+      this.updateWatches(page.logs);
+      this.updateWatches();
+    } else if (message.type === "action") {
+      const id = String(message.id);
+      send<LiveMessage>(page.socket, { type: "result", id, errors: await this.act(page, message) });
+    }
+  }
+
+  private async act(page: Page, { machineId, method, keys }: PageMessage & { type: "action" }): Promise<string[]> {
+    if (!ACTIONS.includes(method) || !Array.isArray(keys) || !keys.length || !keys.every(readKey)) return ["Pedido inválido."];
+    const agent = this.agentOf(page, machineId);
+    if (!agent) return ["A máquina está desconectada."];
+    const id = randomUUID();
+    this.log.info({ user: page.session.user.id, machineId, method, keys }, "ação");
+    try {
+      return await new Promise<string[]>((resolve) => {
+        agent.pending.set(id, resolve);
+        setTimeout(resolve, ACTION_TIMEOUT_MS, ["A máquina não respondeu a tempo. Confira a situação do app."]).unref();
+        send<PanelMessage>(agent.socket, { type: "action", id, method, keys });
+      });
+    } finally {
+      agent.pending.delete(id);
+    }
+  }
+
+  /** A máquina, se estiver conectada e for de quem está na página. */
+  private agentOf(page: Page, machineId: string): Agent | undefined {
+    const agent = this.agents.get(machineId);
+    return agent?.machine.userId === page.session.user.id ? agent : undefined;
+  }
+
+  private removeAgent(agent: Agent): void {
+    for (const resolve of agent.pending.values()) resolve(["A máquina se desconectou."]);
+    const { id, userId } = agent.machine;
+    if (this.agents.get(id) !== agent) return; // Outra conexão já assumiu.
+    this.agents.delete(id);
+    if (!this.closing) this.notifier.offline(agent.machine).catch((e) => this.log.error(e));
+    this.db.machine
+      .updateMany({ where: { id }, data: { lastSeenAt: new Date() } })
+      .then(() => this.refreshPages(userId))
+      .catch((e) => this.log.error(e));
+  }
+
+  private broadcast(agent: Agent): void {
+    this.sendToPages(agent.machine.userId, { type: "machine", machine: toInfo(agent.machine, agent) });
+  }
+
+  private sendToPages(userId: string, message: LiveMessage): void {
+    for (const page of this.pages) if (page.session.user.id === userId) send(page.socket, message);
+  }
+
+  /** Grava os eventos e os problemas, e avisa do que for novidade. */
+  private async record({ machine, now }: Agent, events: AppEvent[], errors: LinkIssue[]): Promise<void> {
+    const added = await this.recorder.addEvents(machine.id, events);
+    this.notifier.events(machine, added, now);
+    await this.issues.addEvents(machine.id, added); // O aviso de um evento já saiu acima.
+    const news = await this.issues.addErrors(machine.id, errors);
+    if (added.length || errors.length) this.issuesChanged(machine.userId);
+    const keys = new Map(news.length ? await Promise.all(errors.map(async ({ app }) => [await this.recorder.appId(machine.id, app), app] as const)) : []);
+    this.notifier.issues(machine, news.map((issue) => ({ ...issue, app: keys.get(issue.appId)! })));
+  }
+
+  private async sendMachines(page: Page): Promise<void> {
+    const machines = await this.db.machine.findMany({ where: { userId: page.session.user.id }, orderBy: { createdAt: "asc" } });
+    send<LiveMessage>(page.socket, { type: "machines", machines: machines.map((m) => toInfo(m, this.agents.get(m.id))) });
+  }
+
+  /** Diz a cada máquina o que alguém está olhando, para ela não enviar nada à toa. */
+  private updateWatches(except: LogTarget[] = []): void {
+    for (const agent of this.agents.values()) {
+      const pages = [...this.pages].filter((p) => p.session.user.id === agent.machine.userId);
+      const logs = new Set(pages.flatMap((p) => p.logs.filter((l) => l.machineId === agent.machine.id).map((l) => l.key)));
+      for (const { machineId, key } of except) if (machineId === agent.machine.id) logs.delete(key);
+      send<PanelMessage>(agent.socket, { type: "watch", live: pages.length > 0, logs: [...logs] });
+    }
+  }
+
+  /** Derruba conexões mortas e confere os logins, que podem ter vencido. */
+  private async beat(): Promise<void> {
+    for (const peer of [...this.agents.values(), ...this.pages]) {
+      if (!peer.alive) peer.socket.terminate();
+      peer.alive = false;
+      peer.socket.ping();
+    }
+    this.updateWatches();
+    await this.recheckSessions();
+  }
+}
+
+function send<T>(socket: WebSocket, message: T): void {
+  if (socket.readyState === socket.OPEN) socket.send(JSON.stringify(message));
+}
+
+/** O agente reenvia os antigos ao reconectar. */
+function mergeEvents(old: AppEvent[], added: AppEvent[]): AppEvent[] {
+  if (!added.length) return old;
+  const byId = new Map([...old, ...added].map((e) => [`${e.app} ${e.at} ${e.type}`, e]));
+  return [...byId.values()].sort((a, b) => a.at - b.at).slice(-RECENT_EVENTS);
+}
+
+function toInfo(machine: Machine, agent: Agent | undefined): MachineInfo {
+  return {
+    id: machine.id,
+    name: machine.name,
+    hostname: machine.hostname ?? undefined,
+    version: machine.version ?? undefined,
+    createdAt: machine.createdAt.getTime(),
+    lastSeenAt: machine.lastSeenAt?.getTime(),
+    online: agent !== undefined,
+    daemon: agent?.daemon ?? false,
+    now: agent?.now ?? Date.now(),
+    system: agent?.system,
+    apps: agent?.apps ?? [],
+    events: agent?.events ?? [],
+  };
+}

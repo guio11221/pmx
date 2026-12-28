@@ -19,6 +19,10 @@ export const paths = {
   state: path.join(home, "state.json"),
   /** Histórico de inícios, quedas e paradas. */
   events: path.join(home, "events.jsonl"),
+  /** Endereço e token do painel web. */
+  link: path.join(home, "link.json"),
+  /** Log do agente que fala com o painel web. */
+  agentLog: path.join(home, "agent.log"),
   /** Log do próprio daemon. */
   daemonLog: path.join(home, "daemon.log"),
   /**
@@ -26,6 +30,8 @@ export const paths = {
    * um processo abri-lo e o libera sozinho se esse processo cair.
    */
   pipe: `\\\\.\\pipe\\pmx-${homeId}`,
+  /** O mesmo, para o agente. */
+  agentPipe: `\\\\.\\pipe\\pmx-agent-${homeId}`,
   /** Logs de um app; a chave "loja/api" vira logs/loja/api-out.log e api-error.log. */
   appLogs: (key: string): { out: string; error: string } => {
     const base = path.join(home, "logs", ...key.split("/"));

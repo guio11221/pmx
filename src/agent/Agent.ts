@@ -1,0 +1,146 @@
+import os from "node:os";
+import { CLOSE_CODES, HEARTBEAT_MS, LINK_PROTOCOL, type AgentMessage, type AgentStatus, type LinkLogLine, type PanelMessage } from "../shared/link.ts";
+import type { Link } from "../storage/LinkStore.ts";
+import type { AppReporter } from "./AppReporter.ts";
+
+/** Com alguém olhando o painel, e sem ninguém. */
+const LIVE_MS = 2000;
+const IDLE_MS = 10_000;
+const LOG_MS = 250;
+const MIN_RETRY_MS = 1000;
+const MAX_RETRY_MS = 30_000;
+
+const REFUSALS: Record<number, string> = {
+  [CLOSE_CODES.badToken]: "O painel recusou o token. Gere outro no painel e rode o pmx link de novo.",
+  [CLOSE_CODES.badProtocol]: "O painel usa outra versão do PMX. Atualize os dois.",
+  [CLOSE_CODES.replaced]: "Outra conexão assumiu este token. Cada máquina precisa do seu.",
+};
+
+/**
+ * Mantém a conexão com o painel web. É sempre a máquina que procura o painel, então ela não
+ * precisa abrir nenhuma porta.
+ */
+export class Agent {
+  readonly status: AgentStatus;
+  private readonly link: Link;
+  private readonly version: string;
+  private readonly reporter: AppReporter;
+  private socket: WebSocket | undefined;
+  private retryMs = MIN_RETRY_MS;
+  private live = false;
+  private logs = new Map<string, () => LinkLogLine[]>();
+  private stateTimer: NodeJS.Timeout | undefined;
+  private logTimer: NodeJS.Timeout | undefined;
+  private silenceTimer: NodeJS.Timeout | undefined;
+
+  constructor(link: Link, version: string, reporter: AppReporter) {
+    this.link = link;
+    this.version = version;
+    this.reporter = reporter;
+    this.status = { url: link.url, state: "connecting" };
+  }
+
+  connect(): void {
+    const socket = new WebSocket(`${this.link.url.replace(/^http/, "ws")}/agent`);
+    this.socket = socket;
+    this.expectNews();
+    socket.addEventListener("open", () => {
+      const { token } = this.link;
+      this.send({ type: "hello", protocol: LINK_PROTOCOL, token, hostname: os.hostname(), version: this.version });
+    });
+    socket.addEventListener("message", ({ data }) => {
+      this.expectNews();
+      this.receive(JSON.parse(String(data)) as PanelMessage).catch(console.error);
+    });
+    socket.addEventListener("close", ({ code }) => this.onClose(socket, code));
+    socket.addEventListener("error", () => {}); // Sempre vem um "close" em seguida.
+  }
+
+  private async receive(message: PanelMessage): Promise<void> {
+    switch (message.type) {
+      case "welcome":
+        Object.assign(this.status, { state: "connected", machine: message.machine, problem: undefined });
+        this.retryMs = MIN_RETRY_MS;
+        console.log(`[${new Date().toISOString()}] conectado como ${message.machine}`);
+        this.reporter.restart();
+        this.logTimer = setInterval(() => this.sendLogs(), LOG_MS);
+        return this.report();
+      case "watch": {
+        const woke = message.live && !this.live;
+        this.live = message.live;
+        this.watchLogs(message.logs);
+        if (woke) await this.report();
+        return;
+      }
+      case "action": {
+        const errors = await this.reporter.act(message.method, message.keys).catch((e: Error) => [e.message]);
+        // A situação nova antes da resposta, para o painel não mostrar a antiga por um instante.
+        await this.report();
+        this.send({ type: "result", id: message.id, errors });
+      }
+    }
+  }
+
+  /** Envia a situação e agenda a próxima. */
+  private async report(): Promise<void> {
+    const socket = this.socket;
+    clearTimeout(this.stateTimer);
+    try {
+      this.send(await this.reporter.state());
+    } catch (e) {
+      console.error(e); // A próxima leitura tenta de novo.
+    }
+    if (socket !== this.socket || this.status.state !== "connected") return;
+    clearTimeout(this.stateTimer);
+    this.stateTimer = setTimeout(() => void this.report(), this.live ? LIVE_MS : IDLE_MS);
+  }
+
+  private watchLogs(keys: string[]): void {
+    for (const key of this.logs.keys()) if (!keys.includes(key)) this.logs.delete(key);
+    for (const key of keys) {
+      const log = this.logs.has(key) ? undefined : this.reporter.openLog(key);
+      if (!log) continue;
+      this.send({ type: "log", key, reset: true, lines: log.old });
+      this.logs.set(key, log.readNew);
+    }
+  }
+
+  private sendLogs(): void {
+    for (const [key, readNew] of this.logs) {
+      const lines = readNew();
+      if (lines.length) this.send({ type: "log", key, reset: false, lines });
+    }
+  }
+
+  private send(message: AgentMessage): void {
+    if (this.socket?.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify(message));
+  }
+
+  /** Uma rede que some não avisa: sem o sinal de vida do painel, desiste e reconecta. */
+  private expectNews(): void {
+    clearTimeout(this.silenceTimer);
+    const socket = this.socket!;
+    this.silenceTimer = setTimeout(() => {
+      socket.close();
+      this.onClose(socket, 0); // O close() de uma conexão morta pode demorar a confirmar.
+    }, HEARTBEAT_MS * 2.5);
+  }
+
+  private onClose(socket: WebSocket, code: number): void {
+    if (socket !== this.socket) return;
+    this.socket = undefined;
+    clearTimeout(this.stateTimer);
+    clearTimeout(this.silenceTimer);
+    clearInterval(this.logTimer);
+    this.logs.clear();
+    this.live = false;
+    const refusal = REFUSALS[code];
+    const problem = refusal ?? "Sem resposta do painel. Tentando de novo.";
+    if (this.status.problem !== problem) console.log(`[${new Date().toISOString()}] ${problem}`);
+    Object.assign(this.status, { state: refusal ? "refused" : "connecting", problem });
+    if (refusal) return; // Insistir não resolve, e com dois agentes viraria uma disputa.
+    // O sorteio evita que várias máquinas voltem todas juntas depois de uma queda do painel.
+    setTimeout(() => this.connect(), this.retryMs * (0.5 + Math.random() / 2));
+    this.retryMs = Math.min(MAX_RETRY_MS, this.retryMs * 2);
+  }
+}

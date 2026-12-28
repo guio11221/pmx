@@ -17,6 +17,8 @@
 | [`logs`](#pmx-logs) | | Acompanha a saída |
 | [`history`](#pmx-history) | | Mostra o que aconteceu |
 | [`flush`](#pmx-flush) | | Esvazia os logs |
+| [`link`](#pmx-link) | | Conecta a um painel web |
+| [`unlink`](#pmx-unlink) | | Desconecta do painel web |
 | [`kill`](#pmx-kill) | | Para tudo e encerra o daemon |
 
 ## pmx init
@@ -138,13 +140,37 @@ pmx flush [alvo...]
 
 Esvazia os logs e apaga as cópias antigas. Sem alvo, vale para todos.
 
+## pmx link
+
+```
+pmx link [<endereço> <token>] [--insecure]
+pmx link --restart
+```
+
+Conecta esta máquina a um [painel web](../guia/painel-web.md). O painel mostra o comando pronto, com o token. Sem argumentos, mostra a situação da conexão.
+
+| Opção | O que faz |
+| --- | --- |
+| `--insecure` | Aceita um endereço sem https fora deste computador. O token passa aberto pela rede |
+| `--restart` | Reinicia a conexão com o painel já configurado, sem mexer nos apps. Use depois de atualizar o PMX |
+
+Se o painel recusar o token, a conexão anterior é mantida.
+
+## pmx unlink
+
+```
+pmx unlink
+```
+
+Desconecta esta máquina do painel web. O histórico continua lá até você remover a máquina.
+
 ## pmx kill
 
 ```
 pmx kill
 ```
 
-Para todos os apps e encerra o daemon. O cadastro é mantido, e o próximo comando abre o daemon de novo.
+Para todos os apps e encerra o daemon e a conexão com o painel web. O cadastro é mantido, e o próximo comando abre o daemon de novo.
 
 ## Em scripts
 

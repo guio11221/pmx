@@ -22,6 +22,28 @@ O `pmx` instalado com `npm link` usa a pasta `dist`, então rode `npm run build`
 
 Cada arquivo de `test/e2e` cria um `Sandbox`: um projeto e uma pasta de dados temporários, com daemon próprio. Seus apps não são afetados. A suíte leva cerca de um minuto.
 
+## Mexer no painel web
+
+Com o painel [instalado](../guia/painel-web.md#instalar), em dois terminais na pasta `web`:
+
+```powershell
+npm start
+npm run dev
+```
+
+O segundo abre a página com recarga automática. Mudanças em `web/server` pedem reiniciar o primeiro.
+
+Para mudar as tabelas, edite `web/prisma/schema.prisma` e rode `npm run db:migrate`. A migração criada vai para o git.
+
+Os testes criam e apagam bancos próprios, no servidor que você indicar:
+
+```powershell
+$env:TEST_DATABASE_URL = "postgresql://postgres:SENHA@localhost:5432/postgres"
+npm test
+```
+
+Mudou uma mensagem entre o agente e o painel? Aumente `LINK_PROTOCOL`, em `src/shared/link.ts`.
+
 ## Criar um comando
 
 1. Crie uma classe em `src/cli/commands` que implemente `Command`.

@@ -35,7 +35,7 @@ pmx monit
 
 - `list` mostra todos os apps da máquina.
 - `logs` acompanha a saída ao vivo. `Ctrl+C` sai, e o app continua rodando.
-- `monit` abre um painel com gráficos.
+- `monit` abre um painel com gráficos. Para acompanhar pelo navegador, veja [Painel web](painel-web.md).
 
 ## 4. Controle
 

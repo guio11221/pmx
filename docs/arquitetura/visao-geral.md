@@ -4,6 +4,8 @@
 
 O PMX tem duas partes: a **CLI**, que é o comando `pmx` e termina logo, e o **daemon**, que fica em segundo plano cuidando dos apps. A CLI abre o daemon quando precisa dele.
 
+Quem usa o [painel web](../guia/painel-web.md) tem mais duas: o **agente**, que envia a situação dos apps, e o **painel**, que pode ficar em outro computador.
+
 ```mermaid
 flowchart LR
   cli["CLI<br/>comando pmx"] -- "pedidos por<br/>named pipe" --> daemon["Daemon<br/>segundo plano"]
@@ -11,6 +13,10 @@ flowchart LR
   daemon -- grava --> files[("Pasta .pmx")]
   apps -- "saída e erros" --> files
   cli -- "lê logs e histórico" --> files
+  agent["Agente<br/>pmx link"] -- "pedidos por<br/>named pipe" --> daemon
+  agent -- "lê logs e histórico" --> files
+  agent -- "WebSocket<br/>com token" --> web["Painel web"]
+  web --> db[("Postgres")]
 ```
 
 ## Pastas do código
@@ -22,9 +28,13 @@ flowchart LR
 | `src/config` | Projetos cadastrados, `pmx.json`, ids e alvos |
 | `src/system` | O que depende do Windows: processos e portas |
 | `src/storage` | Caminhos, gravação segura e rotação de arquivos |
-| `src/shared` | O contrato entre a CLI e o daemon |
+| `src/agent` | A conexão com o painel web e a busca de erros nos logs |
+| `src/shared` | Os contratos entre a CLI e o daemon (`protocol.ts`) e entre o agente e o painel (`link.ts`) |
+| `web/server` | Login, máquinas, repasse ao vivo, problemas, avisos e gravação no banco, com Fastify e Prisma |
+| `web/client` | A página, em React |
+| `web/prisma` | As tabelas e as migrações |
 
-`cli` e `daemon` não se importam. Os dois só dependem do contrato e das camadas de baixo.
+`cli` e `daemon` não se importam. Os dois só dependem do contrato e das camadas de baixo. O agente usa da CLI o cliente do daemon e a leitura de logs. O painel usa de `src` só os contratos.
 
 ## Classes do daemon
 
@@ -44,7 +54,9 @@ flowchart LR
 
 **Por que um named pipe, e não uma porta?** O daemon executa comandos. Em uma porta, um site aberto no navegador poderia tentar falar com ele. O pipe também garante um único daemon: o Windows só deixa um processo abri-lo e o libera se esse processo cair.
 
-**Por que arquivos, e não um banco de dados?** São poucos dados, dá para abrir e ler, e o PMX não precisa de nenhuma dependência para funcionar.
+**Por que o agente é um processo à parte?** Para um problema de rede ou uma falha nele não alcançar quem cuida dos apps. É ele quem procura o painel, então o computador não abre nenhuma porta.
+
+**Por que o PMX usa arquivos, e o painel um banco?** No PMX, são poucos dados, dá para abrir e ler, e o PMX não precisa de nenhuma dependência para funcionar.
 
 **Por que os apps gravam direto nos logs?** Se a saída passasse pelo daemon, uma queda dele perderia linhas e poderia derrubar os apps.
 

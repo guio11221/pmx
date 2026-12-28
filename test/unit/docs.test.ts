@@ -6,7 +6,7 @@ import { Cli } from "../../src/cli/Cli.ts";
 
 const pages = ["README.md", ...fs.readdirSync("docs", { recursive: true, encoding: "utf8" }).map((f) => path.join("docs", f))]
   .filter((file) => file.endsWith(".md"));
-const read = (file: string) => fs.readFileSync(file, "utf8");
+const read = (file: string) => fs.readFileSync(file, "utf8").replaceAll("\r\n", "\n");
 
 /** O mesmo identificador que o GitHub dá a um título. */
 const anchor = (title: string) =>

@@ -1,0 +1,95 @@
+import type { DaemonClient } from "../cli/DaemonClient.ts";
+import { AppLogStream } from "../cli/logs/AppLogStream.ts";
+import { EventStream } from "../cli/logs/EventStream.ts";
+import { plain } from "../cli/ui/text.ts";
+import { parseMemory } from "../config/memory.ts";
+import type { AgentMessage, LinkAction, LinkApp, LinkLogLine } from "../shared/link.ts";
+import type { AppDetails, AppEvent } from "../shared/protocol.ts";
+import { paths } from "../storage/paths.ts";
+import { ErrorCollector } from "./ErrorCollector.ts";
+import { SystemReader } from "./SystemReader.ts";
+
+/** Eventos antigos enviados ao conectar, para o que houve durante uma falha de rede não se perder. */
+const OLD_EVENTS = 300;
+const LOG_LINES = 1000;
+
+/** Lê do daemon e dos arquivos o que o painel mostra. Não sabe nada da conexão. */
+export class AppReporter {
+  private readonly client: DaemonClient;
+  private events: { id: string; stream: EventStream } | undefined;
+  private keys = new Set<string>();
+  private readonly errors = new ErrorCollector();
+  private readonly system = new SystemReader();
+
+  constructor(client: DaemonClient) {
+    this.client = client;
+  }
+
+  /** Volta a enviar os eventos antigos, em uma conexão nova. */
+  restart(): void {
+    this.events = undefined;
+  }
+
+  async state(): Promise<AgentMessage> {
+    const reply = await this.client.requestIfRunning({ method: "describe", cwd: paths.home, targets: ["all"] });
+    const apps = (reply?.details ?? []).map(toLinkApp);
+    if (reply) this.keys = new Set(apps.map((app) => app.key));
+    return {
+      type: "state",
+      now: Date.now(),
+      daemon: reply !== undefined,
+      apps,
+      events: reply ? this.newEvents() : [],
+      system: this.system.read(),
+      issues: reply ? this.errors.collect(this.keys) : [],
+    };
+  }
+
+  /** O painel só age sobre apps já cadastrados nesta máquina: não há como enviar um comando novo. */
+  async act(method: LinkAction, keys: string[]): Promise<string[]> {
+    const unknown = keys.filter((key) => !this.keys.has(key));
+    if (unknown.length) return [`App não encontrado: ${unknown.join(", ")}`];
+    const env = process.env as Record<string, string>;
+    const reply = await this.client.requestIfRunning({ method, cwd: paths.home, targets: keys, env });
+    return reply ? reply.errors : ["O PMX não está rodando nesta máquina."];
+  }
+
+  /** Acompanha o log de um app, se ele existir. */
+  openLog(key: string): { old: LinkLogLine[]; readNew: () => LinkLogLine[] } | undefined {
+    if (!this.keys.has(key)) return undefined;
+    const stream = new AppLogStream(key);
+    const clean = (line: LinkLogLine): LinkLogLine => ({ source: line.source, text: plain(line.text) });
+    const old = stream.tail(LOG_LINES).flatMap(({ source, lines }) => lines.map((text) => clean({ source, text })));
+    return { old, readNew: () => stream.readNew().map(clean) };
+  }
+
+  private newEvents(): AppEvent[] {
+    const keys = [...this.keys];
+    const id = keys.join();
+    if (this.events?.id === id) return this.events.stream.readNew();
+    this.events = { id, stream: new EventStream(keys) };
+    return this.events.stream.tail(OLD_EVENTS);
+  }
+}
+
+function toLinkApp(app: AppDetails): LinkApp {
+  // Campo a campo, para nada da configuração sair da máquina sem querer.
+  return {
+    id: app.id,
+    key: app.key,
+    status: app.status,
+    ports: app.ports,
+    cpuPercent: app.cpuPercent,
+    memoryBytes: app.memoryBytes,
+    startedAt: app.startedAt,
+    restarts: app.restarts,
+    health: app.health,
+    error: app.error,
+    command: app.config?.command,
+    cwd: app.cwd,
+    maxMemoryBytes: app.config?.maxMemory ? parseMemory(app.config.maxMemory) : undefined,
+    peakMemoryBytes: app.peakMemoryBytes,
+    processes: app.processes,
+    samples: app.samples,
+  };
+}

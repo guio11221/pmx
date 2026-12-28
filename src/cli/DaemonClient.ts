@@ -1,12 +1,10 @@
-import { spawn } from "node:child_process";
-import fs from "node:fs";
 import http from "node:http";
-import path from "node:path";
 import { text } from "node:stream/consumers";
 import { setTimeout as sleep } from "node:timers/promises";
-import { fileURLToPath } from "node:url";
 import { PROTOCOL_VERSION, type DaemonReply, type DaemonRequest } from "../shared/protocol.ts";
 import { paths } from "../storage/paths.ts";
+import { agentClient } from "./AgentClient.ts";
+import { spawnBackground } from "./spawnBackground.ts";
 
 const POLL_MS = 100;
 const START_TIMEOUT_MS = 10_000;
@@ -17,10 +15,16 @@ export class DaemonClient {
   /** Envia um pedido, abrindo o daemon antes se ele não estiver no ar. */
   async request(request: DaemonRequest): Promise<DaemonReply> {
     const running = await this.ping();
-    if (!running) await this.startDaemon();
-    else if (running.protocol !== PROTOCOL_VERSION) {
-      throw new Error("O PMX foi atualizado, mas o daemon antigo ainda está ativo. Rode: pmx kill (isso para os apps) e depois pmx start all");
-    }
+    if (running) assertSameVersion(running);
+    else await this.startDaemon();
+    return this.send(request);
+  }
+
+  /** O mesmo, sem abrir o daemon: quem o encerrou não quer que ele volte sozinho. */
+  async requestIfRunning(request: DaemonRequest): Promise<DaemonReply | undefined> {
+    const running = await this.ping();
+    if (!running) return undefined;
+    assertSameVersion(running);
     return this.send(request);
   }
 
@@ -48,20 +52,11 @@ export class DaemonClient {
   }
 
   private async startDaemon(): Promise<void> {
-    fs.mkdirSync(paths.home, { recursive: true });
-    const log = fs.openSync(paths.daemonLog, "a");
-    // Mesma extensão deste arquivo: .js depois do build, .ts nos testes.
-    const main = path.join(import.meta.dirname, "..", "daemon", "main" + path.extname(fileURLToPath(import.meta.url)));
-    spawn(process.execPath, [main], {
-      detached: true, // Continua vivo depois que este terminal fechar.
-      windowsHide: true,
-      cwd: paths.home, // Para não prender a pasta de onde foi chamado.
-      stdio: ["ignore", log, log],
-    }).unref();
-    fs.closeSync(log);
+    spawnBackground("daemon", paths.daemonLog);
     if (!(await this.waitUntil(true, START_TIMEOUT_MS))) {
       throw new Error(`O daemon não iniciou. Veja ${paths.daemonLog}`);
     }
+    agentClient.start();
   }
 
   private async waitUntil(running: boolean, timeoutMs: number): Promise<boolean> {
@@ -83,4 +78,9 @@ export class DaemonClient {
       req.end(JSON.stringify(request));
     });
   }
+}
+
+function assertSameVersion({ protocol }: DaemonReply): void {
+  if (protocol === PROTOCOL_VERSION) return;
+  throw new Error("O PMX foi atualizado, mas o daemon antigo ainda está ativo. Rode: pmx kill (isso para os apps) e depois pmx start all");
 }

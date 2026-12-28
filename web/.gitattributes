@@ -1,0 +1,2 @@
+# O Prisma confere o conteúdo exato das migrações, e uma quebra de linha trocada conta como alteração.
+prisma/migrations/** text eol=lf

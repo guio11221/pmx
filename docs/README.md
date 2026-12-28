@@ -24,6 +24,7 @@ Versão atual: **[0.4.0](versoes/0.4.0.md)** · [Todas as versões](versoes/READ
 | --- | --- |
 | [Configurar um projeto](guia/configurar-projeto.md) | Criar e ajustar o `pmx.json` |
 | [Monitoramento](guia/monitoramento.md) | Painel ao vivo, saúde, memória e histórico |
+| [Painel web](guia/painel-web.md) | Site com login para acompanhar um ou mais computadores |
 | [Logs](guia/logs.md) | Ver, filtrar e limpar a saída dos apps |
 | [Solução de problemas](guia/solucao-de-problemas.md) | O que fazer quando algo não funciona |
 
