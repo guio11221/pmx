@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import type { AppHours, AppUptime, HourPoint } from "@web/api.ts";
 import { Chart } from "@/charts/Chart.tsx";
 import { ErrorBars } from "@/charts/ErrorBars.tsx";
-import { countErrors, HOUR_MS, hourLabel, lastHours, sumErrors } from "@/charts/hours.ts";
+import { countErrors, daySpan, hourLabel, lastHours, sumErrors, sumHours } from "@/charts/hours.ts";
 import { MIN_CPU_SCALE } from "@/charts/live.ts";
 import { UptimeBars } from "@/charts/UptimeBars.tsx";
 import { EventTable } from "@/components/EventTable.tsx";
@@ -95,26 +95,16 @@ export function ProjectPage({ project, opened }: { project: string; opened?: str
 
 /** O consumo de todos os apps, somado em cada hora. */
 function DayCharts({ hours }: { hours: HourPoint[][] }): ReactNode {
-  const all = hours.flat();
-  if (!all.some((h) => h.cpu !== undefined)) return <Empty>Ainda não há medições. Elas são gravadas a cada minuto com o servidor conectado.</Empty>;
-  const to = Math.floor(Date.now() / HOUR_MS) * HOUR_MS;
-  const span = { from: to - 23 * HOUR_MS, to, gapMs: HOUR_MS * 1.5 };
-  const add = (read: (h: HourPoint) => number | undefined) => {
-    const sums = new Map<number, number>();
-    for (const hour of all) {
-      const value = read(hour);
-      if (value !== undefined) sums.set(hour.at, (sums.get(hour.at) ?? 0) + value);
-    }
-    return [...sums].map(([at, value]) => ({ at, value })).sort((a, b) => a.at - b.at);
-  };
+  if (!hours.flat().some((h) => h.cpu !== undefined)) return <Empty>Ainda não há medições. Elas são gravadas a cada minuto com o servidor conectado.</Empty>;
+  const span = daySpan();
   const chart = (title: string, points: Array<{ at: number; value: number }>, min: number, format: (n: number) => string) => {
     const peak = Math.max(...points.map((p) => p.value));
     return <Chart title={title} current={format(points.at(-1)!.value)} note={`pico ${format(peak)}`} points={points} span={span} max={Math.max(min, peak) * 1.1} events={[]} format={format} formatTime={hourLabel} startLabel="24 horas atrás" />;
   };
   return (
     <div className="two">
-      {chart("CPU média somada", add((h) => h.cpu), MIN_CPU_SCALE, percent)}
-      {chart("Memória máxima somada", add((h) => h.memory), 0, megabytes)}
+      {chart("CPU média somada", sumHours(hours, (h) => h.cpu), MIN_CPU_SCALE, percent)}
+      {chart("Memória máxima somada", sumHours(hours, (h) => h.memory), 0, megabytes)}
     </div>
   );
 }

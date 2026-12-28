@@ -23,8 +23,10 @@
   --level-high: light-dark(#0a6d52, #6eecc9);
   --level-error: light-dark(#d62a58, #f0386b);
   --shadow: 0 12px 32px rgb(8 14 22 / 0.24);
-  --radius: 4px;
-  --radius-small: 3px;
+  --radius: 8px;
+  --radius-small: 6px;
+  /* O menu é escuro nos dois temas. */
+  --side: #121c28;
   --sans: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
   --mono: "Cascadia Mono", Consolas, ui-monospace, monospace;

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Icon } from "@/components/Icon.tsx";
+import { PageHead } from "@/components/PageHead.tsx";
 import { Empty } from "@/components/Panel.tsx";
 import { Segmented } from "@/components/Segmented.tsx";
 import { count, plural } from "@/lib/format.ts";
@@ -7,13 +8,16 @@ import { useSaved } from "@/lib/saved.ts";
 import { placedApps, targetOf } from "@/lib/target.ts";
 import { usePanel } from "@/live/PanelContext.ts";
 import { useAppControls } from "@/live/useAppControls.ts";
+import { findAttention } from "@/pages/overview/Attention.tsx";
 import { groupRows, matchesStatus, matchesText, sortRows, toRows, type Grouping, type Row, type Sorting, type StatusFilter } from "./processes.ts";
 import { ProcessTable } from "./ProcessTable.tsx";
 import { ServerCard } from "./ServerCard.tsx";
+import { Summary } from "./Summary.tsx";
 
 const FILTERS: Record<StatusFilter, string> = { all: "Todos", running: "Rodando", problem: "Com problema", stopped: "Parados" };
 const GROUPINGS: Record<Grouping, string> = { project: "Projeto", server: "Servidor", none: "Nenhum" };
 const isGrouping = (value: unknown): value is Grouping => typeof value === "string" && value in GROUPINGS;
+const isBoolean = (value: unknown): value is boolean => typeof value === "boolean";
 const isSorting = (value: unknown): value is Sorting | null => value === null || (typeof value === "object" && "column" in value);
 
 /** A central: todos os processos de todos os servidores, com os controles. */
@@ -24,6 +28,7 @@ export function ServersPage({ opened }: { opened?: string }): ReactNode {
   const [server, setServer] = useState<string>();
   const [grouping, setGrouping] = useSaved<Grouping>("pmx-grouping", "project", isGrouping);
   const [sorting, setSorting] = useSaved<Sorting | null>("pmx-sorting", null, isSorting);
+  const [brief, setBrief] = useSaved("pmx-hide-summary", false, isBoolean);
   const [marked, setMarked] = useState<ReadonlySet<string>>(new Set());
   const search = useRef<HTMLInputElement>(null);
 
@@ -38,6 +43,8 @@ export function ServersPage({ opened }: { opened?: string }): ReactNode {
   }, []);
 
   const rows = toRows(placedApps(machines), issues);
+  const attention = findAttention(machines, issues);
+  const running = rows.filter(({ app }) => app.status === "online").length;
   const chosen = machines.some((m) => m.id === server) ? server : undefined;
   const found = rows.filter((row) => (!chosen || row.machine.id === chosen) && matchesText(row, query));
   const shown = sortRows(found.filter((row) => matchesStatus(row, status)), sorting ?? undefined);
@@ -51,7 +58,11 @@ export function ServersPage({ opened }: { opened?: string }): ReactNode {
   };
   return (
     <div className="processes">
-      <h1 className="sr-only">Processos</h1>
+      <PageHead title={attention.length ? `${plural(attention.length, "item precisa", "itens precisam")} de atenção` : "Tudo funcionando"}
+        note={`${count(running)} de ${plural(rows.length, "app", "apps")} rodando em ${plural(machines.length, "servidor", "servidores")}`}>
+        <button type="button" aria-expanded={!brief} onClick={() => setBrief(!brief)}><Icon name={brief ? "down" : "up"} />{brief ? "Mostrar resumo" : "Ocultar resumo"}</button>
+      </PageHead>
+      {!brief && rows.length > 0 && <Summary rows={rows} attention={attention} />}
       <div className="server-cards">
         {machines.map((m) => <ServerCard key={m.id} machine={m} chosen={chosen === m.id} onChoose={() => setServer(chosen === m.id ? undefined : m.id)} />)}
       </div>

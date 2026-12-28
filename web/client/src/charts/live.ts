@@ -23,6 +23,24 @@ export function liveUsage({ app }: PlacedApp): { cpu: Point[]; cpuMax: number; m
   };
 }
 
+const TOTALS_STEP_MS = 5000;
+/** O tempo dos totais é relativo a agora, porque o relógio de cada máquina pode ser diferente. */
+export const TOTALS_SPAN: Span = { from: -LIVE_MS, to: 0, gapMs: LIVE_GAP_MS };
+
+/** CPU, na média das máquinas, e memória de todos os apps juntos nos últimos cinco minutos. */
+export function liveTotals(machines: MachineInfo[]): { cpu: Point[]; memory: Point[] } {
+  const cpu: Point[] = [];
+  const memory: Point[] = [];
+  for (let at = -LIVE_MS; at <= 0; at += TOTALS_STEP_MS) {
+    // Cada app é medido em um instante: vale a última medição dele até este ponto.
+    const samples = machines.flatMap(({ now, apps }) => apps.flatMap((app) => app.samples.findLast((s) => s.at - now <= at && s.at - now > at - LIVE_GAP_MS) ?? []));
+    if (!samples.length) continue;
+    cpu.push({ at, value: samples.reduce((sum, s) => sum + s.cpuPercent, 0) / machines.length });
+    memory.push({ at, value: samples.reduce((sum, s) => sum + s.memoryBytes, 0) });
+  }
+  return { cpu, memory };
+}
+
 /** Sem um mínimo, um atraso irrisório pareceria grave. */
 const MIN_LOOP_SCALE = 50;
 const MIN_TIME_SCALE = 100;
