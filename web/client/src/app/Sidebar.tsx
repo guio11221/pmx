@@ -6,12 +6,12 @@ import type { Route } from "@/lib/route.ts";
 import { useSaved } from "@/lib/saved.ts";
 import { usePanel } from "@/live/PanelContext.ts";
 import { MENU_GROUPS } from "./menu.ts";
-import { ProjectNav } from "./ProjectNav.tsx";
+import { ServerNav } from "./ServerNav.tsx";
 
 const isFolded = (value: unknown): value is boolean => typeof value === "boolean";
 const initials = (name: string): string => name.trim().split(/\s+/).slice(0, 2).map((word) => word[0]).join("").toUpperCase();
 
-/** O menu e todos os projetos. Pode ficar só com os ícones. No celular, abre por cima da página. */
+/** O menu e os servidores, com os projetos deles. Pode ficar só com os ícones. No celular, abre por cima da página. */
 export function Sidebar({ route, open, onClose }: { route: Route; open: boolean; onClose: () => void }): ReactNode {
   const { user, machines, issues } = usePanel();
   const [folded, setFolded] = useSaved("pmx-folded-menu", false, isFolded);
@@ -42,7 +42,7 @@ export function Sidebar({ route, open, onClose }: { route: Route; open: boolean;
               </ul>
             </section>
           ))}
-          <ProjectNav route={route} />
+          <ServerNav route={route} />
         </div>
         <a href="#/account" className="sidebar-user" title={folded ? user.name : undefined} aria-current={page === "account" ? "page" : undefined}>
           <span className="avatar" aria-hidden="true">{initials(user.name)}</span>
