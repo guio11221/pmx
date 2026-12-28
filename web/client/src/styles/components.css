@@ -145,10 +145,8 @@ button.sync-tag:hover { background: color-mix(in srgb, var(--wait) 24%, transpar
 .sync-mark { display: inline-flex; flex: none; color: var(--wait); }
 .sync-mark .icon { width: 14px; height: 14px; }
 
-dialog:has(.sync) { width: min(640px, 100vw - 32px); }
+dialog:has(.sync) { width: min(720px, 100vw - 32px); }
 .sync { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
-.sync .form { max-width: none; }
-.sync .form .field { max-width: 420px; }
 .sync-where { display: flex; flex-wrap: wrap; gap: 2px 16px; color: var(--ink-2); overflow-wrap: anywhere; }
 .sync-where b { color: var(--ink); font-weight: 600; }
 .sync-done { display: flex; align-items: center; gap: 8px; }
@@ -163,14 +161,36 @@ dialog:has(.sync) { width: min(640px, 100vw - 32px); }
 .sync-option input { flex: none; margin-top: 3px; }
 .sync-option b { font-weight: 600; }
 .sync-option small { display: block; }
-.sync-steps { display: grid; border: 1px solid var(--rule); border-radius: var(--radius-small); }
-.sync-steps li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; padding: 10px 14px; }
-.sync-steps li + li { border-top: 1px solid var(--rule); }
-.sync-steps p { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 12px; }
-.sync-steps b { font-weight: 600; }
-.sync-steps code { color: var(--ink-2); overflow-wrap: anywhere; }
-.sync-steps summary { cursor: pointer; }
-.sync-steps .output { max-height: 200px; margin-top: 8px; font-size: 12px; }
+/* Escuro nos dois temas, como um terminal. */
+.terminal { color-scheme: dark; overflow: hidden; border: 1px solid #2c3846; border-radius: var(--radius); background: #0f1720; color: #d7e0e8; font-family: var(--mono); font-size: 12.5px; line-height: 1.6; }
+.terminal header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 16px; padding: 7px 14px; border-bottom: 1px solid #2c3846; background: #17212c; }
+.terminal header code { min-width: 0; color: #9fb0c0; overflow-wrap: anywhere; }
+.terminal .status { color: #d7e0e8; font: 12px var(--sans); white-space: normal; }
+.terminal .status i { background: #20cfa0; }
+.terminal .status[data-kind="wait"] i { background: none; box-shadow: inset 0 0 0 2.5px #f5a64a; }
+.terminal .status[data-kind="bad"] { color: #ff7391; }
+.terminal .status[data-kind="bad"] i { background: #ff7391; }
+.terminal-screen { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 10px; min-height: 150px; max-height: min(400px, 48vh); padding: 12px 14px 14px; overflow-y: auto; }
+.terminal-screen:focus-visible { outline-offset: -2px; }
+.terminal-screen p { overflow-wrap: anywhere; }
+.terminal-screen b { color: #20cfa0; }
+.terminal-screen pre { color: #9fb0c0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.terminal-screen pre[data-failed] { color: #ff9db1; }
+.terminal-cursor { width: 8px; height: 16px; background: #9fb0c0; animation: blink 1s steps(2, jump-none) infinite; }
+.terminal-prompt { display: grid; gap: 8px; }
+.terminal-prompt label:not(.terminal-remember) { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.terminal-prompt label > span { min-width: 0; }
+.terminal-prompt input:not([type="checkbox"]) { flex: 1 1 200px; min-width: 0; min-height: 30px; padding: 2px 8px; border-color: #44525f; background: #17212c; color: #eef3f7; font: inherit; }
+.terminal-prompt small { color: #9fb0c0; font-family: var(--sans); }
+.terminal-prompt a { color: #4fb8ff; }
+.terminal-warning { display: flex; align-items: center; gap: 6px; margin-top: 2px; color: #f5a64a; }
+.terminal-warning .icon { width: 14px; height: 14px; }
+.terminal-remember { display: flex; align-items: center; gap: 8px; font-family: var(--sans); cursor: pointer; }
+.terminal-problem { color: #ff9db1; }
+.terminal-prompt button:not(.primary) { border-color: #44525f; background: none; color: #d7e0e8; }
+.terminal-prompt button:not(.primary):hover:enabled { background: #2b3744; }
+@keyframes blink { from { opacity: 1; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .terminal-cursor { animation: none; } }
 @media (max-width: 860px) {
   .commits li { grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; }
   .commits small { grid-column: 2; }

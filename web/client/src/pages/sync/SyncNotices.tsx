@@ -7,7 +7,7 @@ import type { PlacedApp } from "@/lib/target.ts";
 import { usePanel } from "@/live/PanelContext.ts";
 
 const BUTTONS: Record<RepoState, string> = {
-  syncing: "Acompanhar", login: "Entrar", blocked: "Ver detalhes", diverged: "Ver detalhes", behind: "Sincronizar", unfinished: "Continuar", ahead: "Enviar", checking: "Ver detalhes", synced: "Ver detalhes",
+  syncing: "Acompanhar", login: "Sincronizar", blocked: "Ver detalhes", diverged: "Ver detalhes", behind: "Sincronizar", unfinished: "Continuar", ahead: "Enviar", checking: "Ver detalhes", synced: "Ver detalhes",
 };
 
 /** Os projetos diferentes do GitHub, um por linha. Com `project`, só os dele, mesmo em dia. */
@@ -49,7 +49,7 @@ function findRepo(apps: PlacedApp[]): PlacedRepo | undefined {
   return undefined;
 }
 
-const shortOf = (repo: LinkRepo): string => ({ behind: plural(repo.behind, "novo", "novos"), syncing: "sincronizando", login: "sem acesso" } as Partial<Record<RepoState, string>>)[stateOf(repo)] ?? "sincronizar";
+const shortOf = (repo: LinkRepo): string => ({ behind: plural(repo.behind, "novo", "novos"), syncing: "sincronizando", login: "conectar" } as Partial<Record<RepoState, string>>)[stateOf(repo)] ?? "sincronizar";
 
 /** Ao lado do nome, na tabela. */
 export function SyncTag({ apps }: { apps: PlacedApp[] }): ReactNode {

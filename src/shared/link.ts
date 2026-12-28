@@ -124,11 +124,23 @@ export interface SyncStep {
   output: string;
 }
 
+/** Algo que o Git ou o SSH perguntou, como fariam em um terminal, e que espera uma resposta. */
+export interface RepoQuestion {
+  id: string;
+  /** Como eles a escreveram: "Password for 'https://github.com':". */
+  text: string;
+  /** A resposta não deve aparecer na tela. */
+  secret: boolean;
+}
+
 /** Uma sincronização em andamento, ou a última que terminou. */
 export interface RepoSync {
   startedAt: number;
   finishedAt?: number;
+  /** Só busca as novidades, para depois a pessoa ver o que vai mudar. */
+  fetchOnly: boolean;
   steps: SyncStep[];
+  question?: RepoQuestion;
   problem?: RepoProblem;
 }
 
@@ -151,12 +163,11 @@ export interface LinkRepo {
   /** Quando o repositório remoto respondeu pela última vez. */
   checkedAt?: number;
   problem?: RepoProblem;
-  /** Dá para entrar com um token. */
-  canLogin: boolean;
-  /** Há um token guardado nesta máquina para ele. */
-  savedLogin: boolean;
-  /** Algum app tem o script "build". */
-  canBuild: boolean;
+  /** O usuário da máquina que roda os comandos. As chaves usadas são as dele. */
+  user: string;
+  /** Há uma senha guardada nesta máquina para ele. */
+  savedAnswers: boolean;
+  /** Algum app tem o script "build". */
   /** Os commits foram baixados, mas uma etapa depois disso falhou. */
   unfinished: boolean;
   sync?: RepoSync;
@@ -175,9 +186,14 @@ export interface SyncOptions {
 /** O que o painel pede sobre um repositório. São sempre os mesmos comandos: nada aqui escolhe o que executar. */
 export type RepoRequest =
   | { type: "check" }
-  /** `save`: guarda em um arquivo desta máquina. Senão, vale até o agente reiniciar. */
-  | { type: "login"; user: string; token: string; save: boolean }
-  | { type: "forget-login" }
+  /** Busca as novidades podendo perguntar, como o "sync". */
+  | { type: "connect" }
+  /** `remember`: guarda em um arquivo desta máquina. Senão, vale até o agente reiniciar. */
+  | { type: "answer"; id: string; value: string; remember: boolean }
+  /** Desiste de responder, e o comando para. */
+  | { type: "cancel" }
+  /** Esquece as respostas guardadas. */
+  | { type: "forget" }
   /** Responde assim que começa. O andamento vai no `sync` do repositório. */
   | { type: "sync"; options: SyncOptions };
 

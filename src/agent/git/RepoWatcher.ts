@@ -1,6 +1,6 @@
 import path from "node:path";
 import type { LinkApp, LinkRepo, RepoRequest } from "../../shared/link.ts";
-import { LoginStore } from "./LoginStore.ts";
+import { AnswerStore } from "./AnswerStore.ts";
 import { Repo } from "./Repo.ts";
 import { run } from "./run.ts";
 
@@ -17,7 +17,7 @@ const FIND_MS = 20_000;
  */
 export class RepoWatcher {
   private readonly repos = new Map<string, Repo>();
-  private readonly logins = new LoginStore();
+  private readonly answers = new AnswerStore();
   private readonly restart: (keys: string[]) => Promise<string[]>;
   private readonly onProgress: () => void;
   private readonly askedAt = new Map<Repo, number>();
@@ -53,17 +53,13 @@ export class RepoWatcher {
         const problem = repo.view()?.problem;
         return problem && problem.kind !== "auth" ? [problem.text] : [];
       }
-      case "login": {
-        const problem = await repo.login({ user: request.user, token: request.token }, request.save);
-        return problem ? [problem] : [];
-      }
-      case "forget-login":
-        repo.forgetLogin();
+      case "forget":
+        repo.forgetAnswers();
         return [];
-      case "sync": {
-        const problem = repo.start(request.options);
-        return problem ? [problem] : [];
-      }
+      case "connect": return errorsOf(repo.start());
+      case "sync": return errorsOf(repo.start(request.options));
+      case "answer": return errorsOf(repo.answer(request.id, { value: request.value, remember: request.remember }));
+      case "cancel": return errorsOf(repo.answer(undefined));
     }
   }
 
@@ -72,7 +68,7 @@ export class RepoWatcher {
     const found = Map.groupBy(placed.filter((p) => p.root), (p) => p.root!);
     for (const [root, repo] of this.repos) if (!found.has(root) && !repo.syncing) this.repos.delete(root);
     await Promise.all([...found].map(async ([root, own]) => {
-      const repo = this.repos.get(root) ?? new Repo(root, this.logins, this.restart, this.onProgress);
+      const repo = this.repos.get(root) ?? new Repo(root, this.answers, this.restart, this.onProgress);
       this.repos.set(root, repo);
       repo.apps = own.map(({ app }) => ({ key: app.key, cwd: app.cwd!, active: app.status !== "stopped" && app.status !== "finished" }));
       if (repo.syncing) return;
@@ -83,6 +79,8 @@ export class RepoWatcher {
     }));
   }
 }
+
+const errorsOf = (problem: string | undefined): string[] => (problem ? [problem] : []);
 
 /** A raiz do repositório de uma pasta. Ausente se ela não está em um, ou está mas não faz parte dele. */
 async function rootOf(folder: string): Promise<string | undefined> {

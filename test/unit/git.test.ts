@@ -18,7 +18,7 @@ process.env.GIT_CONFIG_NOSYSTEM = "1";
 fs.writeFileSync(process.env.GIT_CONFIG_GLOBAL, "[user]\n\tname = Ana\n\temail = ana@teste.dev\n[init]\n\tdefaultBranch = master\n[core]\n\tautocrlf = false\n");
 
 const { RepoWatcher } = await import("../../src/agent/git/RepoWatcher.ts");
-const { explain, parseRemote } = await import("../../src/agent/git/remote.ts");
+const { explain, publicUrl } = await import("../../src/agent/git/remote.ts");
 
 const TOKEN = "ghp_segredo123";
 const ALL: SyncOptions = { stash: false, push: false, install: true, build: true, restart: true };
@@ -27,13 +27,12 @@ const execute = promisify(execFile);
 const git = async (cwd: string, ...args: string[]) => (await execute("git", args, { cwd, timeout: 20_000 })).stdout.trim();
 const write = (folder: string, name: string, content: string) => fs.writeFileSync(path.join(folder, name), content);
 
-test("git: entende endereços https e ssh, sem mostrar a senha", () => {
-  assert.deepEqual(parseRemote("https://ana:senha@github.com/ana/loja.git"), { url: "https://github.com/ana/loja", origin: "https://github.com" });
-  assert.deepEqual(parseRemote("git@github.com:ana/loja.git"), { url: "https://github.com/ana/loja", origin: "https://github.com", sshPrefix: "git@github.com:" });
-  assert.deepEqual(parseRemote("ssh://git@git.exemplo.com:2222/ana/loja.git"), { url: "https://git.exemplo.com/ana/loja", origin: "https://git.exemplo.com", sshPrefix: "ssh://git@git.exemplo.com:2222/" });
-  assert.equal(parseRemote("git@github-empresa:ana/loja.git").origin, undefined, "um apelido do ssh não existe em https");
-  assert.equal(parseRemote("http://git.exemplo.com/loja.git").origin, undefined, "o token passaria aberto");
-  assert.equal(parseRemote("C:\\repos\\loja.git").url, "C:\\repos\\loja.git");
+test("git: mostra o endereço https e ssh sem a senha", () => {
+  assert.equal(publicUrl("https://ana:senha@github.com/ana/loja.git"), "https://github.com/ana/loja");
+  assert.equal(publicUrl("git@github.com:ana/loja.git"), "https://github.com/ana/loja");
+  assert.equal(publicUrl("ssh://git@git.exemplo.com:2222/ana/loja.git"), "https://git.exemplo.com/ana/loja");
+  assert.equal(publicUrl("git@github-empresa:ana/loja.git"), "github-empresa:ana/loja", "um apelido do ssh não existe em https");
+  assert.equal(publicUrl("C:\\repos\\loja.git"), "C:\\repos\\loja.git");
 });
 
 test("git: diz o que houve em português", () => {
@@ -122,7 +121,7 @@ describe("git: sincronização", () => {
 
   test("em dia, não há o que baixar", async () => {
     const repo = view()!;
-    assert.deepEqual([repo.root, repo.apps, repo.branch, repo.behind, repo.ahead, repo.canBuild], [local, ["loja/api", "loja/parado"], "master", 0, 0, true]);
+    assert.deepEqual([repo.root, repo.apps, repo.branch, repo.behind, repo.ahead], [local, ["loja/api", "loja/parado"], "master", 0, 0]);
     assert.deepEqual(steps(await sync()), ["git fetch origin: done", "git merge --ff-only origin/master: skipped"]);
     assert.deepEqual(restarted, [], "sem código novo, o app não reinicia");
   });
@@ -187,29 +186,95 @@ describe("git: sincronização", () => {
     assert.equal(await git(local, "rev-parse", "HEAD"), head);
   });
 
-  test("em um repositório privado pede o token, que não aparece nem fica guardado sem pedir", async () => {
+  /** Espera a pergunta seguinte e responde. Sem `value`, desiste. */
+  const reply = async (expected: RegExp, value?: string, remember = false) => {
+    await until(`pergunta ${expected}`, () => expected.test(view()?.sync?.question?.text ?? ""));
+    const question = view()!.sync!.question!;
+    assert.deepEqual(await watcher.handle(local, value ? { type: "answer", id: question.id, value, remember } : { type: "cancel" }), []);
+    return question;
+  };
+  const connect = async () => {
+    const before = view()?.sync?.startedAt;
+    assert.deepEqual(await watcher.handle(local, { type: "connect" }), []);
+    await until("começo", () => view()?.sync?.startedAt !== before);
+  };
+  const finished = async () => {
+    await until("fim", () => view()?.sync?.finishedAt !== undefined);
+    return view()!;
+  };
+
+  test("repassa as perguntas do Git, e a resposta não aparece nem fica guardada sem pedir", async () => {
     isPrivate = true;
     const file = path.join(process.env.PMX_HOME!, "git.json");
-    const refused = await sync();
-    assert.equal(refused.sync!.problem!.kind, "auth");
-    assert.deepEqual([refused.problem!.kind, refused.canLogin], ["auth", true]);
-    assert.match((await watcher.handle(local, { type: "login", user: "ana", token: "errado", save: true }))[0]!, /recusou este token/);
-    assert.ok(!fs.existsSync(file), "um token errado não é guardado");
+    await watcher.handle(local, { type: "check" });
+    assert.deepEqual([view()!.problem!.kind, view()!.sync], ["auth", undefined], "sozinho, não pergunta nada");
 
-    assert.deepEqual(await watcher.handle(local, { type: "login", user: "ana", token: TOKEN, save: false }), []);
-    assert.ok(!fs.existsSync(file));
-    assert.equal(view()!.problem, undefined);
-    const done = await sync();
-    assert.equal(done.sync!.problem, undefined);
+    await connect();
+    assert.equal((await reply(/^Username for 'http:/, "ana")).secret, false);
+    assert.equal((await reply(/^Password for 'http:.*ana@/, "errado", true)).secret, true);
+    assert.equal((await finished()).sync!.problem!.kind, "auth");
+    assert.ok(!fs.existsSync(file), "uma senha errada não é guardada");
+
+    await connect();
+    await reply(/^Username/);
+    assert.match((await finished()).sync!.problem!.text, /sem resposta/);
+    assert.match((await watcher.handle(local, { type: "answer", id: "x", value: "y", remember: false }))[0]!, /não está mais/);
+
+    await connect();
+    await reply(/^Username/, "ana");
+    await reply(/^Password/, TOKEN);
+    const done = await finished();
+    assert.deepEqual([done.sync!.problem, done.problem, done.sync!.fetchOnly], [undefined, undefined, true]);
     assert.ok(!JSON.stringify(done).includes(TOKEN));
-    assert.ok(!(await git(local, "config", "--list")).includes(TOKEN), "o token não vai para a configuração do Git");
-
-    assert.deepEqual(await watcher.handle(local, { type: "login", user: "ana", token: TOKEN, save: true }), []);
-    assert.equal(view()!.savedLogin, true);
-    if (process.platform !== "win32") assert.equal(fs.statSync(file).mode & 0o777, 0o600);
-    await watcher.handle(local, { type: "forget-login" });
     assert.ok(!fs.existsSync(file));
-    assert.equal((await sync()).sync!.problem!.kind, "auth");
+    assert.ok(!(await git(local, "config", "--list")).includes(TOKEN));
+    assert.equal((await sync()).sync!.problem, undefined, "não pergunta de novo");
+  });
+
+  test("guarda a senha se a pessoa pedir, e pergunta outra vez quando ela deixa de valer", async () => {
+    isPrivate = true;
+    const file = path.join(process.env.PMX_HOME!, "git.json");
+    await connect();
+    await reply(/^Username/, "ana");
+    await reply(/^Password/, TOKEN, true);
+    assert.equal((await finished()).savedAnswers, true);
+    if (process.platform !== "win32") assert.equal(fs.statSync(file).mode & 0o777, 0o600);
+    watcher = new RepoWatcher(async () => [], () => {});
+    await until("o agente novo entra sozinho", () => view()?.checkedAt !== undefined);
+
+    const saved = fs.readFileSync(file, "utf8");
+    fs.writeFileSync(file, saved.replace(TOKEN, "vencido"));
+    watcher = new RepoWatcher(async () => [], () => {});
+    await until("leitura", () => view() !== undefined);
+    await connect();
+    await reply(/^Username/, "ana");
+    await reply(/^Password/, TOKEN);
+    assert.equal((await finished()).sync!.problem, undefined);
+    assert.ok(!fs.existsSync(file) || !fs.readFileSync(file, "utf8").includes("vencido"));
+    await watcher.handle(local, { type: "forget" });
+    assert.ok(!fs.existsSync(file));
+  });
+
+  test("com uma chave SSH, usa a do servidor e só pergunta a senha dela", async () => {
+    // No lugar do ssh, um programa que pergunta como ele e roda o comando aqui mesmo.
+    const ssh = path.join(root, "ssh.sh").replaceAll("\\", "/");
+    fs.writeFileSync(ssh, `for last; do :; done\nanswer=$("$SSH_ASKPASS" "Enter passphrase for key '/root/.ssh/id_ed25519': ") || { echo "git@teste: Permission denied (publickey)." >&2; exit 255; }\n[ "$answer" = "abre te" ] || { echo "git@teste: Permission denied (publickey)." >&2; exit 255; }\neval "$last"\n`);
+    const address = await git(local, "remote", "get-url", "origin");
+    await git(local, "config", "core.sshCommand", `sh '${ssh}'`);
+    await git(local, "config", "ssh.variant", "ssh");
+    await git(local, "remote", "set-url", "origin", `git@teste.dev:${bare.replaceAll("\\", "/")}`);
+    try {
+      await publish("ssh.txt", "1", "veio por ssh");
+      await connect();
+      assert.equal((await reply(/^Enter passphrase for key/, "abre te")).secret, true);
+      const repo = await finished();
+      assert.deepEqual([repo.sync!.problem, repo.behind], [undefined, 1]);
+      assert.equal((await sync({ build: false })).behind, 0);
+    } finally {
+      await git(local, "remote", "set-url", "origin", address);
+      await git(local, "config", "--unset", "core.sshCommand");
+      await git(local, "config", "--unset", "ssh.variant");
+    }
   });
 
   test("ignora uma pasta que não faz parte do repositório em volta dela", async () => {

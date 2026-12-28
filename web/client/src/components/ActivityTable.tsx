@@ -10,7 +10,7 @@ import { Table } from "./Table.tsx";
 const ACTIONS: Record<string, string> = {
   start: "iniciou", stop: "parou", restart: "reiniciou", action: "executou a ação", profile: "coletou um perfil", settings: "mudou as configurações",
   reset: "zerou os reinícios", "kill-process": "encerrou um processo", "clear-logs": "limpou os logs",
-  sync: "sincronizou o projeto", login: "entrou no repositório", "forget-login": "esqueceu o token do repositório",
+  sync: "sincronizou o projeto", forget: "apagou a senha guardada do repositório",
 };
 const PROFILES: Record<string, string> = { cpu: "CPU", memory: "memória" };
 

@@ -1,4 +1,4 @@
-import type { LinkApp, LinkCommit, LinkIssue, LinkLogLine, LinkManage, LinkRepo, LinkSystem, RepoProblem, RepoRequest } from "../../../src/shared/link.ts";
+import type { LinkApp, LinkCommit, LinkIssue, LinkLogLine, LinkManage, LinkRepo, LinkSystem, RepoProblem, RepoQuestion, RepoRequest } from "../../../src/shared/link.ts";
 import type { AppEvent, AppInside, AppSettings, HttpUsage, InsideRequest } from "../../../src/shared/protocol.ts";
 
 /**
@@ -179,13 +179,14 @@ export function readRepos(value: unknown): LinkRepo[] {
       outgoing: readCommits(repo.outgoing),
       checkedAt: optional(repo.checkedAt, number),
       problem: readProblem(repo.problem),
-      canLogin: repo.canLogin === true,
-      savedLogin: repo.savedLogin === true,
-      canBuild: repo.canBuild === true,
+      user: clean(repo.user, 200),
+      savedAnswers: repo.savedAnswers === true,
       unfinished: repo.unfinished === true,
       sync: sync && {
         startedAt: number(sync.startedAt),
         finishedAt: optional(sync.finishedAt, number),
+        fetchOnly: sync.fetchOnly === true,
+        question: readQuestion(sync.question),
         steps: list(sync.steps, MAX_STEPS).map((s) => ({ title: text(s.title), command: text(s.command), status: oneOf(STEP_STATUSES, s.status) ?? "waiting", output: clean(s.output, MAX_LOG_TEXT) })),
         problem: readProblem(sync.problem),
       },
@@ -201,16 +202,23 @@ function readProblem(value: unknown): RepoProblem | undefined {
   return problem && { kind: oneOf(PROBLEMS, problem.kind) ?? "other", text: text(problem.text) };
 }
 
+function readQuestion(value: unknown): RepoQuestion | undefined {
+  const [question] = list([value], 1);
+  return question && { id: clean(question.id, 100), text: text(question.text), secret: question.secret !== false };
+}
+
 /** O que uma página pede sobre um repositório. */
 export function readRepoRequest(value: unknown): RepoRequest | undefined {
   const [request] = list([value], 1);
   switch (request?.type) {
     case "check":
-    case "forget-login": return { type: request.type };
-    case "login": {
-      const [user, token] = [clean(request.user, 200).trim(), clean(request.token, MAX_TEXT).trim()];
-      // O Git recebe os dois em linhas: uma quebra no meio viraria outro campo.
-      return user && token && !/[\r\n]/.test(user + token) ? { type: "login", user, token, save: request.save === true } : undefined;
+    case "connect":
+    case "cancel":
+    case "forget": return { type: request.type };
+    case "answer": {
+      const [id, value] = [clean(request.id, 100), clean(request.value, MAX_TEXT)];
+      // O Git lê uma linha: o que viesse depois dela seria outra coisa.
+      return id && value && !/[\r\n]/.test(value) ? { type: "answer", id, value, remember: request.remember === true } : undefined;
     }
     case "sync": {
       const [options] = list([request.options], 1);

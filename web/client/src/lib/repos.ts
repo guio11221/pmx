@@ -40,8 +40,8 @@ export const needsSync = (repo: LinkRepo): boolean => !["synced", "checking"].in
 export function describeRepo(repo: LinkRepo): string {
   const site = siteOf(repo);
   switch (stateOf(repo)) {
-    case "syncing": return `Sincronizando com o ${site}…`;
-    case "login": return `Sem acesso ao ${site}. Entre para conferir se há novidades`;
+    case "syncing": return repo.sync?.question ? "O Git está esperando uma resposta sua" : `Sincronizando com o ${site}…`;
+    case "login": return `O ${site} pediu acesso. Abra para conectar`;
     case "blocked": return repo.problem!.text.split("\n")[0]!;
     case "diverged": return `${plural(repo.behind, "commit novo", "commits novos")} no ${site} e ${plural(repo.ahead, "commit", "commits")} só neste servidor`;
     case "behind": return `${plural(repo.behind, "commit novo", "commits novos")} no ${site}`;
@@ -56,5 +56,5 @@ export function describeRepo(repo: LinkRepo): string {
 export function defaultOptions({ machine, repo }: PlacedRepo): SyncOptions {
   const commands = machine.apps.filter((app) => repo.apps.includes(app.key)).map((app) => app.command ?? "");
   const onlyDev = commands.length > 0 && commands.every((command) => /\bdev\b/.test(command));
-  return { stash: false, push: repo.ahead > 0 && !repo.behind, install: true, build: repo.canBuild && !onlyDev, restart: true };
+  return { stash: false, push: repo.ahead > 0 && !repo.behind, install: true, build: !onlyDev, restart: true };
 }
