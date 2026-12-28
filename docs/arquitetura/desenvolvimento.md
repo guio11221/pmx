@@ -9,7 +9,6 @@ npm install
 npm run typecheck
 npm test
 npm run build
-npm run docs:images
 ```
 
 O `pmx` instalado com `npm link` usa a pasta `dist`, então rode `npm run build` para ver suas mudanças nele. Os testes usam o código de `src` direto.
@@ -39,10 +38,6 @@ Mudou o formato de um pedido, ou o que o daemon precisa entender? Aumente `PROTO
 3. `src/cli/init/projectFile.ts`: o valor inicial que o `init` gera
 4. `schema/pmx.schema.json`: a descrição para os editores
 5. [Referência do pmx.json](../referencia/pmx-json.md)
-
-## Imagens da documentação
-
-`npm run docs:images` inicia um projeto de exemplo, roda os comandos e transforma a saída em SVG, em `docs/imagens`. Rode de novo quando o visual de um comando mudar. Ele usa as portas 4300 e 4301.
 
 ## Lançar uma versão
 
