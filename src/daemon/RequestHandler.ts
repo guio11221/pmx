@@ -1,0 +1,129 @@
+import { setTimeout as sleep } from "node:timers/promises";
+import type { IdRegistry } from "../config/IdRegistry.ts";
+import { ALL, splitKey } from "../config/names.ts";
+import type { ProjectRepository } from "../config/ProjectRepository.ts";
+import { configuredKeys, TargetResolver, type TargetQuery } from "../config/TargetResolver.ts";
+import { PROJECT_FILE } from "../config/types.ts";
+import { PROTOCOL_VERSION, type AppView, type DaemonReply, type DaemonRequest } from "../shared/protocol.ts";
+import type { AppManager } from "./AppManager.ts";
+
+/** Tempo para mostrar, já na resposta, quem cai logo ao iniciar. */
+const SETTLE_MS = 1200;
+
+/** Traduz os pedidos da CLI em operações sobre os projetos e os apps. */
+export class RequestHandler {
+  private readonly projects: ProjectRepository;
+  private readonly ids: IdRegistry;
+  private readonly manager: AppManager;
+
+  constructor(projects: ProjectRepository, ids: IdRegistry, manager: AppManager) {
+    this.projects = projects;
+    this.ids = ids;
+    this.manager = manager;
+  }
+
+  async handle(request: DaemonRequest): Promise<DaemonReply> {
+    switch (request.method) {
+      case "ping":
+        return reply({ protocol: PROTOCOL_VERSION });
+      case "add": {
+        const key = this.projects.addApp(request);
+        return reply({ apps: await this.view([key]), message: key });
+      }
+      case "start":
+      case "restart":
+        return this.launch(request);
+      case "stop":
+        return this.stop(request);
+      case "list":
+        return this.list(request);
+      case "delete":
+        return this.delete(request);
+      case "kill":
+        await this.manager.shutdown();
+        return reply();
+    }
+  }
+
+  private async launch(request: DaemonRequest & { method: "start" | "restart" }): Promise<DaemonReply> {
+    if (!request.targets.includes(ALL)) this.projects.registerProjectFile(request.cwd);
+    const keys = this.resolve(request);
+    const errors = await forEachKey(keys, (key) => {
+      const app = this.manager.get(key);
+      return request.method === "start" ? app.start(request.env) : app.restart(request.env);
+    });
+    if (keys.length) await sleep(SETTLE_MS);
+    return reply({ apps: await this.view(keys), errors });
+  }
+
+  private async stop(request: TargetQuery): Promise<DaemonReply> {
+    const keys = this.resolve(request);
+    const errors = await this.stopAll(keys);
+    return reply({ apps: await this.view(keys), errors });
+  }
+
+  /** Sem alvo, lista a máquina toda, e não só o projeto da pasta atual. */
+  private async list(request: TargetQuery): Promise<DaemonReply> {
+    const keys = this.resolve(request.targets.length ? request : { ...request, targets: [ALL] });
+    const errors = this.projects.list().flatMap((p) => (p.error ? [`${p.name}: ${p.error}`] : []));
+    return reply({ apps: await this.view(keys), errors });
+  }
+
+  private async delete(request: TargetQuery): Promise<DaemonReply> {
+    const projects = this.projects.list();
+    const names = new Set(request.targets.map((t) => t.toLowerCase()));
+    const everything = names.has(ALL);
+
+    // Citar um projeto pelo nome remove o cadastro dele; os outros alvos removem só os apps.
+    const byId = new Set([...this.assignIds()].map(([, id]) => String(id)));
+    const wholeProjects = projects.filter((p) => everything || (names.has(p.name) && !byId.has(p.name)));
+    const wholeNames = new Set(wholeProjects.map((p) => p.name));
+    const targets = everything ? [] : request.targets.filter((t) => !wholeNames.has(t.toLowerCase()));
+    const single = targets.length ? this.resolve({ ...request, targets }) : [];
+
+    const inFile = projects.find((p) => p.fromFile && single.some((k) => splitKey(k).project === p.name));
+    if (inFile) throw new Error(`"${inFile.name}" usa um ${PROJECT_FILE}. Remova o app por lá.`);
+
+    // Pelos ids, e não pela configuração, para incluir os apps de um projeto com arquivo quebrado.
+    const ofProjects = [...this.assignIds().keys()].filter((k) => wholeNames.has(splitKey(k).project));
+    const keys = [...new Set([...ofProjects, ...single])];
+    const errors = await this.stopAll(keys);
+    if (errors.length) return reply({ errors });
+
+    for (const name of wholeNames) this.projects.removeProject(name);
+    if (single.length) this.projects.removeApps(single);
+    for (const key of keys) this.manager.forget(key);
+    this.ids.release(keys);
+    return reply({ message: [...[...wholeNames].map((n) => `projeto ${n}`), ...single].join(", ") });
+  }
+
+  /** Situação dos apps, em ordem de id. */
+  private async view(keys: string[]): Promise<AppView[]> {
+    const ids = this.assignIds();
+    const apps = await this.manager.view(keys);
+    return apps.map((app) => ({ id: ids.get(app.key)!, ...app })).sort((a, b) => a.id - b.id);
+  }
+
+  /** Um app pode surgir a qualquer momento, com uma edição do pmx.json: recebe o id aqui. */
+  private assignIds(): Map<string, number> {
+    return this.ids.assign([...configuredKeys(this.projects.list()), ...this.manager.activeKeys()]);
+  }
+
+  private stopAll(keys: string[]): Promise<string[]> {
+    return forEachKey(keys, (key) => this.manager.get(key).stop());
+  }
+
+  private resolve(query: TargetQuery): string[] {
+    return new TargetResolver(this.projects.list(), this.assignIds(), this.manager.activeKeys()).resolve(query);
+  }
+}
+
+function reply(parts: Partial<DaemonReply> = {}): DaemonReply {
+  return { apps: [], errors: [], ...parts };
+}
+
+/** Age em todos ao mesmo tempo e devolve as falhas: um app com problema não impede os outros. */
+async function forEachKey(keys: string[], action: (key: string) => Promise<void>): Promise<string[]> {
+  const results = await Promise.allSettled(keys.map(action));
+  return results.flatMap((r, i) => (r.status === "rejected" ? [`${keys[i]}: ${(r.reason as Error).message}`] : []));
+}

@@ -1,0 +1,46 @@
+import type { TargetQuery } from "../config/TargetResolver.ts";
+import type { AppConfig } from "../config/types.ts";
+
+/** O contrato entre a CLI e o daemon. Um futuro painel usaria os mesmos tipos. */
+
+/**
+ * Aumente quando um pedido mudar de formato. O daemon continua na memória depois de uma
+ * atualização, e um antigo interpretaria errado os pedidos da CLI nova.
+ */
+export const PROTOCOL_VERSION = 3;
+
+export type AppStatus = "online" | "restarting" | "stopped" | "finished" | "errored";
+
+/** Um app como mostrado para a pessoa. */
+export interface AppView {
+  /** Número curto para usar nos comandos, como no pm2. */
+  id: number;
+  key: string;
+  status: AppStatus;
+  ports: number[];
+  cpuPercent: number;
+  memoryBytes: number;
+  startedAt?: number;
+  restarts: number;
+  error?: string;
+}
+
+/** Variáveis do terminal de quem chamou, para o app rodar como se fosse iniciado ali. */
+interface WithEnv {
+  env: Record<string, string>;
+}
+
+export type DaemonRequest =
+  | { method: "ping" }
+  | { method: "add"; cwd: string; name: string; app: AppConfig; project?: string }
+  | ({ method: "start" | "restart" } & TargetQuery & WithEnv)
+  | ({ method: "stop" | "list" | "delete" } & TargetQuery)
+  | { method: "kill" };
+
+export interface DaemonReply {
+  apps: AppView[];
+  errors: string[];
+  message?: string;
+  /** Só na resposta ao "ping". */
+  protocol?: number;
+}
