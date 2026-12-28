@@ -26,6 +26,8 @@ import { OverviewPage } from "@/pages/overview/OverviewPage.tsx";
 import { ConnectSteps } from "@/pages/servers/ConnectSteps.tsx";
 import { ServerPage } from "@/pages/servers/ServerPage.tsx";
 import { ServersPage } from "@/pages/servers/ServersPage.tsx";
+import { TerminalCenter } from "@/pages/terminal/TerminalCenter.ts";
+import { TerminalPage } from "@/pages/terminal/TerminalPage.tsx";
 import { SyncDialog } from "@/pages/sync/SyncDialog.tsx";
 import { WelcomeGate } from "@/pages/servers/WelcomeGate.tsx";
 import { CommandPalette } from "./CommandPalette.tsx";
@@ -61,10 +63,13 @@ export function ControlPanel({ user, onSignedOut }: { user: UserInfo; onSignedOu
     if (route.page === "project" && route.tab === "logs") return placedApps(all).map(targetOf).filter((t) => isInProject(t.key, route.project));
     return appRoute?.tab === "logs" ? [appRoute] : [];
   };
-  const { machines, connected, issuesVersion, log, targets, busy, act, run, manage, repo } = useLive(follow, onSignedOut);
+  const { machines, connected, issuesVersion, log, targets, busy, act, run, manage, repo, tell, ask, listen } = useLive(follow, onSignedOut);
+  const [terminals] = useState(() => new TerminalCenter({ tell, ask, listen }));
   const issues = useApi<IssueInfo[]>("/api/issues?status=open", issuesVersion).data ?? NO_ISSUES;
   const bad = machines ? placedApps(machines).filter(({ app }) => statusOf(app).kind === "bad").length : 0;
 
+  useEffect(() => terminals.connect(), [terminals]);
+  useEffect(() => terminals.sync(machines ?? [], connected), [terminals, machines, connected]);
   useEffect(() => {
     if (!failure) return;
     const timer = setTimeout(setFailure, FAILURE_MS, "");
@@ -98,13 +103,14 @@ export function ControlPanel({ user, onSignedOut }: { user: UserInfo; onSignedOu
 
   const close = () => setOverlay(undefined);
   const changed = () => setActivityVersion((n) => n + 1);
-  const signOut = () => void api("POST", "/api/logout").then(onSignedOut, (e: Error) => setFailure(e.message));
+  const signOut = () => void api("POST", "/api/logout").then(() => { terminals.clear(); onSignedOut(); }, (e: Error) => setFailure(e.message));
   const state: PanelState = {
     user, machines, issues, issuesVersion, activityVersion, busy, fail: setFailure, notify: setNotice,
     run: (...request) => run(...request).finally(changed),
     manage: (...request) => manage(...request).finally(changed),
     askRepo: ({ machine, repo: { root } }, request) => repo(machine.id, root, request).then(({ errors, ...rest }) => ({ ...rest, errors: errors.map((e) => (e === "Pedido inválido." ? OLD_PANEL : e)) })).finally(changed),
     openSync: setSyncing,
+    openTerminal: (machineId, key) => { terminals.open(machineId, key); location.hash = "#/terminal"; },
     inspect: (target, tab = inspected?.tab ?? "summary") => setInspected({ target, tab }),
     confirm: (asked) => new Promise((resolve) => setQuestion({ ...asked, answer: (yes) => { setQuestion(undefined); resolve(yes); } })),
     // Uma ação que deu certo não apaga a falha de outra, feita quase junto.
@@ -160,6 +166,7 @@ export function ControlPanel({ user, onSignedOut }: { user: UserInfo; onSignedOu
       case "issue": return <IssuePage id={route.id} />;
       case "logs": return <LogsPage targets={targets} log={log} />;
       case "events": return <EventsPage />;
+      case "terminal": return <TerminalPage center={terminals} />;
       case "alerts": return <AlertsPage />;
       case "account": return <AccountPage onSignOut={signOut} />;
       case "app": return <AppPage target={route} tab={route.tab} log={log} targets={targets} />;

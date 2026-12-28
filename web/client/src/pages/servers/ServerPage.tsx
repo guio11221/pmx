@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import type { HistoryRange, MachineHistory, MachineHistoryPoint } from "@web/api.ts";
 import { Chart } from "@/charts/Chart.tsx";
 import { MIN_CPU_SCALE } from "@/charts/live.ts";
+import { Icon } from "@/components/Icon.tsx";
 import { PageHead } from "@/components/PageHead.tsx";
 import { Empty, Panel } from "@/components/Panel.tsx";
 import { Segmented } from "@/components/Segmented.tsx";
@@ -17,7 +18,8 @@ const RANGES: Record<HistoryRange, string> = { "1h": "1 hora", "24h": "24 horas"
 
 /** Um computador: o consumo de agora, o histórico e os apps que estão nele. */
 export function ServerPage({ id }: { id: string }): ReactNode {
-  const machine = usePanel().machines.find((m) => m.id === id);
+  const { machines, openTerminal } = usePanel();
+  const machine = machines.find((m) => m.id === id);
   const [range, setRange] = useState<HistoryRange>("24h");
   const { data, problem } = useApi<MachineHistory>(`/api/machines/${id}/usage?range=${range}`);
   if (!machine) return <Panel><Empty>Este servidor não está mais no painel. <a href="#/servers">Ver servidores</a></Empty></Panel>;
@@ -25,7 +27,9 @@ export function ServerPage({ id }: { id: string }): ReactNode {
   const heaviest = machine.apps.toSorted((a, b) => b.memoryBytes - a.memoryBytes);
   return (
     <>
-      <PageHead icon="servers" title={machine.name} state={<ServerStatus machine={machine} />} note={specsOf(machine)} />
+      <PageHead icon="servers" title={machine.name} state={<ServerStatus machine={machine} />} note={specsOf(machine)}>
+        {machine.terminal?.enabled && <button type="button" onClick={() => openTerminal(id)}><Icon name="terminal" />Abrir terminal</button>}
+      </PageHead>
       {machine.system && <Panel title="Agora"><ServerMeters machine={machine} allDisks /></Panel>}
       <Panel title="Histórico" tools={<Segmented label="Período" options={RANGES} value={range} onChange={setRange} />}>
         {!data ? <p className="empty chart-wait">{problem ?? "Carregando…"}</p>

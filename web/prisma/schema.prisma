@@ -89,7 +89,7 @@ model Activity {
   machineId String   @db.Uuid
   machine   Machine  @relation(fields: [machineId], references: [id], onDelete: Cascade)
   userName  String
-  /// "projeto/app".
+  /// "projeto/app". Vazio se foi algo na máquina, como abrir um terminal.
   key       String
   action    String
   detail    String?

@@ -15,23 +15,31 @@ export class LinkCommand implements Command {
     ["pmx link <endereço> <token>", "conecta esta máquina a um painel web"],
     ["    --insecure", "aceita um painel sem https fora desta máquina"],
     ["pmx link", "mostra a situação da conexão"],
+    ["    --terminal", "deixa abrir um terminal desta máquina pelo painel"],
+    ["    --no-terminal", "deixa de permitir isso"],
     ["    --restart", "reinicia a conexão, sem mexer nos apps"],
   ] as const;
 
   async run({ args, cwd, client }: CommandContext): Promise<void> {
-    const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { insecure: { type: "boolean" }, restart: { type: "boolean" } } });
+    const { values, positionals } = parseArgs({ args, allowPositionals: true, allowNegative: true, options: { insecure: { type: "boolean" }, restart: { type: "boolean" }, terminal: { type: "boolean" } } });
     const [address, token] = positionals;
-    if (values.restart) {
+    if (values.restart || (values.terminal !== undefined && !address)) {
       if (address) throw new Error("O --restart usa o painel já configurado. Rode só: pmx link --restart");
+      const current = linkStore.load();
+      // Em um terminal do painel, parar o agente fecha o terminal. Este comando precisa continuar até reabri-lo.
+      process.on("SIGHUP", () => {});
       await agentClient.stop();
+      if (current && values.terminal !== undefined) linkStore.save({ ...current, terminal: values.terminal });
       agentClient.start();
       if (linkStore.load()) await this.waitForConnection();
     }
     if (!address) return this.showStatus();
     if (!token) throw new Error("Falta o token: pmx link <endereço> <token>. Ele aparece no painel, em Conectar.");
 
-    const link = { url: parseAddress(address, values.insecure), token };
     const previous = linkStore.load();
+    const url = parseAddress(address, values.insecure);
+    // Um token novo do mesmo painel mantém a permissão. Outro painel começa sem ela.
+    const link = { url, token, terminal: values.terminal ?? (previous?.url === url && previous.terminal) };
     await agentClient.stop();
     linkStore.save(link);
     // O daemon precisa estar no ar para haver o que mostrar. Se ele abrir agora, já traz o agente.
@@ -55,7 +63,7 @@ export class LinkCommand implements Command {
     if (!link) return console.log("Esta máquina não está conectada a um painel. Conecte com: pmx link <endereço> <token>");
     const status = await agentClient.status();
     if (!status) return console.log(`Configurada para ${link.url}, mas o agente está parado. Ele volta com o próximo comando que abrir o PMX, como pmx start.`);
-    if (status.state === "connected") return console.log(`Conectada a ${status.url} como ${styleText("bold", status.machine ?? "")}.`);
+    if (status.state === "connected") return console.log(`Conectada a ${status.url} como ${styleText("bold", status.machine ?? "")}.${link.terminal ? " O terminal pelo painel está liberado." : ""}`);
     console.log(`${styleText("yellow", `Sem conexão com ${status.url}.`)} ${status.problem ?? "Conectando..."}`);
   }
 

@@ -56,7 +56,7 @@ flowchart LR
 
 **Por que um canal local, e não uma porta?** O daemon executa comandos. Em uma porta, um site aberto no navegador poderia tentar falar com ele. O canal é um named pipe no Windows e um socket Unix no Linux, em uma pasta que só o dono abre. Ele também garante um único daemon: o sistema só deixa um processo tê-lo, e o libera se esse processo cair.
 
-**Por que o agente é um processo à parte?** Para um problema de rede ou uma falha nele não alcançar quem cuida dos apps. É ele quem procura o painel, então o computador não abre nenhuma porta.
+**Por que o agente é um processo à parte?** Para um problema de rede ou uma falha nele não alcançar quem cuida dos apps. É ele quem procura o painel, então o computador não abre nenhuma porta. O terminal do painel também roda nele, e por isso fecha quando o agente reinicia.
 
 **Por que o PMX usa arquivos, e o painel um banco?** No PMX, são poucos dados, dá para abrir e ler, e o PMX não precisa de nenhuma dependência para funcionar.
 

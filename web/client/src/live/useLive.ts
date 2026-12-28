@@ -41,7 +41,16 @@ export interface Live {
   manage: (machineId: string, key: string, manage: LinkManage) => Promise<RunResult>;
   /** Confere ou sincroniza a pasta de um projeto. */
   repo: (machineId: string, root: string, request: RepoRequest) => Promise<RunResult>;
+  /** Envia sem esperar resposta. */
+  tell: (message: PageMessage) => boolean;
+  /** Envia e espera a resposta com o mesmo id. */
+  ask: (message: (id: string) => PageMessage) => Promise<RunResult>;
+  /** Recebe o que vem dos terminais, sem passar pelo React: pode ser muita coisa. */
+  listen: (listener: (message: TerminalNews) => void) => () => void;
 }
+
+export type TerminalNews = LiveMessage & { type: `terminal-${string}` };
+const isTerminal = (message: LiveMessage): message is TerminalNews => message.type.startsWith("terminal-");
 
 /** Junta as linhas novas de um app e tira as mais antigas dele que passarem do limite. */
 function addLines(old: LogEntry[], added: LogEntry[], max: number): LogEntry[] {
@@ -62,6 +71,7 @@ export function useLive(follow: (machines: MachineInfo[]) => LogTarget[], onSign
   const [busy, setBusy] = useState<ReadonlyMap<string, string>>(new Map());
   const socket = useRef<WebSocket>(undefined);
   const pending = useRef(new Map<string, (result: RunResult) => void>());
+  const terminalListeners = useRef(new Set<(message: TerminalNews) => void>());
   const nextId = useRef(0);
   const following = useRef<string[]>([]);
   const signedOut = useRef(onSignedOut);
@@ -82,7 +92,8 @@ export function useLive(follow: (machines: MachineInfo[]) => LogTarget[], onSign
       ws.onopen = () => setConnected(true);
       ws.onmessage = ({ data }) => {
         const message = JSON.parse(data as string) as LiveMessage;
-        if (message.type === "machines") setMachines(message.machines);
+        if (isTerminal(message)) for (const listener of terminalListeners.current) listener(message);
+        else if (message.type === "machines") setMachines(message.machines);
         else if (message.type === "machine") setMachines((old) => old?.map((m) => (m.id === message.machine.id ? message.machine : m)));
         else if (message.type === "result") pending.current.get(message.id)?.(message);
         else if (message.type === "issues") setIssuesVersion((n) => n + 1);
@@ -125,7 +136,6 @@ export function useLive(follow: (machines: MachineInfo[]) => LogTarget[], onSign
     if (connected) send({ type: "logs", targets });
   }, [targets, connected, send]);
 
-  /** Envia um pedido e espera a resposta com o mesmo id. */
   const ask = useCallback(async (message: (id: string) => PageMessage): Promise<RunResult> => {
     const id = crypto.randomUUID?.() ?? String(Math.random());
     try {
@@ -144,6 +154,11 @@ export function useLive(follow: (machines: MachineInfo[]) => LogTarget[], onSign
 
   const repo = useCallback((machineId: string, root: string, request: RepoRequest) => ask((id) => ({ type: "repo", id, machineId, root, request })), [ask]);
 
+  const listen = useCallback((listener: (message: TerminalNews) => void) => {
+    terminalListeners.current.add(listener);
+    return () => terminalListeners.current.delete(listener);
+  }, []);
+
   const act = useCallback(
     async (machineId: string, method: LinkAction, keys: string[]) => {
       const ids = keys.map((key) => targetId({ machineId, key }));
@@ -157,5 +172,5 @@ export function useLive(follow: (machines: MachineInfo[]) => LogTarget[], onSign
     [ask],
   );
 
-  return { machines, connected, issuesVersion, log, targets, busy, act, run, manage, repo };
+  return { machines, connected, issuesVersion, log, targets, busy, act, run, manage, repo, tell: send, ask, listen };
 }

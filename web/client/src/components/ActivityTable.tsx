@@ -10,6 +10,7 @@ import { Table } from "./Table.tsx";
 const ACTIONS: Record<string, string> = {
   start: "iniciou", stop: "parou", restart: "reiniciou", action: "executou a ação", profile: "coletou um perfil", settings: "mudou as configurações",
   reset: "zerou os reinícios", "kill-process": "encerrou um processo", "clear-logs": "limpou os logs",
+  terminal: "abriu um terminal",
   sync: "sincronizou o projeto", forget: "apagou a senha guardada do repositório",
 };
 const PROFILES: Record<string, string> = { cpu: "CPU", memory: "memória" };
@@ -22,7 +23,7 @@ export function ActivityTable({ target }: { target?: LogTarget }): ReactNode {
   return (
     <Table titles={["Quando", "Quem", "O quê", ...(target ? [] : ["App", "Servidor"]), "Detalhe"]} empty="Ninguém fez nada pelo painel ainda." rows={data.map((a) => [
       <time className="muted">{dateTime(a.at)}</time>, a.user, ACTIONS[a.action] ?? a.action,
-      ...(target ? [] : [<a href={appPath(a.machineId, a.key)}>{a.key}</a>, machines.find((m) => m.id === a.machineId)?.name ?? ""]),
+      ...(target ? [] : [a.key ? <a href={appPath(a.machineId, a.key)}>{a.key}</a> : "–", machines.find((m) => m.id === a.machineId)?.name ?? ""]),
       <>{a.action === "profile" ? PROFILES[a.detail ?? ""] : a.detail}{a.problem && <span className="bad"> não deu certo: {a.problem}</span>}</>,
     ])} />
   );

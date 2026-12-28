@@ -25,7 +25,10 @@ const agent: Agent = new Agent(link, version, new AppReporter(new DaemonClient()
 
 // O canal responde ao "pmx link" e garante um único agente.
 const control = http.createServer((req, res) => {
-  if (req.method === "DELETE") res.end("{}", () => process.exit(0));
+  if (req.method === "DELETE") {
+    agent.close();
+    res.end("{}", () => process.exit(0));
+  }
   else res.end(JSON.stringify(agent.status));
 });
 try {

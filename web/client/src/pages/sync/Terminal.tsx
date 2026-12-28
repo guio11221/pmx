@@ -2,11 +2,11 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import type { RepoQuestion, RepoSync, SyncStep } from "@pmx/link.ts";
 import { Icon } from "@/components/Icon.tsx";
 import { StatusLabel } from "@/components/Status.tsx";
+import { isUnsafe } from "@/lib/browser.ts";
 import type { PlacedRepo } from "@/lib/repos.ts";
 import { usePanel } from "@/live/PanelContext.ts";
 
 const TOKEN_PAGE = "https://github.com/settings/personal-access-tokens/new";
-const isOpen = location.protocol === "http:" && !["localhost", "127.0.0.1"].includes(location.hostname);
 const hasRun = ({ status }: SyncStep): boolean => status !== "waiting" && status !== "skipped";
 
 /** Os comandos como em um terminal do servidor. Se o Git perguntar algo, a resposta é digitada aqui mesmo. */
@@ -20,7 +20,7 @@ export function Terminal({ placed, sync }: { placed: PlacedRepo; sync: RepoSync 
     if (screen.current) screen.current.scrollTop = screen.current.scrollHeight;
   }, [sync]);
   return (
-    <section className="terminal" aria-label="Terminal">
+    <section className="sync-terminal" aria-label="Terminal">
       <header>
         <code>{repo.user}@{machine.name}:{repo.root}</code>
         {running ? <StatusLabel kind="wait">{sync.question ? "esperando você" : current < 0 ? "começando" : sync.steps.length > 1 ? `${current + 1} de ${sync.steps.length}: ${sync.steps[current]!.title}` : sync.steps[current]!.title}</StatusLabel>
@@ -83,7 +83,7 @@ function Hint({ question: { text, secret } }: { question: RepoQuestion }): React
         : !secret ? `Seu usuário${github ? " do GitHub" : ""}.`
         : github ? <>Como no terminal, o GitHub pede um token no lugar da senha da conta. <a href={TOKEN_PAGE} target="_blank" rel="noreferrer">Criar um token</a></>
         : "A senha ou o token do repositório."}
-      {secret && isOpen && <span className="terminal-warning"><Icon name="issues" />Este painel está sem https: o que você digitar passa aberto pela rede.</span>}
+      {secret && isUnsafe && <span className="terminal-warning"><Icon name="issues" />Este painel está sem https: o que você digitar passa aberto pela rede.</span>}
     </small>
   );
 }

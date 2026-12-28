@@ -35,7 +35,7 @@ export function AppPage({ target, tab, log, targets }: { target: LogTarget; tab:
   return (
     <>
       <PageHead icon="apps" title={name} state={app && <Status app={app} busy={busy.get(id)} />} note={machine ? `${project}, em ${machine.name}` : project}>
-        {machine && app && <><AppActions machine={machine} app={app} /><Menu label="Mais ações" items={menu({ machine, app }).filter((item) => item && /^(Zerar|Limpar)/.test(item.label))} /></>}
+        {machine && app && <><AppActions machine={machine} app={app} /><Menu label="Mais ações" items={menu({ machine, app }).filter((item) => item && /^(Zerar|Limpar|Abrir terminal)/.test(item.label))} /></>}
       </PageHead>
       <nav className="tabs" aria-label={`Telas de ${name}`}>
         {APP_PAGES.map((page) => (

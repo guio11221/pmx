@@ -2,6 +2,7 @@ import os from "node:os";
 import { CLOSE_CODES, HEARTBEAT_MS, LINK_PROTOCOL, type AgentMessage, type AgentStatus, type LinkLogLine, type PanelMessage } from "../shared/link.ts";
 import type { Link } from "../storage/LinkStore.ts";
 import type { AppReporter } from "./AppReporter.ts";
+import { Terminals } from "./terminal/Terminals.ts";
 
 /** Com alguém olhando o painel, e sem ninguém. */
 const LIVE_MS = 2000;
@@ -29,6 +30,7 @@ export class Agent {
   private readonly link: Link;
   private readonly version: string;
   private readonly reporter: AppReporter;
+  private readonly terminals: Terminals;
   private socket: WebSocket | undefined;
   private retryMs = MIN_RETRY_MS;
   private live = false;
@@ -42,6 +44,7 @@ export class Agent {
     this.link = link;
     this.version = version;
     this.reporter = reporter;
+    this.terminals = new Terminals(link.terminal === true, (message) => this.send(message));
     this.status = { url: link.url, state: "connecting" };
   }
 
@@ -95,9 +98,29 @@ export class Agent {
       case "repo": {
         const result = await this.reporter.repo(message.root, message.request).catch((e: Error) => ({ errors: [e.message] }));
         await this.report();
-        this.answer(message.id, result);
+        return this.answer(message.id, result);
       }
+      case "terminal-open":
+        return this.answer(message.id, await this.terminals.start(message).then(() => ({ errors: [] }), (e: Error) => ({ errors: [e.message] })));
+      case "terminal-attach": {
+        try {
+          this.terminals.attach(message);
+          return this.answer(message.id, { errors: [] });
+        } catch (e) {
+          return this.answer(message.id, { errors: [(e as Error).message] });
+        }
+      }
+      case "terminal-detach": return this.terminals.detach(message.terminal);
+      case "terminal-input": return this.terminals.write(message);
+      case "terminal-size": return this.terminals.resize(message);
+      case "terminal-read": return this.terminals.read(message);
+      case "terminal-close": return this.terminals.close(message.terminal);
     }
+  }
+
+  /** O agente vai sair. */
+  close(): void {
+    this.terminals.closeAll();
   }
 
   /** Algo mudou antes da próxima leitura. Vários avisos seguidos viram um envio só. */
@@ -118,7 +141,7 @@ export class Agent {
     const socket = this.socket;
     clearTimeout(this.stateTimer);
     try {
-      this.send(await this.reporter.state());
+      this.send({ ...(await this.reporter.state()), terminal: this.terminals.info });
     } catch (e) {
       console.error(e); // A próxima leitura tenta de novo.
     }
@@ -166,6 +189,7 @@ export class Agent {
     clearInterval(this.logTimer);
     this.logs.clear();
     this.live = false;
+    this.terminals.detachAll();
     const refusal = REFUSALS[code];
     const problem = refusal ?? "Sem resposta do painel. Tentando de novo.";
     if (this.status.problem !== problem) console.log(`[${new Date().toISOString()}] ${problem}`);

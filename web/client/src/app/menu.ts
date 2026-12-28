@@ -18,6 +18,7 @@ export const MENU_GROUPS: Array<{ title: string; items: MenuEntry[] }> = [
     { page: "logs", icon: "logs", label: "Logs" },
     { page: "events", icon: "events", label: "Eventos" },
   ] },
+  { title: "Operar", items: [{ page: "terminal", icon: "terminal", label: "Terminal" }] },
   { title: "Configurar", items: [{ page: "alerts", icon: "alerts", label: "Avisos" }] },
 ];
 

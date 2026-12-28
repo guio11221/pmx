@@ -1,4 +1,4 @@
-import type { LinkAction, LinkApp, LinkLogLine, LinkManage, LinkRepo, LinkSystem, RepoRequest } from "../../src/shared/link.ts";
+import type { LinkAction, LinkApp, LinkLogLine, LinkManage, LinkRepo, LinkSystem, LinkTerminal, RepoRequest } from "../../src/shared/link.ts";
 import type { AppEvent, EventType, InsideRequest } from "../../src/shared/protocol.ts";
 
 /** O contrato entre o servidor do painel e a página. */
@@ -65,6 +65,8 @@ export interface MachineInfo {
   overLimits: OverLimit[];
   /** As pastas dos apps que têm um repositório remoto. Vazia com um PMX antigo. */
   repos: LinkRepo[];
+  /** Ausente com a máquina desconectada, ou com um PMX antigo. */
+  terminal?: LinkTerminal;
 }
 
 /** "memory" em MB, "latency" é o p95 em ms, e "errors", os erros somados no período. */
@@ -236,6 +238,9 @@ export interface ApiError {
   message: string;
 }
 
+/** A resposta de quem precisa confirmar a senha antes de usar um terminal. */
+export const TERMINAL_LOCKED = "Confirme sua senha para usar o terminal.";
+
 /** Da página para o servidor, em /live. */
 export type PageMessage =
   /** Acompanha estes logs, e só eles. */
@@ -246,7 +251,15 @@ export type PageMessage =
   /** Configurações, processos e arquivos de log de um app. */
   | { type: "manage"; id: string; machineId: string; key: string; manage: LinkManage }
   /** Confere ou sincroniza a pasta de um projeto. */
-  | { type: "repo"; id: string; machineId: string; root: string; request: RepoRequest };
+  | { type: "repo"; id: string; machineId: string; root: string; request: RepoRequest }
+  /** `terminal`: um UUID escolhido pela página. `key`: abre na pasta deste app. */
+  | { type: "terminal-open"; id: string; machineId: string; terminal: string; cols: number; rows: number; key?: string }
+  /** Volta a um terminal que ficou aberto na máquina. */
+  | { type: "terminal-attach"; id: string; machineId: string; terminal: string }
+  | { type: "terminal-input"; terminal: string; data: string }
+  | { type: "terminal-size"; terminal: string; cols: number; rows: number }
+  | { type: "terminal-read"; terminal: string; count: number }
+  | { type: "terminal-close"; terminal: string };
 
 /** Do servidor para a página, em /live. */
 export type LiveMessage =
@@ -256,4 +269,9 @@ export type LiveMessage =
   | { type: "log"; machineId: string; key: string; reset: boolean; lines: LinkLogLine[] }
   /** Os problemas mudaram: busque de novo. */
   | { type: "issues" }
-  | { type: "result"; id: string; errors: string[]; output?: string };
+  | { type: "result"; id: string; errors: string[]; output?: string }
+  /** `reset`: é tudo o que estava na tela, e não uma continuação. */
+  | { type: "terminal-data"; terminal: string; data: string; reset: boolean }
+  | { type: "terminal-exit"; terminal: string; problem?: string }
+  /** Passou muito tempo sem uso: a senha precisa ser confirmada de novo. */
+  | { type: "terminal-locked"; terminal: string };

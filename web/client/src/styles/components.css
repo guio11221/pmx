@@ -184,14 +184,14 @@ dialog:has(.sync) { width: min(720px, 100vw - 32px); }
 .sync-option b { font-weight: 600; }
 .sync-option small { display: block; }
 /* Escuro nos dois temas, como um terminal. */
-.terminal { color-scheme: dark; overflow: hidden; border: 1px solid #2c3846; border-radius: var(--radius); background: #0f1720; color: #d7e0e8; font-family: var(--mono); font-size: 12.5px; line-height: 1.6; }
-.terminal header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 16px; padding: 7px 14px; border-bottom: 1px solid #2c3846; background: #17212c; }
-.terminal header code { min-width: 0; color: #9fb0c0; overflow-wrap: anywhere; }
-.terminal .status { color: #d7e0e8; font: 12px var(--sans); white-space: normal; }
-.terminal .status i { background: #20cfa0; }
-.terminal .status[data-kind="wait"] i { background: none; box-shadow: inset 0 0 0 2.5px #f5a64a; }
-.terminal .status[data-kind="bad"] { color: #ff7391; }
-.terminal .status[data-kind="bad"] i { background: #ff7391; }
+.sync-terminal { color-scheme: dark; overflow: hidden; border: 1px solid #2c3846; border-radius: var(--radius); background: #0f1720; color: #d7e0e8; font-family: var(--mono); font-size: 12.5px; line-height: 1.6; }
+.sync-terminal header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 16px; padding: 7px 14px; border-bottom: 1px solid #2c3846; background: #17212c; }
+.sync-terminal header code { min-width: 0; color: #9fb0c0; overflow-wrap: anywhere; }
+.sync-terminal .status { color: #d7e0e8; font: 12px var(--sans); white-space: normal; }
+.sync-terminal .status i { background: #20cfa0; }
+.sync-terminal .status[data-kind="wait"] i { background: none; box-shadow: inset 0 0 0 2.5px #f5a64a; }
+.sync-terminal .status[data-kind="bad"] { color: #ff7391; }
+.sync-terminal .status[data-kind="bad"] i { background: #ff7391; }
 .terminal-screen { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 10px; min-height: 150px; max-height: min(400px, 48vh); padding: 12px 14px 14px; overflow-y: auto; }
 .terminal-screen:focus-visible { outline-offset: -2px; }
 .terminal-screen p { overflow-wrap: anywhere; }
