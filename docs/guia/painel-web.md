@@ -74,7 +74,7 @@ Ao iniciar pelo painel, o app recebe as variáveis de ambiente do terminal que a
 
 Na tela **Processos**:
 
-- **Ache** pelo nome, porta, PID ou comando (atalho `/`), pela situação ou clicando em um servidor. Agrupe por projeto ou servidor, e clique no título de uma coluna para ordenar.
+- **Ache** pelo nome, porta, PID ou comando (atalho `/`), pela situação ou clicando em um servidor. Agrupe por projeto ou servidor, e clique no título de uma coluna para ordenar. Um projeto com um app só aparece em uma linha, sem título.
 - **Aja em um** pelos botões da linha. O **⋯** tem o resto: logs, processos, configurações, zerar os reinícios e limpar os logs.
 - **Aja em vários** marcando as linhas, ou pelo **⋯** do projeto ou do servidor.
 - **Clique na linha** para abrir o app ao lado, sem sair da lista.

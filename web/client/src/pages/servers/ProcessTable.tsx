@@ -13,7 +13,7 @@ import { appPath, projectPath, serverPath } from "@/lib/route.ts";
 import { targetOf } from "@/lib/target.ts";
 import { usePanel } from "@/live/PanelContext.ts";
 import { useAppControls } from "@/live/useAppControls.ts";
-import type { Grouping, Row, SortColumn, Sorting } from "./processes.ts";
+import { emptyColumns, type Grouping, type Row, type SortColumn, type Sorting } from "./processes.ts";
 
 const COLUMNS: Array<{ id: SortColumn; label: string; title?: string }> = [
   { id: "name", label: "App" },
@@ -43,7 +43,9 @@ interface Props {
 
 export function ProcessTable({ groups, grouping, sorting, onSort, selected, onSelect, opened }: Props): ReactNode {
   const { machines } = usePanel();
-  const ids = groups.flatMap((g) => g.rows.map((r) => r.id));
+  const rows = groups.flatMap((g) => g.rows);
+  const ids = rows.map((r) => r.id);
+  const hidden = emptyColumns(rows).filter((column) => column !== sorting?.column);
   /** Um clique ordena, o segundo inverte e o terceiro volta à ordem do PMX. Números começam do maior. */
   const sort = (column: SortColumn) => {
     const first = column !== "name" && column !== "status";
@@ -51,7 +53,7 @@ export function ProcessTable({ groups, grouping, sorting, onSort, selected, onSe
     else onSort(sorting.descending === first ? { column, descending: !first } : undefined);
   };
   return (
-    <div className="process-table table">
+    <div className="process-table table" data-hidden={hidden.join(" ")}>
       <table>
         <thead>
           <tr>
@@ -64,12 +66,17 @@ export function ProcessTable({ groups, grouping, sorting, onSort, selected, onSe
             <th aria-label="Ações" />
           </tr>
         </thead>
-        {groups.map((group) => (
-          <tbody key={group.id}>
-            {group.title && <GroupRow title={group.title} href={grouping === "server" ? serverPath(group.id) : projectPath(group.id)} rows={group.rows} selected={selected} onSelect={onSelect} />}
-            {group.rows.map((row) => <AppRow key={row.id} row={row} place={grouping === "server" ? splitKey(row.app.key).project : machines.length > 1 ? row.machine.name : ""} project={grouping === "none"} selected={selected.has(row.id)} opened={opened === row.id} onSelect={onSelect} />)}
-          </tbody>
-        ))}
+        {groups.map((group) => {
+          // Um projeto com um app só dispensa o título: seriam duas linhas dizendo o mesmo.
+          const alone = grouping === "project" && group.rows.length === 1;
+          const titled = group.title !== "" && !alone;
+          return (
+            <tbody key={group.id} data-titled={titled || undefined}>
+              {titled && <GroupRow title={group.title} href={grouping === "server" ? serverPath(group.id) : projectPath(group.id)} rows={group.rows} selected={selected} onSelect={onSelect} />}
+              {group.rows.map((row) => <AppRow key={row.id} row={row} place={grouping === "server" ? splitKey(row.app.key).project : machines.length > 1 ? row.machine.name : ""} project={grouping === "none" || (alone && group.title !== "")} selected={selected.has(row.id)} opened={opened === row.id} onSelect={onSelect} />)}
+            </tbody>
+          );
+        })}
       </table>
     </div>
   );
@@ -119,7 +126,7 @@ function AppRow({ row, place, project, selected, opened, onSelect }: { row: Row;
       <td className="check" onClick={(e) => e.stopPropagation()}><Check label={`Selecionar ${names.name}`} ids={[id]} selected={selected ? new Set([id]) : NONE} onSelect={onSelect} /></td>
       <td data-column="name">
         <button type="button" className="app-name" aria-expanded={opened} onClick={(e) => { e.stopPropagation(); open(); }}>{names.name}</button>
-        <small>{[project && names.project, place, app.ports.length > 0 && `:${app.ports.join(", :")}`].filter(Boolean).join(" · ")}</small>
+        <small>{[project && names.project !== names.name && names.project, place, app.ports.length > 0 && `:${app.ports.join(", :")}`].filter(Boolean).join(" · ")}</small>
       </td>
       <td data-column="status"><Status app={app} busy={busy.get(id)} />{app.error && <small className="row-error" title={app.error}>{app.error}</small>}</td>
       <td data-column="cpu">{online ? <Spark value={percent(app.cpuPercent)} bad={over.has("cpu")} title={over.get("cpu")}><Plot points={usage.cpu} span={span} max={usage.cpuMax} /></Spark> : none}</td>
@@ -138,7 +145,7 @@ function AppRow({ row, place, project, selected, opened, onSelect }: { row: Row;
 const NONE: ReadonlySet<string> = new Set();
 
 function Spark({ value, bad, title, children }: { value: string; bad?: boolean; title?: string; children: ReactNode }): ReactNode {
-  return <div className="spark" title={title}><span className={bad ? "bad" : undefined}>{value}</span>{children}</div>;
+  return <div className="spark" title={title}>{children}<span className={bad ? "bad" : undefined}>{value}</span></div>;
 }
 
 /** Marca um ou vários. Com só uma parte marcada, mostra o traço. */
