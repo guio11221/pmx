@@ -6,6 +6,7 @@ import { Segmented } from "@/components/Segmented.tsx";
 import { StatusLabel } from "@/components/Status.tsx";
 import { count, plural } from "@/lib/format.ts";
 import { useSaved } from "@/lib/saved.ts";
+import { logsPath } from "@/lib/route.ts";
 import { placedApps, targetOf } from "@/lib/target.ts";
 import { usePanel } from "@/live/PanelContext.ts";
 import { useAppControls } from "@/live/useAppControls.ts";
@@ -94,7 +95,6 @@ export function ServersPage({ opened }: { opened?: string }): ReactNode {
 
 export function SelectionBar({ rows, onClear }: { rows: Row[]; onClear: () => void }): ReactNode {
   const { start, stop, restart, clearLogs } = useAppControls();
-  const { showLogs } = usePanel();
   const old = rows.some((r) => !r.app.settings);
   return (
     <div className="selection-bar" role="toolbar" aria-label="Ações sobre os selecionados">
@@ -102,7 +102,7 @@ export function SelectionBar({ rows, onClear }: { rows: Row[]; onClear: () => vo
       <button type="button" onClick={() => start(rows)}><Icon name="start" />Iniciar</button>
       <button type="button" onClick={() => restart(rows)}><Icon name="restart" />Reiniciar</button>
       <button type="button" onClick={() => stop(rows)}><Icon name="stop" />Parar</button>
-      <button type="button" onClick={() => showLogs(rows.map(targetOf))}><Icon name="logs" />Logs juntos</button>
+      <a className="button secondary" href={logsPath(rows.map(targetOf))}><Icon name="logs" />Ver logs</a>
       <button type="button" className="danger" disabled={old} title={old ? "Há apps em um servidor desconectado ou com o PMX antigo" : undefined} onClick={() => clearLogs(rows)}><Icon name="trash" />Limpar logs</button>
       <button type="button" className="icon-button" aria-label="Desmarcar todos" title="Desmarcar todos" onClick={onClear}><Icon name="close" /></button>
     </div>

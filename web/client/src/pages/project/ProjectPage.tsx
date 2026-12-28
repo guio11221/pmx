@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import type { AppHours, AppUptime, HourPoint } from "@web/api.ts";
+import type { AppHours, AppUptime, HourPoint, LogTarget } from "@web/api.ts";
 import { Chart } from "@/charts/Chart.tsx";
 import { ErrorBars } from "@/charts/ErrorBars.tsx";
 import { countErrors, daySpan, hourLabel, lastHours, sumErrors, sumHours } from "@/charts/hours.ts";
@@ -13,24 +13,27 @@ import { Stat } from "@/components/Stat.tsx";
 import { StatusLabel } from "@/components/Status.tsx";
 import { isActive } from "@/lib/appStatus.ts";
 import { count, megabytes, percent, plural, splitKey } from "@/lib/format.ts";
-import { appPath } from "@/lib/route.ts";
-import { isInProject, placedApps, targetOf } from "@/lib/target.ts";
+import { appPath, PROJECT_PAGES, projectPath, type ProjectPage as ProjectTab } from "@/lib/route.ts";
+import { isInProject, placedApps } from "@/lib/target.ts";
 import { recentHours, shareOf, uptimeText } from "@/lib/uptime.ts";
 import { useApi } from "@/lib/useApi.ts";
 import { usePanel } from "@/live/PanelContext.ts";
+import type { LogEntry } from "@/live/useLive.ts";
 import { useAppControls } from "@/live/useAppControls.ts";
+import { LogExplorer } from "@/pages/logs/LogExplorer.tsx";
 import { Attention, findAttention } from "@/pages/overview/Attention.tsx";
 import { sortRows, toRows, type Sorting } from "@/pages/servers/processes.ts";
 import { SyncNotices } from "@/pages/sync/SyncNotices.tsx";
 import { ProcessTable } from "@/pages/servers/ProcessTable.tsx";
 import { SelectionBar } from "@/pages/servers/ServersPage.tsx";
 
+const TABS: Record<ProjectTab, string> = { dashboard: "Painel", logs: "Logs" };
 const RECENT_EVENTS = 8;
 const UPTIME_DAYS = 30;
 
 /** Um projeto inteiro: os apps dele, em todos os servidores, e o que precisa de atenção. */
-export function ProjectPage({ project, opened }: { project: string; opened?: string }): ReactNode {
-  const { machines, issues, issuesVersion, showLogs } = usePanel();
+export function ProjectPage({ project, tab, log, targets, opened }: { project: string; tab: ProjectTab; log: LogEntry[]; targets: LogTarget[]; opened?: string }): ReactNode {
+  const { machines, issues, issuesVersion } = usePanel();
   const { start, stop, restart } = useAppControls();
   const [sorting, setSorting] = useState<Sorting>();
   const [marked, setMarked] = useState<ReadonlySet<string>>(new Set());
@@ -52,14 +55,22 @@ export function ProjectPage({ project, opened }: { project: string; opened?: str
   const shown = sortRows(rows, sorting);
   const selected = shown.filter((row) => marked.has(row.id));
   const select = (ids: string[], on: boolean) => setMarked((old) => new Set(on ? [...old, ...ids] : [...old].filter((id) => !ids.includes(id))));
-  return (
+  const head = (
     <>
       <PageHead icon="apps" title={project} state={<StatusLabel kind={attention.length ? "bad" : running.length === rows.length ? "ok" : "off"}>{attention.length ? "precisa de atenção" : running.length === rows.length ? "tudo rodando" : `${running.length} de ${rows.length} rodando`}</StatusLabel>} note={`${plural(rows.length, "app", "apps")} em ${[...places.values()].map((m) => m.name).join(", ")}`}>
-        <button type="button" onClick={() => showLogs(rows.map(targetOf))}><Icon name="logs" />Logs juntos</button>
         {running.length < rows.length && <button type="button" onClick={() => start(rows)}><Icon name="start" />Iniciar os parados</button>}
         {running.length > 0 && <button type="button" onClick={() => restart(rows.filter((r) => isActive(r.app)))}><Icon name="restart" />Reiniciar</button>}
         {running.length > 0 && <button type="button" onClick={() => stop(rows)}><Icon name="stop" />Parar</button>}
       </PageHead>
+      <nav className="tabs" aria-label={`Telas de ${project}`}>
+        {PROJECT_PAGES.map((page) => <a key={page} href={projectPath(project, page)} aria-current={tab === page ? "page" : undefined}>{TABS[page]}</a>)}
+      </nav>
+    </>
+  );
+  if (tab === "logs") return <>{head}<LogExplorer log={log} targets={targets} online={targets.length > 0} /></>;
+  return (
+    <>
+      {head}
       <SyncNotices project={project} />
       <div className="stats">
         <Stat icon="apps" label="Apps rodando" value={count(running.length)} note={`de ${count(rows.length)}`} />

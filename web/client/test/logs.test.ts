@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { MachineInfo } from "@web/api.ts";
 import type { LogEntry } from "@/live/useLive.ts";
+import { logsPath } from "../src/lib/route.ts";
 import { appLabels } from "../src/pages/logs/appLabels.ts";
 import { parseLine } from "../src/pages/logs/parseLine.ts";
 import { buildRecords, matcher, routeOf, routes, timeline } from "../src/pages/logs/records.ts";
@@ -75,6 +76,13 @@ test("logs: cada app tem um nome só dele e uma cor que não muda com a escolha"
   assert.deepEqual([...appLabels(machines, [api!, blog!, other!]).values()].map((l) => l.text), ["0|api · um", "1|api · blog", "0|api · dois"]);
   const [alone] = appLabels(machines, [blog!]).values();
   assert.deepEqual(alone, { name: "api", text: "1|api", tone: 1 });
+});
+
+test("logs: cada seleção abre o log no lugar dela", () => {
+  const at = (key: string) => ({ machineId: "a", key });
+  assert.equal(logsPath([at("loja/api")]), "#/app/a/loja/api/logs");
+  assert.equal(logsPath([at("loja/api"), at("loja/site")]), "#/project/loja/logs");
+  assert.equal(logsPath([at("loja/api"), at("blog/api")]), "#/logs");
 });
 
 test("logs: a busca aceita várias palavras, aspas e exclusão", () => {

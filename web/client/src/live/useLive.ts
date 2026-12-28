@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { LinkAction, LinkLogLine, LinkManage, RepoRequest } from "@pmx/link.ts";
 import type { InsideRequest } from "@pmx/protocol.ts";
 import { targetId } from "@/lib/target.ts";
-import type { LiveMessage, LogTarget, MachineInfo, PageMessage } from "@web/api.ts";
+import { MAX_LOGS, type LiveMessage, type LogTarget, type MachineInfo, type PageMessage } from "@web/api.ts";
 
 /** Divididas entre os apps, para um que escreve muito não apagar o log dos outros. */
 const MAX_LOG_LINES = 10_000;
@@ -30,6 +30,8 @@ export interface Live {
   /** Muda quando os problemas mudam no servidor. */
   issuesVersion: number;
   log: LogEntry[];
+  /** Os apps cujo log está chegando. */
+  targets: LogTarget[];
   /** Ação em andamento, por "máquina projeto/app". */
   busy: ReadonlyMap<string, string>;
   act: (machineId: string, method: LinkAction, keys: string[]) => Promise<string[]>;
@@ -51,8 +53,8 @@ function addLines(old: LogEntry[], added: LogEntry[], max: number): LogEntry[] {
   return excess > 0 ? all.filter((l) => !(isSame(l) && excess-- > 0)) : all;
 }
 
-/** A conexão com o servidor: tudo o que a página mostra ao vivo chega por aqui. */
-export function useLive(targets: LogTarget[], onSignedOut: () => void): Live {
+/** A conexão com o servidor: tudo o que a página mostra ao vivo chega por aqui. `follow` diz de quais apps trazer o log. */
+export function useLive(follow: (machines: MachineInfo[]) => LogTarget[], onSignedOut: () => void): Live {
   const [machines, setMachines] = useState<MachineInfo[]>();
   const [connected, setConnected] = useState(true);
   const [issuesVersion, setIssuesVersion] = useState(0);
@@ -113,13 +115,15 @@ export function useLive(targets: LogTarget[], onSignedOut: () => void): Live {
   }, []);
 
   // O log só existe com a máquina conectada, então é pedido de novo quando ela volta.
-  const wanted = JSON.stringify(targets.filter((t) => machines?.some((m) => m.id === t.machineId && m.online)));
+  // Em ordem fixa, para uma lista igual em outra ordem não recomeçar o log.
+  const wanted = JSON.stringify(follow(machines ?? []).filter((t) => machines?.some((m) => m.id === t.machineId && m.online))
+    .map(({ machineId, key }) => ({ machineId, key })).sort((a, b) => (targetId(a) < targetId(b) ? -1 : 1)).slice(0, MAX_LOGS));
+  const targets = useMemo(() => JSON.parse(wanted) as LogTarget[], [wanted]);
   useEffect(() => {
-    const available = JSON.parse(wanted) as LogTarget[];
-    following.current = available.map(targetId);
+    following.current = targets.map(targetId);
     setLog([]);
-    if (connected) send({ type: "logs", targets: available });
-  }, [wanted, connected, send]);
+    if (connected) send({ type: "logs", targets });
+  }, [targets, connected, send]);
 
   /** Envia um pedido e espera a resposta com o mesmo id. */
   const ask = useCallback(async (message: (id: string) => PageMessage): Promise<RunResult> => {
@@ -153,5 +157,5 @@ export function useLive(targets: LogTarget[], onSignedOut: () => void): Live {
     [ask],
   );
 
-  return { machines, connected, issuesVersion, log, busy, act, run, manage, repo };
+  return { machines, connected, issuesVersion, log, targets, busy, act, run, manage, repo };
 }
