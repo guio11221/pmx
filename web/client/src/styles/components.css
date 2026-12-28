@@ -21,6 +21,7 @@
 .panel-head h2 small { margin-left: 10px; font-size: 12.5px; }
 .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .panel .two { gap: 28px; }
+.off-notice { padding: 10px 14px; border: 1px solid var(--rule); border-radius: var(--radius-small); background: var(--raised); }
 .problem { padding: 10px 14px; border: 1px solid color-mix(in srgb, var(--bad) 40%, transparent); border-radius: var(--radius-small); background: color-mix(in srgb, var(--bad) 8%, var(--panel)); overflow-wrap: anywhere; white-space: pre-line; }
 .empty { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 8px; padding: 28px 20px; color: var(--ink-2); text-align: center; }
 .empty .icon { color: var(--good); }

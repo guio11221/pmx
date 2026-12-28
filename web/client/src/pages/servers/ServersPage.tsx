@@ -96,12 +96,13 @@ export function ServersPage({ opened }: { opened?: string }): ReactNode {
 export function SelectionBar({ rows, onClear }: { rows: Row[]; onClear: () => void }): ReactNode {
   const { start, stop, restart, clearLogs } = useAppControls();
   const old = rows.some((r) => !r.app.settings);
+  const off = rows.every((r) => r.app.off);
   return (
     <div className="selection-bar" role="toolbar" aria-label="Ações sobre os selecionados">
       <strong>{plural(rows.length, "selecionado", "selecionados")}</strong>
-      <button type="button" onClick={() => start(rows)}><Icon name="start" />Iniciar</button>
-      <button type="button" onClick={() => restart(rows)}><Icon name="restart" />Reiniciar</button>
-      <button type="button" onClick={() => stop(rows)}><Icon name="stop" />Parar</button>
+      <button type="button" disabled={off} onClick={() => start(rows)}><Icon name="start" />Iniciar</button>
+      <button type="button" disabled={off} onClick={() => restart(rows)}><Icon name="restart" />Reiniciar</button>
+      <button type="button" disabled={off} onClick={() => stop(rows)}><Icon name="stop" />Parar</button>
       <a className="button secondary" href={logsPath(rows.map(targetOf))}><Icon name="logs" />Ver logs</a>
       <button type="button" className="danger" disabled={old} title={old ? "Há apps em um servidor desconectado ou com o PMX antigo" : undefined} onClick={() => clearLogs(rows)}><Icon name="trash" />Limpar logs</button>
       <button type="button" className="icon-button" aria-label="Desmarcar todos" title="Desmarcar todos" onClick={onClear}><Icon name="close" /></button>

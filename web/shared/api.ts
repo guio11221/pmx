@@ -38,6 +38,11 @@ export interface NewToken {
 }
 
 /** Uma máquina e, se ela estiver conectada, o que está acontecendo nela agora. */
+export interface PanelApp extends LinkApp {
+  /** O PMX está fora do ar: o app está cadastrado, e não se sabe mais nada dele. */
+  off?: boolean;
+}
+
 export interface MachineInfo {
   id: string;
   name: string;
@@ -52,7 +57,8 @@ export interface MachineInfo {
   now: number;
   /** Ausente se a máquina está desconectada ou tem um PMX antigo. */
   system?: LinkSystem;
-  apps: LinkApp[];
+  /** Com o PMX fora do ar, os últimos que ele informou. */
+  apps: PanelApp[];
   /** Do mais antigo para o mais novo. */
   events: AppEvent[];
   /** Apps que passaram de um limite de consumo e ainda não voltaram ao normal. */

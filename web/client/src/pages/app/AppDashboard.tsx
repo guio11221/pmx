@@ -71,7 +71,7 @@ function NowStats({ machine, app }: PlacedApp): ReactNode {
       <Stat icon="memory" label="Memória" value={online ? megabytes(app.memoryBytes) : "–"}><Plot points={usage.memory} span={span} max={usage.memoryMax} /></Stat>
       <Stat icon="events" label="No ar há" value={online && app.startedAt ? duration(machine.now - app.startedAt) : "–"} />
       <Stat icon="issues" label="Problemas em aberto" value={count(problems)} bad={problems > 0} href={appPath(machine.id, app.key, "issues")} />
-      <Stat icon="restart" label="Reinícios" value={count(app.restarts)} href={appPath(machine.id, app.key, "events")} />
+      <Stat icon="restart" label="Reinícios" value={app.off ? "–" : count(app.restarts)} href={appPath(machine.id, app.key, "events")} />
     </div>
   );
 }

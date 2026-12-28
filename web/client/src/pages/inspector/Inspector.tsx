@@ -18,6 +18,7 @@ import { targetId, type PlacedApp } from "@/lib/target.ts";
 import { usePanel, type InspectorTab } from "@/live/PanelContext.ts";
 import { useAppControls } from "@/live/useAppControls.ts";
 import type { LogEntry } from "@/live/useLive.ts";
+import { OffNotice } from "@/components/OffNotice.tsx";
 import { LogPane } from "@/pages/logs/LogPane.tsx";
 
 const TABS: Record<InspectorTab, string> = { summary: "Resumo", logs: "Logs", processes: "Processos", settings: "Configurar" };
@@ -55,9 +56,10 @@ export function Inspector({ target, tab, log, onClose }: { target: LogTarget; ta
           <nav className="tabs" aria-label="Partes do app">
             {(Object.keys(TABS) as InspectorTab[]).map((id) => <button key={id} type="button" aria-pressed={tab === id} onClick={() => inspect(target, id)}>{TABS[id]}</button>)}
           </nav>
+          {app.off && <OffNotice machines={[machine]} />}
           <div className="inspector-body" data-tab={tab}>
             {tab === "summary" && <Summary machine={machine} app={app} />}
-            {tab === "logs" && <LogPane key={targetId(target)} log={log} target={target} online={machine.online} />}
+            {tab === "logs" && <LogPane key={targetId(target)} log={log} target={target} online={!app.off} />}
             {tab === "processes" && <ProcessList machine={machine} app={app} />}
             {tab === "settings" && <AppSettingsForm key={targetId(target)} machine={machine} app={app} />}
           </div>

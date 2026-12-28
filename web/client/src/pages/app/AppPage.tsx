@@ -4,6 +4,7 @@ import { ActivityTable } from "@/components/ActivityTable.tsx";
 import { AppActions } from "@/components/AppActions.tsx";
 import { AppSettingsForm } from "@/components/AppSettingsForm.tsx";
 import { EventTable } from "@/components/EventTable.tsx";
+import { OffNotice } from "@/components/OffNotice.tsx";
 import { Menu } from "@/components/Menu.tsx";
 import { PageHead } from "@/components/PageHead.tsx";
 import { Empty, Panel } from "@/components/Panel.tsx";
@@ -41,6 +42,7 @@ export function AppPage({ target, tab, log, targets }: { target: LogTarget; tab:
           <a key={page} href={appPath(target.machineId, target.key, page)} aria-current={tab === page ? "page" : undefined}>{TABS[page]}{page === "issues" && own > 0 && <span className="badge">{own}</span>}</a>
         ))}
       </nav>
+      {machine && app?.off && <OffNotice machines={[machine]} />}
       {content()}
     </>
   );
@@ -48,8 +50,8 @@ export function AppPage({ target, tab, log, targets }: { target: LogTarget; tab:
   function content(): ReactNode {
     // Os problemas ficam no banco, e aparecem mesmo com o servidor desconectado.
     if (tab === "issues") return <IssueList key={id} target={target} />;
-    if (!machine || !app) return <Panel><Empty>{machine && !machine.online ? "O servidor está desconectado. O app volta a aparecer quando ele se conectar." : "Este app não existe mais."} <a href="#/servers">Ver servidores</a></Empty></Panel>;
-    if (tab === "logs") return <LogExplorer key={id} log={log} targets={targets} online={machine.online} />;
+    if (!machine || !app) return <Panel><Empty>Este app não existe mais. <a href="#/servers">Ver servidores</a></Empty></Panel>;
+    if (tab === "logs") return <LogExplorer key={id} log={log} targets={targets} online={!app.off} />;
     if (tab === "actions") return <ActionsTab key={id} machine={machine} app={app} />;
     if (tab === "processes") return <Panel><ProcessList machine={machine} app={app} /></Panel>;
     if (tab === "settings") return <Panel title="Configurações"><AppSettingsForm key={id} machine={machine} app={app} /></Panel>;

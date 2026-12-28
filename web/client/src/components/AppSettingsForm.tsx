@@ -9,7 +9,7 @@ const MB = 1024 ** 2;
 /** Os controles do app. O comando e as variáveis só mudam na própria máquina. */
 export function AppSettingsForm(placed: PlacedApp): ReactNode {
   const { settings } = placed.app;
-  if (!settings) return <p className="muted">{placed.machine.online ? "O PMX desta máquina é antigo, ou o app saiu da configuração. Atualize o PMX para mudar estas opções por aqui." : "O servidor está desconectado."}</p>;
+  if (!settings) return <p className="muted">{!placed.app.off ? "O PMX desta máquina é antigo, ou o app saiu da configuração. Atualize o PMX para mudar estas opções por aqui." : "O PMX está desligado neste servidor. As configurações voltam a aparecer quando ele abrir."}</p>;
   // Uma mudança feita na máquina aparece aqui, e depois de salvar o formulário parte do que ficou valendo.
   return <Form key={JSON.stringify(settings)} {...placed} settings={settings} />;
 }

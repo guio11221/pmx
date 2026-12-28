@@ -7,7 +7,7 @@ import { Menu } from "@/components/Menu.tsx";
 import { shortMs } from "@/components/MetricGrid.tsx";
 import { Status } from "@/components/Status.tsx";
 import { isActive } from "@/lib/appStatus.ts";
-import { count, duration, megabytes, percent, splitKey } from "@/lib/format.ts";
+import { ago, count, duration, megabytes, percent, splitKey } from "@/lib/format.ts";
 import { describeLimit } from "@/lib/limits.ts";
 import { appPath, logsPath, projectPath, serverPath } from "@/lib/route.ts";
 import { targetOf } from "@/lib/target.ts";
@@ -118,7 +118,7 @@ function GroupRow({ title, tagged, href, rows, selected, onSelect }: { title: st
       {COLUMNS.slice(4).map(({ id }) => <td key={id} data-column={id} />)}
       <td className="row-end">
         <Menu label={`Ações de ${title}`} items={[
-          { label: "Iniciar os parados", icon: "start", disabled: running.length === rows.length, onSelect: () => start(rows) },
+          { label: "Iniciar os parados", icon: "start", disabled: rows.every((r) => r.app.off || isActive(r.app)), onSelect: () => start(rows) },
           { label: "Reiniciar os que estão rodando", icon: "restart", disabled: !running.length, onSelect: () => restart(rows.filter((r) => isActive(r.app))) },
           { label: "Parar todos", icon: "stop", disabled: !running.length, onSelect: () => stop(rows) },
           { label: "Ver os logs", icon: "logs", onSelect: () => { location.hash = logsPath(rows.map(targetOf)); } },
@@ -151,14 +151,14 @@ function AppRow({ row, tagged, place, project, selected, opened, onSelect }: { r
         {tagged && <SyncTag apps={[row]} />}
         <small>{[project && names.project !== names.name && names.project, place, app.ports.length > 0 && `:${app.ports.join(", :")}`].filter(Boolean).join(" · ")}</small>
       </td>
-      <td data-column="status"><Status app={app} busy={busy.get(id)} />{app.error && <small className="row-error" title={app.error}>{app.error}</small>}</td>
+      <td data-column="status"><Status app={app} busy={busy.get(id)} />{app.off && <small>{machine.online || !machine.lastSeenAt ? "PMX desligado" : `visto ${ago(machine.lastSeenAt)}`}</small>}{app.error && <small className="row-error" title={app.error}>{app.error}</small>}</td>
       <td data-column="cpu">{online ? <Spark value={percent(app.cpuPercent)} bad={over.has("cpu")} title={over.get("cpu")}><Plot points={usage.cpu} span={span} max={usage.cpuMax} /></Spark> : none}</td>
       <td data-column="memory">{online ? <Spark value={megabytes(app.memoryBytes)} bad={nearLimit || over.has("memory")} title={over.get("memory") ?? (app.maxMemoryBytes ? `Limite de ${megabytes(app.maxMemoryBytes)}` : undefined)}><Plot points={usage.memory} span={span} max={usage.memoryMax} /></Spark> : none}</td>
       <td data-column="loop">{inside ? shortMs(inside.loopDelayMs) : none}</td>
       <td data-column="requests">{inside?.http ? <>{count(inside.http.perMinute)}{inside.http.failuresPerMinute > 0 && <small className="bad" title="Respostas 5xx"> {count(inside.http.failuresPerMinute)} falhas</small>}</> : none}</td>
       <td data-column="latency">{inside?.http?.p95Ms !== undefined ? <span className={over.has("latency") ? "bad" : undefined} title={over.get("latency")}>{shortMs(inside.http.p95Ms)}</span> : none}</td>
       <td data-column="uptime">{online && app.startedAt ? duration(machine.now - app.startedAt) : none}</td>
-      <td data-column="restarts">{app.restarts ? count(app.restarts) : <span className="muted">0</span>}</td>
+      <td data-column="restarts">{app.off ? none : app.restarts ? count(app.restarts) : <span className="muted">0</span>}</td>
       <td data-column="issues">{issues ? <a className="bad" href={appPath(machine.id, app.key, "issues")} onClick={(e) => e.stopPropagation()}>{count(issues)}</a> : <span className="muted">0</span>}</td>
       <td className="row-end" onClick={(e) => e.stopPropagation()}><AppActions machine={machine} app={app} compact /><Menu label={`Mais ações de ${names.name}`} items={menu(row)} /></td>
     </tr>
