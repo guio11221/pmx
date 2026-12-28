@@ -1,8 +1,7 @@
 import type { ProjectRepository } from "../config/ProjectRepository.ts";
 import type { AppDetails, AppView } from "../shared/protocol.ts";
 import type { EventLog } from "../storage/EventLog.ts";
-import { LogFile } from "../storage/LogFile.ts";
-import { paths } from "../storage/paths.ts";
+import { AppLogs } from "../storage/AppLogs.ts";
 import type { PortScanner } from "../system/PortScanner.ts";
 import type { ProcessReader } from "../system/ProcessReader.ts";
 import type { ProcessSnapshot } from "../system/types.ts";
@@ -69,7 +68,7 @@ export class AppManager {
   get(key: string): ManagedApp {
     let app = this.apps.get(key);
     if (!app) {
-      app = new ManagedApp(key, new LogFile(paths.appLog(key)), this.services);
+      app = new ManagedApp(key, new AppLogs(key), this.services);
       this.apps.set(key, app);
     }
     return app;
@@ -136,7 +135,7 @@ export class AppManager {
     try {
       if ([...this.apps.values()].some((a) => a.hasProcesses)) await this.refresh();
       for (const app of this.apps.values()) {
-        app.rotateLog();
+        app.rotateLogs();
         // Sem esperar: um app travado não pode atrasar a leitura dos outros.
         app.checkHealth().catch(console.error);
       }

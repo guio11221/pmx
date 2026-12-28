@@ -47,4 +47,6 @@ test("leitor: últimas linhas, novas linhas e acento cortado ao meio", (t) => {
   assert.deepEqual(reader.readNew(), ["incompleta ação"]);
   fs.writeFileSync(file, "nova\n");
   assert.deepEqual(reader.readNew(), ["nova"]);
+  fs.appendFileSync(file, "windows\r\n");
+  assert.deepEqual(reader.readNew(), ["windows"]);
 });

@@ -7,7 +7,7 @@ import type { AppConfig } from "../config/types.ts";
  * Aumente quando um pedido mudar de formato. O daemon continua na memória depois de uma
  * atualização, e um antigo interpretaria errado os pedidos da CLI nova.
  */
-export const PROTOCOL_VERSION = 4;
+export const PROTOCOL_VERSION = 5;
 
 export type AppStatus = "online" | "restarting" | "stopped" | "finished" | "errored";
 
@@ -61,7 +61,8 @@ export interface AppDetails extends AppView {
   config?: AppConfig;
   cwd?: string;
   healthUrl?: string;
-  logPath: string;
+  outLogPath: string;
+  errorLogPath: string;
   processes: Array<{ pid: number; name: string; memoryBytes: number }>;
   peakMemoryBytes: number;
   samples: MetricSample[];

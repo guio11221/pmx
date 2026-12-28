@@ -1,5 +1,6 @@
 import { stripVTControlCharacters, styleText } from "node:util";
 import type { AppDetails } from "../../shared/protocol.ts";
+import type { LogLine } from "../logs/AppLogStream.ts";
 import { formatDuration, formatMegabytes } from "../ui/format.ts";
 import { sparkline } from "../ui/sparkline.ts";
 import { healthText, statusText } from "../ui/status.ts";
@@ -9,7 +10,7 @@ export interface MonitState {
   /** Chave do app em destaque. */
   selected?: string;
   /** Últimas linhas do log do app em destaque. */
-  log: string[];
+  log: LogLine[];
   /** Aviso no rodapé, como o resultado de uma ação. */
   message?: string;
 }
@@ -41,7 +42,7 @@ export function renderMonit(state: MonitState, columns: number, rows: number): s
     divider("log", columns),
   ];
   const logHeight = Math.max(0, rows - lines.length - 2);
-  const log = logHeight ? state.log.slice(-logHeight).map(plain) : [];
+  const log = logHeight ? state.log.slice(-logHeight).map((line) => logLine(line, columns)) : [];
   lines.push(...log, ...Array<string>(logHeight - log.length).fill(""));
   lines.push(divider("", columns), state.message ? styleText("yellow", plain(state.message)) : styleText("gray", KEYS));
   return lines.slice(0, rows).map((line) => truncate(line, columns));
@@ -85,6 +86,12 @@ function row(cells: string[]): string {
 function divider(title: string, columns: number): string {
   const text = title ? `── ${title} ` : "";
   return styleText("gray", text + "─".repeat(Math.max(0, columns - text.length)));
+}
+
+/** Erros em vermelho. Corta antes de pintar, para a cor não se perder. */
+function logLine({ source, text }: LogLine, columns: number): string {
+  const line = truncate(plain(text), columns);
+  return source === "error" ? styleText("red", line) : line;
 }
 
 /** O log pode ter cores e movimentos de cursor, que bagunçariam a tela. */

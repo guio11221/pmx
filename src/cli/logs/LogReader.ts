@@ -5,9 +5,9 @@ const TAIL_CHUNK = 64 * 1024;
 const FOLLOW_CHUNK = 1024 * 1024;
 const NEWLINE = 10;
 
-/** Lê as linhas de um log, a partir do fim e depois conforme ele cresce. */
+/** Lê as linhas de um arquivo de log, a partir do fim e depois conforme ele cresce. */
 export class LogReader {
-  private readonly file: string;
+  readonly file: string;
   private position = 0;
   /** Começo de uma linha que o app ainda não terminou de escrever. */
   private partial = "";
@@ -16,6 +16,11 @@ export class LogReader {
 
   constructor(file: string) {
     this.file = file;
+  }
+
+  /** Quando o arquivo mudou pela última vez; 0 se ele não existe. */
+  get modifiedAt(): number {
+    return fs.statSync(this.file, { throwIfNoEntry: false })?.mtimeMs ?? 0;
   }
 
   /** As últimas `count` linhas completas. Lê de trás para frente, sem carregar o arquivo todo. */
@@ -66,6 +71,6 @@ export class LogReader {
   private splitLines(text: string): string[] {
     const lines = (this.partial + text).split("\n");
     this.partial = lines.pop()!;
-    return lines;
+    return lines.map((line) => (line.endsWith("\r") ? line.slice(0, -1) : line));
   }
 }

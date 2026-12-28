@@ -6,7 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
-const CLI = path.resolve("src/cli/main.ts");
+export const CLI = path.resolve("src/cli/main.ts");
 
 /** Servidor que cria um filho, como fazem as ferramentas de dev. */
 const SERVER = `const { spawn } = require("child_process");
@@ -85,8 +85,8 @@ export class Sandbox {
     return [this.readPid("server.pid"), this.readPid("neto.pid")];
   }
 
-  appLog(app: string): string {
-    return fs.readFileSync(path.join(this.home, "logs", "loja-virtual", `${app}.log`), "utf8");
+  appLog(app: string, source: "out" | "error" = "out"): string {
+    return fs.readFileSync(path.join(this.home, "logs", "loja-virtual", `${app}-${source}.log`), "utf8");
   }
 
   daemonLog(): string {

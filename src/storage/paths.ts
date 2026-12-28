@@ -26,6 +26,9 @@ export const paths = {
    * um processo abri-lo e o libera sozinho se esse processo cair.
    */
   pipe: `\\\\.\\pipe\\pmx-${homeId}`,
-  /** Log de um app; a chave "loja/api" vira logs/loja/api.log. */
-  appLog: (key: string): string => path.join(home, "logs", ...key.split("/")) + ".log",
+  /** Logs de um app; a chave "loja/api" vira logs/loja/api-out.log e api-error.log. */
+  appLogs: (key: string): { out: string; error: string } => {
+    const base = path.join(home, "logs", ...key.split("/"));
+    return { out: `${base}-out.log`, error: `${base}-error.log` };
+  },
 };

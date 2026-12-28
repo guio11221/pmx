@@ -82,7 +82,7 @@ export class RequestHandler {
 
   private async flush(request: TargetQuery): Promise<DaemonReply> {
     const keys = this.resolve(request);
-    for (const key of keys) this.manager.get(key).clearLog();
+    for (const key of keys) this.manager.get(key).clearLogs();
     return reply({ message: keys.join(", ") });
   }
 

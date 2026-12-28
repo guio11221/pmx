@@ -37,7 +37,7 @@ test("percebe quando o app trava e quando volta, sem reiniciá-lo", async () => 
 test("reinicia quem passa do limite de memória", async () => {
   await box.pmx("start", "guloso.js", "--max-memory-restart", "100M");
   await until("queda por memória", async () => /caiu.*acima do limite de 100M/.test((await box.pmx("history", "guloso")).out));
-  await until("reinício", () => (box.appLog("guloso").match(/\] iniciando/g)?.length ?? 0) >= 2);
+  await until("reinício", async () => ((await box.pmx("history", "guloso")).out.match(/iniciou/g)?.length ?? 0) >= 2);
   assert.equal((await box.pmx("stop", "guloso")).code, 0);
   assert.match((await box.pmx("history", "guloso")).out, /parou/);
 });

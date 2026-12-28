@@ -1,12 +1,16 @@
 import type { AppDetails } from "../../shared/protocol.ts";
 import type { Command, CommandContext } from "../Command.ts";
 import type { DaemonClient } from "../DaemonClient.ts";
-import { LogReader } from "../logs/LogReader.ts";
+import { AppLogStream } from "../logs/AppLogStream.ts";
 import { FullScreen } from "../monit/FullScreen.ts";
 import { renderMonit, type MonitState } from "../monit/MonitView.ts";
 import { parseTargets, withAll } from "../targetArgs.ts";
 
 const REFRESH_MS = 2000;
+/** Os logs vêm de arquivos locais, então podem ser lidos bem mais rápido que os dados. */
+const LOG_REFRESH_MS = 250;
+/** Suficiente para encher qualquer terminal. */
+const LOG_LINES = 200;
 
 export class MonitCommand implements Command {
   readonly name = "monit";
@@ -28,7 +32,9 @@ class Monitor {
   private readonly state: MonitState = { apps: [], log: [] };
   private readonly screen: FullScreen;
   private readonly closed = Promise.withResolvers<void>();
+  private logs: AppLogStream | undefined;
   private timer: NodeJS.Timeout | undefined;
+  private logTimer: NodeJS.Timeout | undefined;
   private isClosed = false;
   private busy = false;
 
@@ -45,10 +51,12 @@ class Monitor {
     try {
       this.draw();
       this.scheduleRefresh();
+      this.logTimer = setInterval(() => this.followLogs(), LOG_REFRESH_MS);
       await this.closed.promise;
     } finally {
       this.isClosed = true;
       clearTimeout(this.timer);
+      clearInterval(this.logTimer);
       this.screen.close();
     }
   }
@@ -62,6 +70,23 @@ class Monitor {
     if (reply.errors.length) throw new Error(reply.errors.join("\n"));
     this.state.apps = reply.details ?? [];
     if (!this.selected) this.state.selected = this.state.apps[0]?.key;
+    this.openLogs();
+  }
+
+  /** Troca o log mostrado quando o app em destaque muda. */
+  private openLogs(): void {
+    const key = this.state.selected;
+    if (this.logs?.key === key) return;
+    this.logs = key ? new AppLogStream(key) : undefined;
+    const blocks = this.logs?.tail(LOG_LINES) ?? [];
+    this.state.log = blocks.flatMap(({ source, lines }) => lines.map((text) => ({ source, text })));
+  }
+
+  private followLogs(): void {
+    const lines = this.logs?.readNew() ?? [];
+    if (!lines.length) return;
+    this.state.log = [...this.state.log, ...lines].slice(-LOG_LINES);
+    this.draw();
   }
 
   private scheduleRefresh(): void {
@@ -81,7 +106,6 @@ class Monitor {
   private draw(): void {
     if (this.isClosed) return;
     const { columns, rows } = this.screen;
-    this.state.log = this.selected ? new LogReader(this.selected.logPath).tail(rows) : [];
     this.screen.draw(renderMonit(this.state, columns, rows));
   }
 
@@ -101,6 +125,7 @@ class Monitor {
     const { apps } = this.state;
     const index = apps.findIndex((a) => a.key === this.state.selected) + step;
     this.state.selected = apps[Math.max(0, Math.min(index, apps.length - 1))]?.key;
+    this.openLogs();
     this.draw();
   }
 

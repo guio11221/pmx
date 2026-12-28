@@ -9,7 +9,7 @@ export interface RotationLimits {
   backups?: number;
 }
 
-/** Arquivo de log de um app: recebe a saída dele e as anotações do PMX, e é rotacionado. */
+/** Um arquivo que só cresce no fim e é rotacionado quando passa do limite. */
 export class LogFile {
   readonly path: string;
   private readonly maxBytes: number;
@@ -21,16 +21,10 @@ export class LogFile {
     this.backups = limits.backups ?? BACKUPS;
   }
 
-  /** Abre em modo append, para ser entregue como stdout/stderr do app. Quem abre fecha. */
+  /** Abre em modo append, para ser entregue como stdout ou stderr do app. Quem abre fecha. */
   open(): number {
     fs.mkdirSync(path.dirname(this.path), { recursive: true });
     return fs.openSync(this.path, "a");
-  }
-
-  /** Anota um evento do PMX no meio da saída do app. */
-  note(text: string): void {
-    const now = new Date().toLocaleString("sv"); // O formato sueco é AAAA-MM-DD HH:MM:SS.
-    this.append(`[pmx ${now}] ${text}\n`);
   }
 
   append(text: string): void {

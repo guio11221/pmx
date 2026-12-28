@@ -80,10 +80,10 @@ test("gráfico: respeita a largura e a escala", () => {
 test("monit: cabe em qualquer terminal e mantém o app escolhido visível", () => {
   const app = (id: number): AppDetails => ({
     id, key: `loja/app${id}`, status: "online", ports: [], cpuPercent: 1, memoryBytes: 1e8, restarts: 0, startedAt: 1,
-    logPath: "", processes: [], peakMemoryBytes: 1e8, samples: Array.from({ length: 60 }, (_, at) => ({ at, cpuPercent: 1, memoryBytes: 1e8 })),
+    outLogPath: "", errorLogPath: "", processes: [], peakMemoryBytes: 1e8, samples: Array.from({ length: 60 }, (_, at) => ({ at, cpuPercent: 1, memoryBytes: 1e8 })),
   });
   const apps = Array.from({ length: 30 }, (_, i) => app(i));
-  const log = ["\x1b[31mvermelho\x1b[0m\x1b[2J", "x".repeat(500), "fim\r"];
+  const log = ["\x1b[31mvermelho\x1b[0m\x1b[2J", "x".repeat(500), "fim\r"].map((text) => ({ source: "out" as const, text }));
   for (const [columns, rows] of [[120, 40], [80, 24], [30, 10], [10, 3]] as const) {
     const lines = renderMonit({ apps, selected: "loja/app25", log }, columns, rows).map(stripVTControlCharacters);
     assert.equal(lines.length, rows);

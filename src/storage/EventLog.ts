@@ -34,7 +34,7 @@ export class EventLog {
 }
 
 /** Ignora linhas que não puderem ser lidas. */
-function parseEvent(line: string): AppEvent[] {
+export function parseEvent(line: string): AppEvent[] {
   try {
     return line ? [JSON.parse(line) as AppEvent] : [];
   } catch {

@@ -4,7 +4,7 @@ import { healthUrl } from "../config/parseApps.ts";
 import { parseMemory } from "../config/memory.ts";
 import type { AppConfig } from "../config/types.ts";
 import type { AppDetails, AppEvent, AppStatus, AppView, EventType } from "../shared/protocol.ts";
-import type { LogFile } from "../storage/LogFile.ts";
+import type { AppLogs } from "../storage/AppLogs.ts";
 import type { PortsByPid } from "../system/PortScanner.ts";
 import type { ProcessReader } from "../system/ProcessReader.ts";
 import { ProcessTree } from "../system/ProcessTree.ts";
@@ -39,7 +39,7 @@ export interface AppServices {
  */
 export class ManagedApp {
   readonly key: string;
-  private readonly log: LogFile;
+  private readonly logs: AppLogs;
   private readonly services: AppServices;
   private readonly restartPolicy = new RestartPolicy();
 
@@ -59,9 +59,9 @@ export class ManagedApp {
   /** Fila que garante uma operação por vez neste app. */
   private queue: Promise<unknown> = Promise.resolve();
 
-  constructor(key: string, log: LogFile, services: AppServices) {
+  constructor(key: string, logs: AppLogs, services: AppServices) {
     this.key = key;
-    this.log = log;
+    this.logs = logs;
     this.services = services;
   }
 
@@ -112,7 +112,8 @@ export class ManagedApp {
       config: current?.app,
       cwd: current?.cwd,
       healthUrl: current && healthUrl(current.app),
-      logPath: this.log.path,
+      outLogPath: this.logs.out.path,
+      errorLogPath: this.logs.error.path,
       processes: this.tree.processes.map(({ pid, name, memoryBytes }) => ({ pid, name, memoryBytes })),
       peakMemoryBytes: this.metrics.peakMemoryBytes,
       samples: this.metrics.samples,
@@ -148,12 +149,12 @@ export class ManagedApp {
     });
   }
 
-  clearLog(): void {
-    this.log.clear();
+  clearLogs(): void {
+    this.logs.clear();
   }
 
-  rotateLog(): void {
-    if (this.isOnline) this.log.rotateIfNeeded();
+  rotateLogs(): void {
+    if (this.isOnline) this.logs.rotateIfNeeded();
   }
 
   // --------------------------------------------- Avisos vindos do AppManager
@@ -241,10 +242,8 @@ export class ManagedApp {
     this.probe = url ? new HealthProbe(url) : undefined;
   }
 
-  /** Anota no log do app e no histórico. */
-  private record(type: EventType, detail: string): void {
-    this.log.note(detail);
-    this.services.record({ at: Date.now(), app: this.key, type, detail });
+  private record(type: EventType, detail: string, at = Date.now()): void {
+    this.services.record({ at, app: this.key, type, detail });
   }
 
   private enqueue<T>(operation: () => Promise<T>): Promise<T> {
@@ -265,14 +264,14 @@ export class ManagedApp {
       if (app.port) await this.services.assertPortFree(app.port);
 
       const requestedAt = Date.now();
-      const child = await this.services.launcher.launch({ app, cwd, log: this.log, env: this.env });
+      const child = await this.services.launcher.launch({ app, cwd, logs: this.logs, env: this.env });
       this.child = child;
       this.tree = ProcessTree.startingAt(child.pid!, requestedAt);
       this.startedAt = requestedAt;
       this.status = "online";
       this.error = undefined;
       this.useConfig(app);
-      this.services.record({ at: requestedAt, app: this.key, type: "started", detail: app.command });
+      this.record("started", app.command, requestedAt);
       this.watchExit(child);
     } catch (e) {
       this.fail(e);

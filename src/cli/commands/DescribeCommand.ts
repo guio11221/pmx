@@ -49,7 +49,8 @@ function describe(app: AppDetails): string {
     ["ram", online && `${formatMegabytes(app.memoryBytes)}${limit}  ${sparkline(memory, CHART_WIDTH)}`],
     ["pico de ram", online && formatMegabytes(app.peakMemoryBytes)],
     ["processos", app.processes.map((p) => `${p.name} (PID ${p.pid}, ${formatMegabytes(p.memoryBytes)})`).join("\n")],
-    ["log", app.logPath],
+    ["log normal", app.outLogPath],
+    ["log de erros", app.errorLogPath],
   ];
   const width = Math.max(...fields.map(([label]) => label.length)) + 2;
   const lines = fields.flatMap(([label, value]) =>

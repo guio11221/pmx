@@ -48,6 +48,19 @@ pmx start "npm run dev" --name api --port 3000 --health /health --max-memory-res
 
 O endereço é checado a cada 5 segundos, e qualquer resposta 2xx ou 3xx vale. Depois de 3 falhas seguidas, a coluna "saúde" mostra "sem resposta". O PMX avisa, mas não reinicia o app por isso. No primeiro minuto depois de iniciar, não responder é considerado normal.
 
+### Logs
+
+Como no pm2, a saída normal e os erros ficam em arquivos separados e aparecem juntos no `pmx logs`: verde para a saída, vermelho para erros e azul para avisos do PMX.
+
+```powershell
+pmx logs api
+pmx logs api --err
+pmx logs api --lines 200 --nostream
+pmx logs api --highlight usuario --timestamp
+```
+
+Primeiro vem o final de cada arquivo, em blocos, e depois as linhas novas dos dois, conforme chegam. As linhas não são gravadas com horário, então `--timestamp` vale só para as novas.
+
 ### Ids
 
 Cada app recebe um id, como no pm2, que serve em qualquer comando:
@@ -93,7 +106,7 @@ Opcional. Fica na raiz do projeto e pode ir para o git; quem clonar só precisa 
 
 ## Arquivos
 
-Ficam em `%USERPROFILE%\.pmx` (ou na pasta de `PMX_HOME`): `config.json` (projetos, pode editar), `ids.json` (id de cada app) e `state.json` (o que está rodando), que não devem ser editados, `events.jsonl` (histórico), `daemon.log` e `logs\<projeto>\<app>.log`.
+Ficam em `%USERPROFILE%\.pmx` (ou na pasta de `PMX_HOME`): `config.json` (projetos, pode editar), `ids.json` (id de cada app) e `state.json` (o que está rodando), que não devem ser editados, `events.jsonl` (histórico), `daemon.log` e `logs\<projeto>\<app>-out.log` e `<app>-error.log`.
 
 ## Código
 
