@@ -1,0 +1,19 @@
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.toolbar label, .issues-head label { display: flex; align-items: center; gap: 10px; }
+.issues-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 10px 20px; background: var(--well); }
+.issues li { display: grid; grid-template-columns: 16px minmax(0, 1fr) 170px 62px; align-items: center; gap: 18px; padding: 13px 20px; border-top: 1px solid var(--rule); }
+.issues .bars { height: 32px; }
+.issue-text { display: grid; gap: 3px; min-width: 0; overflow-wrap: anywhere; }
+.issue-text > a { color: var(--ink); font-weight: 600; }
+.issue-text code { color: var(--ink-2); }
+.issue-count { text-align: right; font-variant-numeric: tabular-nums; }
+.issue-count strong { display: block; font: 600 18px/1.2 var(--display); }
+.tag { display: inline-block; margin-right: 8px; padding: 0 7px; border-radius: 4px; background: color-mix(in srgb, var(--bad) 14%, transparent); color: var(--bad); font-size: 12px; font-weight: 600; line-height: 1.6; }
+.tag[data-kind="crash"] { background: color-mix(in srgb, var(--wait) 16%, transparent); color: var(--wait); }
+.code { max-height: 480px; overflow: auto; padding: 14px 16px; border-radius: var(--radius-small); background: var(--well); line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+@media (max-width: 860px) {
+  .issues li { grid-template-columns: 16px minmax(0, 1fr) auto; gap: 12px; padding: 12px 16px; }
+  .issues li > div:not(.issue-text) { display: none; }
+  .issues-head { padding: 10px 16px; }
+}

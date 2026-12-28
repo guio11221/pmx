@@ -1,0 +1,22 @@
+* { box-sizing: border-box; }
+/* A página não pula para o lado quando a barra de rolagem aparece. */
+html { scrollbar-gutter: stable; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 14px/1.5 var(--sans); }
+h1, h2, h3, h4, p, dl, dd, ul, ol, figure, pre { margin: 0; padding: 0; }
+h1 { font: 600 24px/1.25 var(--display); letter-spacing: -0.01em; overflow-wrap: anywhere; text-wrap: balance; }
+h2 { font-size: 15px; font-weight: 600; }
+h3, h4 { font-size: 14px; font-weight: 600; }
+ul, ol { list-style: none; }
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; }
+h2 a, h4 a { color: inherit; }
+code, pre { font-family: var(--mono); font-size: 12.5px; }
+small { color: var(--ink-2); font-size: 12px; font-weight: 400; }
+.muted, dt { color: var(--ink-2); }
+.bad { color: var(--bad); }
+.icon { flex: none; width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { transition: none !important; }
+}

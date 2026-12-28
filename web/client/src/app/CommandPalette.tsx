@@ -1,0 +1,69 @@
+import { useState, type KeyboardEvent, type ReactNode } from "react";
+import { Dialog } from "@/components/Dialog.tsx";
+import { Icon } from "@/components/Icon.tsx";
+import { statusOf } from "@/lib/appStatus.ts";
+import { appPath } from "@/lib/route.ts";
+import { placedApps } from "@/lib/target.ts";
+import { usePanel } from "@/live/PanelContext.ts";
+import { MENU } from "./menu.ts";
+
+interface Choice {
+  href: string;
+  label: string;
+  note: string;
+  mark: ReactNode;
+}
+
+const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
+/** Vai direto a um app ou a uma tela, só pelo teclado. */
+export function CommandPalette({ onClose }: { onClose: () => void }): ReactNode {
+  const { machines } = usePanel();
+  const [text, setText] = useState("");
+  const [position, setPosition] = useState(0);
+  const all: Choice[] = [
+    ...placedApps(machines).map(({ machine, app }) => ({
+      href: appPath(machine.id, app.key), label: app.key, note: machine.name, mark: <span className="status" data-kind={statusOf(app).kind}><i aria-hidden="true" /></span>,
+    })),
+    ...MENU.map(({ page, icon, label }) => ({ href: `#/${page}`, label, note: "Tela", mark: <Icon name={icon} /> })),
+    { href: "#/account", label: "Sua conta", note: "Tela", mark: <Icon name="user" /> },
+  ];
+  const words = plain(text).split(/\s+/).filter(Boolean);
+  const choices = all.filter(({ label, note }) => words.every((w) => plain(`${label} ${note}`).includes(w)));
+  const active = Math.min(position, choices.length - 1);
+  const go = (choice: Choice | undefined) => {
+    if (!choice) return;
+    location.hash = choice.href;
+    onClose();
+  };
+  const onKeyDown = (event: KeyboardEvent) => {
+    const step = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
+    if (event.key === "Enter") go(choices[active]);
+    else if (step && choices.length) {
+      const next = (active + step + choices.length) % choices.length;
+      setPosition(next);
+      document.getElementById(`choice-${next}`)?.scrollIntoView({ block: "nearest" });
+    } else return;
+    event.preventDefault();
+  };
+  return (
+    <Dialog title="Buscar" bare onClose={onClose}>
+      <div className="palette">
+        <label className="palette-input">
+          <Icon name="search" />
+          <input type="text" autoFocus placeholder="Nome do app, servidor ou tela" autoComplete="off" spellCheck={false} value={text}
+            role="combobox" aria-label="Buscar app ou tela" aria-expanded="true" aria-controls="choices" aria-activedescendant={choices.length ? `choice-${active}` : undefined}
+            onChange={(e) => { setText(e.target.value); setPosition(0); }} onKeyDown={onKeyDown} />
+        </label>
+        <ul id="choices" role="listbox" aria-label="Resultados">
+          {choices.map((choice, i) => (
+            <li key={choice.href} id={`choice-${i}`} role="option" aria-selected={i === active} onPointerMove={() => setPosition(i)} onClick={() => go(choice)}>
+              {choice.mark}<span>{choice.label}</span><small>{choice.note}</small>
+            </li>
+          ))}
+        </ul>
+        {!choices.length && <p className="empty">Nada com esse nome.</p>}
+      </div>
+    </Dialog>
+  );
+}

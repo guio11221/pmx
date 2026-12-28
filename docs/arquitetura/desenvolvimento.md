@@ -33,6 +33,23 @@ npm run dev
 
 O segundo abre a página com recarga automática. Mudanças em `web/server` pedem reiniciar o primeiro.
 
+| Pasta de `web` | O que tem |
+| --- | --- |
+| `server/routes` | As rotas da API, um arquivo por assunto |
+| `server/http` | O que vale para todo pedido: origem, login e erros |
+| `server/auth` | Senhas, logins e limite de tentativas |
+| `server/live` | As conexões com as máquinas e com as páginas, e o que é gravado e avisado a partir delas |
+| `shared` | O contrato entre o servidor e a página |
+| `client/src/app` | A moldura da página: menu, barra, busca e escolha da tela |
+| `client/src/pages` | As telas, uma pasta para cada |
+| `client/src/components` | Peças usadas por várias telas |
+| `client/src/charts` | Os gráficos e as contas por trás deles |
+| `client/src/live` | A conexão ao vivo e o estado que as telas compartilham |
+| `client/src/lib` | Pedidos à API, endereços, tema e formatação |
+| `client/src/styles` | O CSS. As cores dos dois temas ficam em `tokens.css` |
+
+Na página, `@/` aponta para `client/src`, `@web/` para `web/shared` e `@pmx/` para `src/shared`.
+
 Para mudar as tabelas, edite `web/prisma/schema.prisma` e rode `npm run db:migrate`. A migração criada vai para o git.
 
 Os testes criam e apagam bancos próprios, no servidor que você indicar:

@@ -1,0 +1,106 @@
+/* A tela de logs usa toda a largura. */
+main:has(.explorer) { max-width: none; }
+.logs-layout { display: grid; flex: 1; grid-template-columns: 216px minmax(0, 1fr); gap: 16px; min-height: 0; }
+.logs-layout > .panel:only-child, .logs-layout > .explorer:only-child { grid-column: 1 / 3; }
+
+.picker { align-self: start; position: sticky; top: 72px; max-height: calc(100vh - 96px); padding: 8px !important; overflow-y: auto !important; }
+.picker section + section { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--rule); }
+.picker-project { justify-content: flex-start; width: 100%; min-height: 30px; padding: 3px 8px; border-color: transparent; background: none; }
+.picker-project[aria-pressed="true"] { background: var(--raised); }
+.picker label { display: flex; align-items: center; gap: 10px; min-height: 30px; padding: 3px 8px; border-radius: var(--radius-small); cursor: pointer; }
+.picker label:hover { background: color-mix(in srgb, var(--raised) 55%, transparent); }
+.picker label > span:not(.status) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.explorer { display: flex; flex: 1; flex-direction: column; gap: 10px; min-width: 0; min-height: 520px; }
+.log-search { position: relative; flex: 1 1 220px; max-width: 420px; }
+.log-search .icon { position: absolute; left: 11px; color: var(--ink-2); pointer-events: none; }
+.log-search input { width: 100%; padding-left: 36px; }
+.toolbar-end { display: flex; gap: 8px; margin-left: auto; }
+.filters { display: flex; flex-wrap: wrap; gap: 6px; }
+.filters button { max-width: 100%; min-height: 28px; padding: 2px 8px 2px 10px; font-weight: 400; }
+.filters button > span:last-of-type { overflow: hidden; font: 12px var(--mono); text-overflow: ellipsis; }
+.filters .icon { width: 13px; height: 13px; }
+.log-count { font-size: 12px; font-variant-numeric: tabular-nums; }
+
+.log-buckets { position: relative; display: flex; gap: 2px; height: 44px; border-bottom: 1px solid var(--rule-strong); }
+.log-buckets button { flex: 1; flex-direction: column; justify-content: flex-end; gap: 0; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; }
+.log-buckets button:hover:enabled, .log-buckets [aria-pressed="true"] { background: var(--raised); }
+.log-buckets button:disabled { opacity: 1; }
+.log-buckets [data-dim] { opacity: 0.35; }
+.log-buckets i { width: 100%; max-width: 28px; min-height: 2px; background: var(--level-low); }
+.log-buckets [data-kind="warn"] { background: var(--wait); }
+.log-buckets [data-kind="error"] { background: var(--level-error); }
+.log-timeline .chart-axis { margin: 4px 0 0; }
+
+.log-box { position: relative; flex: 1; min-height: 320px; }
+/* Sem âncora: quando linhas antigas saem do topo, o navegador rolaria sozinho e pareceria que a pessoa rolou. */
+.log { position: absolute; inset: 0; overflow: auto; overflow-anchor: none; padding: 0 0 6px; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--panel); }
+.log-line { display: flex; align-items: center; gap: 12px; min-height: 26px; padding: 0 12px 0 0; font: 12.5px/1.6 var(--mono); cursor: pointer; }
+.log-line:hover, [data-open] > .log-line { background: var(--raised); }
+.log-line > :not(.log-text) { flex: none; }
+/* A marca do nível também muda de altura, para não depender só da cor. */
+.log-toggle { align-self: stretch; width: 14px; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; }
+.log-toggle:hover { background: none; }
+.log-toggle:focus-visible { outline-offset: -2px; }
+.log-toggle i { width: 3px; height: 8px; border-radius: 2px; background: var(--rule-strong); }
+[data-level-name="warn"] .log-toggle i { height: 14px; background: var(--wait); }
+[data-level-name="error"] .log-toggle i { height: 100%; background: var(--bad); }
+[data-level-name="error"]:not([data-event]) .log-line { background: color-mix(in srgb, var(--bad) 7%, transparent); }
+[data-level-name="error"]:not([data-event]) .log-line:hover { background: color-mix(in srgb, var(--bad) 13%, transparent); }
+[data-level-name="debug"] .log-text { color: var(--ink-2); }
+[data-event] .log-line { font-family: var(--sans); font-weight: 600; }
+[data-marked] .log-line { box-shadow: inset 0 0 0 1.5px var(--link); }
+.log-line time { width: 62px; color: var(--ink-2); }
+.log-app { width: 150px; overflow: hidden; color: var(--ink-2); text-overflow: ellipsis; white-space: nowrap; }
+.log-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: pre; }
+.log-text b { font-weight: 600; }
+.log-context { margin-right: 10px; padding: 1px 6px; border-radius: 4px; background: var(--raised); color: var(--ink-2); font-size: 11.5px; font-weight: 400; }
+.log-line:hover .log-context { background: var(--panel); }
+.log-more { margin-left: 10px; color: var(--link); }
+.log-status { width: 28px; text-align: right; }
+.log-status[data-class="2"], .log-status[data-class="3"] { color: var(--good); }
+.log-status[data-class="4"] { color: var(--wait); }
+.log-status[data-class="5"] { color: var(--bad); font-weight: 600; }
+.log-ms { width: 60px; color: var(--ink-2); text-align: right; }
+.log-ms.slow { color: var(--wait); font-weight: 600; }
+.log-line > .icon { width: 14px; height: 14px; color: var(--ink-2); transform: rotate(-90deg); }
+[data-open] > .log-line > .icon { transform: none; }
+.log-day { position: sticky; top: 0; z-index: 1; padding: 6px 14px; background: var(--panel); color: var(--ink-2); font-size: 12px; }
+.log-older { margin: 6px 14px; min-height: 28px; }
+/* Espaço para o botão não cobrir a última linha. */
+.log-box:has(.log-live) .log { padding-bottom: 64px; }
+.log-live { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); box-shadow: var(--shadow); }
+
+.log-detail { display: grid; gap: 14px; padding: 14px 16px 18px 26px; border-bottom: 1px solid var(--rule); background: var(--well); }
+.log-detail pre { max-height: 360px; overflow: auto; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.routes td, .routes th { white-space: nowrap; }
+.routes td:not(:first-child), .routes th:not(:first-child) { width: 1%; padding-right: 28px; }
+.routes td:first-child { white-space: normal; overflow-wrap: anywhere; }
+.routes label { display: flex; align-items: center; gap: 8px; color: var(--ink-2); }
+.route { min-height: 0; padding: 0; border: 0; background: none; font: 12.5px/1.6 var(--mono); text-align: left; white-space: normal; }
+.route b { flex: none; }
+.route:hover { background: none; text-decoration: underline; }
+.route-time { display: block; width: 110px; }
+.route-time i { display: block; height: 3px; margin-top: 3px; border-radius: 2px; background: var(--series); }
+.route-time.slow { color: var(--wait); }
+.route-time.slow i { background: var(--wait); }
+
+@media (max-width: 1100px) {
+  .logs-layout { display: flex; flex-direction: column; }
+  .picker { position: static; align-self: stretch; display: flex; flex: none; gap: 4px 16px; max-height: 150px; }
+  .picker section + section { margin: 0; padding: 0 0 0 16px; border-top: 0; border-left: 1px solid var(--rule); }
+  .picker section { flex: none; min-width: 150px; }
+}
+@media (max-width: 860px) {
+  .log-search { max-width: none; flex-basis: 100%; }
+  .log-line { position: relative; flex-wrap: wrap; gap: 0 10px; padding: 5px 12px 5px 0; }
+  .log-line > .icon { display: none; }
+  .log-toggle { position: absolute; left: 0; height: 100%; }
+  .log-line time { margin-left: 14px; }
+  .log-app { flex: 1 !important; }
+  .log-text { order: 1; flex: 0 0 100%; padding-left: 14px; }
+  .log-line:not(:has(.log-app)) time { flex: 1; }
+  .log-detail { padding-left: 16px; }
+  .routes td:first-child { min-width: 220px; }
+}
