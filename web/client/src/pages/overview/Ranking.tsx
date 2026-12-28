@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { appPath } from "@/lib/route.ts";
+import { shortKey } from "@/lib/format.ts";
 import { targetId } from "@/lib/target.ts";
 import { usePanel } from "@/live/PanelContext.ts";
 import type { AppHealth } from "./health.ts";
@@ -14,7 +15,7 @@ export function Ranking({ apps, read, format, bad }: { apps: AppHealth[]; read: 
     <ol className="ranking" data-bad={bad || undefined}>
       {rows.map(({ app, value }) => (
         <li key={targetId(app)}>
-          <a href={appPath(app.machineId, app.key)}>{app.key}{machines.length > 1 && <small> {machines.find((m) => m.id === app.machineId)?.name}</small>}</a>
+          <a href={appPath(app.machineId, app.key)}>{shortKey(app.key)}{machines.length > 1 && <small> {machines.find((m) => m.id === app.machineId)?.name}</small>}</a>
           <strong>{format(value)}</strong>
           <span className="ranking-track" aria-hidden="true"><i style={{ width: `${(value / rows[0]!.value) * 100}%` }} /></span>
         </li>

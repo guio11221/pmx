@@ -1,8 +1,9 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { MAX_LIMIT_MINUTES, type LimitMetric, type LimitRule } from "@web/api.ts";
 import { Icon } from "@/components/Icon.tsx";
-import { Panel, Waiting } from "@/components/Panel.tsx";
+import { Section, Waiting } from "@/components/Panel.tsx";
 import { api } from "@/lib/api.ts";
+import { shortKey } from "@/lib/format.ts";
 import { LIMITS } from "@/lib/limits.ts";
 import { placedApps, targetId, targetOf } from "@/lib/target.ts";
 import { useApi } from "@/lib/useApi.ts";
@@ -28,7 +29,7 @@ export function LimitsPanel(): ReactNode {
   const [saving, setSaving] = useState(false);
   // Só na chegada: uma busca feita antes de salvar traria a lista antiga de volta.
   useEffect(() => setRules((old) => old ?? data), [data]);
-  if (!rules) return <Panel title="Limites de consumo"><Waiting problem={problem} /></Panel>;
+  if (!rules) return <Section title="Limites de consumo"><Waiting problem={problem} /></Section>;
 
   const apps = placedApps(machines);
   const save = async (next: LimitRule[], done: string) => {
@@ -49,10 +50,9 @@ export function LimitsPanel(): ReactNode {
     const replaced = rules.some((r) => idOf(r) === idOf(rule));
     void save([...rules.filter((r) => idOf(r) !== idOf(rule)), rule], replaced ? "Limite alterado" : "Limite criado");
   };
-  const nameOf = (rule: LimitRule) => (rule.key ? `${rule.key}${machines.length > 1 ? ` em ${machines.find((m) => m.id === rule.machineId)?.name ?? "?"}` : ""}` : "Todos os apps");
+  const nameOf = (rule: LimitRule) => (rule.key ? `${shortKey(rule.key)}${machines.length > 1 ? ` em ${machines.find((m) => m.id === rule.machineId)?.name ?? "?"}` : ""}` : "Todos os apps");
   return (
-    <Panel title="Limites de consumo">
-      <p className="muted">Avisa quando um app passa do limite, e quando volta ao normal. CPU, memória e resposta valem pela média do período, e os erros são somados. O limite de um app vale no lugar do geral. Quem está acima aparece também na visão geral.</p>
+    <Section title="Limites de consumo" note="Avisa quando um app passa do limite, e quando volta ao normal. CPU, memória e resposta valem pela média do período, e os erros são somados. O limite de um app vale no lugar do geral. Cada mudança é salva na hora.">
       {rules.length > 0 ? (
         <ul className="limits">
           {rules.map((rule) => (
@@ -70,7 +70,7 @@ export function LimitsPanel(): ReactNode {
         <label className="field"><span>App</span>
           <select value={app} onChange={(e) => setApp(e.target.value)}>
             <option value="">Todos os apps</option>
-            {apps.map((placed) => { const id = targetId(targetOf(placed)); return <option key={id} value={id}>{placed.app.key}{machines.length > 1 ? ` em ${placed.machine.name}` : ""}</option>; })}
+            {apps.map((placed) => { const id = targetId(targetOf(placed)); return <option key={id} value={id}>{shortKey(placed.app.key)}{machines.length > 1 ? ` em ${placed.machine.name}` : ""}</option>; })}
           </select>
         </label>
         <label className="field"><span>Medida</span>
@@ -80,6 +80,6 @@ export function LimitsPanel(): ReactNode {
         <label className="field"><span>Período (min)</span><input type="number" required min={1} max={MAX_LIMIT_MINUTES} value={minutes} onChange={(e) => setMinutes(e.target.value)} /></label>
         <button type="submit" disabled={saving}><Icon name="plus" />Salvar limite</button>
       </form>
-    </Panel>
+    </Section>
   );
 }

@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import type { AccessInfo } from "@web/api.ts";
-import { Panel, Waiting } from "@/components/Panel.tsx";
+import { Section, Waiting } from "@/components/Panel.tsx";
 import { api } from "@/lib/api.ts";
 import { browserName } from "@/lib/browser.ts";
 import { ago } from "@/lib/format.ts";
@@ -17,7 +17,7 @@ export function AccessPanel({ version }: { version: number }): ReactNode {
   };
   const others = data?.filter((a) => !a.current).length ?? 0;
   return (
-    <Panel title="Onde sua conta está aberta" flush tools={others > 0 && <button type="button" className="danger" onClick={() => close("/api/sessions")}>Sair de todos os outros</button>}>
+    <Section title="Onde sua conta está aberta" note="Se não reconhecer algum, saia dele e troque a senha.">
       {failure && <p className="problem" role="alert">{failure}</p>}
       {!data ? <Waiting problem={problem} /> : (
         <ul className="accesses">
@@ -29,6 +29,7 @@ export function AccessPanel({ version }: { version: number }): ReactNode {
           ))}
         </ul>
       )}
-    </Panel>
+      {others > 0 && <button type="button" className="danger" onClick={() => close("/api/sessions")}>Sair de todos os outros</button>}
+    </Section>
   );
 }

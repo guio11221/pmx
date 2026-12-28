@@ -1,9 +1,7 @@
 /* A moldura: menu à esquerda, barra em cima e a tela. */
 .shell { display: grid; --side-width: 240px; grid-template-columns: var(--side-width) minmax(0, 1fr); min-height: 100vh; }
-/* `clip` corta a faixa do título, que vai de ponta a ponta, sem criar outra área de rolagem. */
-.stage { container: stage / inline-size; overflow-x: clip; display: flex; flex-direction: column; min-width: 0; }
-main { display: flex; flex: 1; flex-direction: column; gap: 16px; width: 100%; max-width: 1400px; min-width: 0; margin: 0 auto; padding: 24px 28px 48px; }
-main > form { display: grid; gap: 16px; }
+.stage { container: stage / inline-size; display: flex; flex-direction: column; min-width: 0; }
+main { display: flex; flex: 1; flex-direction: column; width: 100%; min-width: 0; padding-bottom: 48px; }
 
 .logo { width: auto; height: 20px; }
 .logo-mark { fill: var(--brand); }
@@ -13,10 +11,10 @@ main > form { display: grid; gap: 16px; }
 
 /* Escuro nos dois temas: as cores daqui para dentro são as do tema escuro. */
 .sidebar { color-scheme: dark; position: sticky; top: 0; z-index: 6; display: flex; flex-direction: column; min-width: 0; height: 100vh; border-right: 1px solid var(--rule); background: var(--side); color: var(--ink); }
-.sidebar > header { display: flex; flex: none; align-items: center; height: 60px; padding: 0 18px; border-bottom: 1px solid var(--rule); }
-.sidebar .home { display: flex; align-items: center; color: var(--ink); }
-.sidebar-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 8px; scrollbar-width: thin; scrollbar-color: var(--rule-strong) transparent; }
-.sidebar > footer { flex: none; padding: 6px 8px; border-top: 1px solid var(--rule); }
+.sidebar > header { display: flex; flex: none; align-items: center; justify-content: space-between; height: var(--bar); padding: 0 10px 0 18px; }
+.home { display: flex; align-items: center; color: var(--ink); }
+.sidebar-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 6px 8px 10px; scrollbar-width: thin; scrollbar-color: var(--rule-strong) transparent; }
+.sidebar > footer { display: flex; flex: none; align-items: center; gap: 4px; padding: 6px 8px; border-top: 1px solid var(--rule); }
 .sidebar ul { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; }
 .sidebar :focus-visible { outline-offset: -2px; }
 
@@ -59,6 +57,10 @@ main > form { display: grid; gap: 16px; }
 
 /* Só os ícones. O nome aparece ao lado, e cada servidor abre os projetos em um quadro. */
 .sidebar[data-folded] > header { justify-content: center; padding: 0; }
+.sidebar[data-folded] > footer { flex-direction: column; }
+.sidebar[data-folded] .search-button { justify-content: center; padding: 0; border-color: transparent; background: none; }
+.sidebar[data-folded] .user-button { flex: none; padding: 3px; }
+.sidebar[data-folded] .user-button b { display: none; }
 .sidebar[data-folded] .sidebar-scroll { scrollbar-width: none; }
 .sidebar[data-folded] :is(li, footer) > .nav-link:not(.server-flyout *) { justify-content: center; min-height: 36px; padding: 0; }
 .sidebar[data-folded] .nav-link > .badge:not(.server-flyout *) { position: absolute; top: 1px; right: 2px; min-width: 15px; margin: 0; padding: 0 4px; font-size: 10px; line-height: 15px; }
@@ -75,30 +77,33 @@ main > form { display: grid; gap: 16px; }
   .sidebar .nav-link { min-height: 38px; }
 }
 
-.avatar { display: grid; flex: none; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--action); color: #fff; font-size: 12px; font-weight: 600; }
+.avatar { display: grid; flex: none; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--action); color: #fff; font-size: 11px; font-weight: 600; }
 
 .sidebar-shade { display: none; }
 .badge { margin-left: auto; padding: 0 7px; border-radius: 9px; background: color-mix(in srgb, var(--bad) 15%, transparent); color: var(--bad); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
 
-.topbar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 12px; height: 60px; padding: 0 20px 0 28px; border-bottom: 1px solid var(--rule); background: var(--panel); }
-.topbar button { flex: none; }
-.topbar .menu-button { display: none; }
-.trail { flex: 1; min-width: 0; }
-.trail ol { display: flex; overflow: hidden; color: var(--ink-2); white-space: nowrap; }
-.trail li { overflow: hidden; text-overflow: ellipsis; }
-.trail li + li::before { content: "/"; margin: 0 8px; color: var(--rule-strong); }
-.trail li:last-child { color: var(--ink); }
-.trail a { color: inherit; }
-.search-button { min-width: 250px; background: var(--well); justify-content: flex-start; border-color: var(--rule); color: var(--ink-2); font-weight: 400; }
+.topbar { position: sticky; top: 0; z-index: 6; display: flex; align-items: center; gap: 4px; height: var(--bar); padding: 0 10px; border-bottom: 1px solid var(--rule); background: var(--page); }
+.topbar .home { margin: 0 auto 0 6px; }
+.topbar .user-button { flex: none; padding: 2px; }
+.topbar .user-button b { display: none; }
+.search-button { flex: none; justify-content: flex-start; margin: 2px 8px 4px; padding-inline: 10px; border-color: var(--rule); background: rgb(255 255 255 / 0.04); color: #b7c5d2; font-weight: 400; }
+.search-button .icon { width: 15px; height: 15px; }
+.sidebar .search-button:hover { background: rgb(255 255 255 / 0.08); }
 kbd { margin-left: auto; color: var(--ink-2); font: 11.5px var(--sans); }
 
 .bell { position: relative; }
-.bell > span { position: absolute; top: -3px; right: -3px; min-width: 8px; padding: 0 3px; border: 2px solid var(--panel); border-radius: 10px; box-sizing: content-box; background: light-dark(#c41f4b, #c22b55); color: #fff; font-size: 10.5px; font-weight: 600; line-height: 14px; }
-button.user-button { gap: 9px; min-height: 40px; padding: 3px 8px 3px 4px; border-color: transparent; background: none; }
-.user-button b { max-width: 150px; overflow: hidden; font-weight: 600; text-overflow: ellipsis; }
-.user-button .icon { width: 14px; height: 14px; color: var(--ink-2); }
+.sidebar .bell { width: 32px; min-height: 32px; }
+.sidebar .bell .icon { width: 17px; height: 17px; }
+.sidebar .bell > span { border-color: var(--side); }
+.bell > span { position: absolute; top: -3px; right: -3px; min-width: 8px; padding: 0 3px; border: 2px solid var(--page); border-radius: 10px; box-sizing: content-box; background: light-dark(#c41f4b, #c22b55); color: #fff; font-size: 10.5px; font-weight: 600; line-height: 14px; }
+button.user-button { flex: 1; justify-content: flex-start; gap: 10px; min-width: 0; min-height: 38px; padding: 3px 6px; border-color: transparent; background: none; }
+.sidebar .user-button:hover { background: rgb(255 255 255 / 0.05); }
+.user-button b { overflow: hidden; font-weight: 600; text-overflow: ellipsis; }
 
-.flyout { inset: 66px 20px auto auto; width: min(380px, 100vw - 16px); margin: 0; padding: 0; overflow: hidden; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--panel); color: var(--ink); box-shadow: var(--shadow); }
+/* Ao lado do menu, na altura do botão que o abriu. */
+.flyout { inset: 8px auto auto calc(var(--side-width) + 8px); width: min(380px, 100vw - 16px); margin: 0; padding: 0; overflow: hidden; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--panel); color: var(--ink); box-shadow: var(--shadow); }
+.sidebar > footer .flyout { inset: auto auto 8px calc(var(--side-width) + 8px); }
+.topbar .flyout { inset: 58px 8px auto auto; }
 .flyout > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 16px; }
 .flyout .attention { max-height: 60vh; overflow-y: auto; }
 .flyout .attention a { padding-inline: 16px; }
@@ -130,7 +135,7 @@ button.user-button { gap: 9px; min-height: 40px; padding: 3px 8px 3px 4px; borde
 .toast p { flex: 1; min-width: 0; align-self: center; overflow-wrap: anywhere; white-space: pre-line; }
 
 /* O app escolhido, ao lado. Só divide a tela se sobrar espaço para a lista. */
-.inspector { position: fixed; inset: 0 0 0 auto; z-index: 9; display: flex; flex-direction: column; width: min(560px, 100vw); border-left: 1px solid var(--rule-strong); background: var(--panel); box-shadow: var(--shadow); }
+.inspector { position: fixed; inset: 0 0 0 auto; z-index: 9; display: flex; flex-direction: column; width: min(560px, 100vw); border-left: 1px solid var(--rule); background: var(--page); box-shadow: var(--shadow); }
 .inspector > header { display: flex; align-items: center; gap: 12px; padding: 12px 12px 8px 20px; }
 .inspector > header > div { flex: 1; min-width: 0; }
 .inspector h2 { overflow: hidden; font: 600 18px/1.3 var(--display); text-overflow: ellipsis; white-space: nowrap; }
@@ -141,11 +146,12 @@ button.user-button { gap: 9px; min-height: 40px; padding: 3px 8px 3px 4px; borde
 .inspector-body[data-tab="logs"] { padding: 12px; }
 .inspector-body section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .inspector-body h3 { color: var(--ink-2); font-size: 13px; font-weight: 400; }
-.minis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.mini { display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 0 8px; padding: 10px 12px; border-radius: var(--radius); background: var(--well); }
-.mini > .muted { grid-column: 1 / 3; font-size: 12.5px; }
-.mini strong { font: 400 21px/1.4 var(--display); font-variant-numeric: tabular-nums; }
-.mini .plot-lines { grid-column: 1 / 3; height: 34px; margin-top: 4px; }
+/* Uma linha por medida: o nome, o traço e o valor de agora. */
+.minis { display: grid; margin-top: -8px; }
+.mini { display: grid; grid-template-columns: 130px minmax(0, 1fr) minmax(90px, auto); align-items: center; gap: 0 16px; padding: 9px 0; border-bottom: 1px solid var(--rule); }
+.mini strong { font-variant-numeric: tabular-nums; text-align: right; }
+.mini small { display: block; font-weight: 400; }
+.mini .plot-lines { height: 28px; }
 @media (min-width: 1500px) {
   .shell[data-inspecting] { grid-template-columns: var(--side-width) minmax(0, 1fr) 540px; }
   .shell[data-inspecting] .inspector { position: sticky; top: 0; width: auto; height: 100vh; box-shadow: none; }
@@ -157,16 +163,4 @@ button.user-button { gap: 9px; min-height: 40px; padding: 3px 8px 3px 4px; borde
   .sidebar.open { visibility: visible; transform: none; box-shadow: var(--shadow); }
   .sidebar-shade { position: fixed; inset: 0; z-index: 10; display: block; border: 0; border-radius: 0; background: rgb(8 11 15 / 0.5); }
   .sidebar-shade:hover { background: rgb(8 11 15 / 0.5); }
-  .topbar { gap: 6px; padding: 0 12px 0 16px; }
-  .topbar .menu-button { display: inline-flex; margin-left: -8px; }
-  /* Cabe um item só: a volta para a tela de cima ou, em uma tela do menu, o nome dela. */
-  .trail li:has(a) ~ li, .trail li:not(:has(a), [aria-current]) { display: none; }
-  .trail li + li::before { content: none; }
-  .search-button { min-width: 0; width: 34px; padding: 0; justify-content: center; }
-  .search-button { border-color: transparent; background: none; }
-  .search-button span, .search-button kbd, .topbar > .primary span, .user-button > :not(.avatar) { display: none; }
-  .topbar > .primary { width: 34px; padding: 0; }
-  .user-button { padding: 2px; }
-  main { padding: 16px 16px 40px; }
-  .flyout { right: 8px; }
 }

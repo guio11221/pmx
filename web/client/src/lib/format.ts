@@ -18,6 +18,22 @@ export function splitKey(key: string): { project: string; name: string } {
   return { project, name };
 }
 
+/** O nome para mostrar: um projeto com o nome do app não o repete. */
+export function shortKey(key: string): string {
+  const { project, name } = splitKey(key);
+  return project === name ? name : key;
+}
+
+/** "Hoje", "Ontem" ou a data. */
+export function dayName(at: number, now = Date.now()): string {
+  const day = new Date(at);
+  const today = new Date(now);
+  if (day.toDateString() === today.toDateString()) return "Hoje";
+  today.setDate(today.getDate() - 1);
+  if (day.toDateString() === today.toDateString()) return "Ontem";
+  return day.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
+}
+
 export const gigabytes = (bytes: number): string => `${(bytes / 1024 ** 3).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} GB`;
 export const count = (value: number): string => value.toLocaleString("pt-BR", { notation: value >= 10_000 ? "compact" : "standard" });
 export const ago = (at: number): string => `há ${duration(Date.now() - at)}`;

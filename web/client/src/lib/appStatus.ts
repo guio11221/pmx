@@ -20,14 +20,14 @@ export function statusOf(app: PanelApp): { kind: Kind; label: string } {
   return { kind: "ok", label: "rodando" };
 }
 
-export const EVENTS: Record<AppEvent["type"], { label: string; bad?: boolean }> = {
-  started: { label: "iniciou" },
-  resumed: { label: "retomado" },
-  stopped: { label: "parou" },
-  finished: { label: "concluiu" },
-  crashed: { label: "caiu", bad: true },
-  "gave-up": { label: "desistiu", bad: true },
-  failed: { label: "falhou", bad: true },
-  unhealthy: { label: "travou", bad: true },
-  healthy: { label: "respondeu" },
+export const EVENTS: Record<AppEvent["type"], { label: string; kind: Kind }> = {
+  started: { label: "iniciou", kind: "ok" },
+  resumed: { label: "retomado", kind: "ok" },
+  stopped: { label: "parou", kind: "off" },
+  finished: { label: "concluiu", kind: "off" },
+  crashed: { label: "caiu", kind: "bad" },
+  "gave-up": { label: "desistiu", kind: "bad" },
+  failed: { label: "falhou", kind: "bad" },
+  unhealthy: { label: "travou", kind: "bad" },
+  healthy: { label: "respondeu", kind: "ok" },
 };

@@ -33,6 +33,8 @@ export interface PanelState {
   openSync: (repo: PlacedRepo) => void;
   /** Abre um terminal no servidor e vai até ele. Com `key`, na pasta deste app. */
   openTerminal: (machineId: string, key?: string) => void;
+  /** Abre a janela que conecta um servidor novo. */
+  openConnect: () => void;
   /** Muda quando alguém faz algo por esta página. */
   activityVersion: number;
   /** Abre um app ao lado da tela. */

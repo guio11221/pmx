@@ -1,12 +1,12 @@
 /* O terminal ocupa a tela toda, escuro nos dois temas. */
-main:has(.term-page) { max-width: none; padding: 0; }
-.term-page { color-scheme: dark; display: flex; flex-direction: column; height: calc(100dvh - 60px); min-height: 320px; background: #0f1720; color: #d7e0e8; }
+main:has(.term-page) { padding: 0; }
+.term-page { color-scheme: dark; display: flex; flex-direction: column; height: 100dvh; min-height: 320px; background: #0f1720; color: #d7e0e8; }
 .term-page:fullscreen { height: 100%; }
 .term-page .icon-button { flex: none; color: #9fb0c0; }
 .term-page .icon-button:hover:enabled { background: #2b3744; color: #eef3f7; }
 .term-page :focus-visible { outline-offset: -2px; }
 
-.term-bar { display: flex; flex: none; align-items: stretch; justify-content: space-between; min-height: 40px; border-bottom: 1px solid #2c3846; background: #17212c; }
+.term-bar { display: flex; flex: none; align-items: stretch; justify-content: space-between; min-height: var(--bar); border-bottom: 1px solid #2c3846; background: #17212c; }
 .term-tabs { display: flex; flex: 1; align-items: center; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .term-tab { display: flex; flex: 0 1 200px; align-items: center; min-width: 110px; height: 100%; padding-right: 6px; border-right: 1px solid #2c3846; }
 .term-tab > button:first-child { display: flex; flex: 1; align-items: center; justify-content: flex-start; gap: 4px; min-width: 0; height: 100%; padding: 0 6px 0 14px; border: 0; border-radius: 0; background: none; color: #9fb0c0; font: 13px var(--sans); }
@@ -44,6 +44,7 @@ main:has(.term-page) { max-width: none; padding: 0; }
 .term-picker code { color: #d7e0e8; }
 
 @media (max-width: 860px) {
+  .term-page { height: calc(100dvh - var(--bar)); }
   .term-place { inset: 8px 2px 4px 8px; }
   .term-picker { padding: 24px 16px; }
 }

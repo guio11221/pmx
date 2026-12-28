@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { ActivityInfo, LogTarget } from "@web/api.ts";
-import { dateTime } from "@/lib/format.ts";
+import { clock, dayName, shortKey } from "@/lib/format.ts";
 import { appPath } from "@/lib/route.ts";
 import { useApi } from "@/lib/useApi.ts";
 import { usePanel } from "@/live/PanelContext.ts";
@@ -21,9 +21,9 @@ export function ActivityTable({ target }: { target?: LogTarget }): ReactNode {
   const { data, problem } = useApi<ActivityInfo[]>(`/api/activity${target ? `?${new URLSearchParams({ machineId: target.machineId, key: target.key })}` : ""}`, activityVersion);
   if (!data) return <Waiting problem={problem} />;
   return (
-    <Table titles={["Quando", "Quem", "O quê", ...(target ? [] : ["App", "Servidor"]), "Detalhe"]} empty="Ninguém fez nada pelo painel ainda." rows={data.map((a) => [
-      <time className="muted">{dateTime(a.at)}</time>, a.user, ACTIONS[a.action] ?? a.action,
-      ...(target ? [] : [a.key ? <a href={appPath(a.machineId, a.key)}>{a.key}</a> : "–", machines.find((m) => m.id === a.machineId)?.name ?? ""]),
+    <Table groups={data.map((a) => dayName(a.at))} titles={["Hora", "Quem", "O quê", ...(target ? [] : ["App", "Servidor"]), "Detalhe"]} empty="Ninguém fez nada pelo painel ainda." rows={data.map((a) => [
+      <time className="muted">{clock(a.at)}</time>, a.user, ACTIONS[a.action] ?? a.action,
+      ...(target ? [] : [a.key ? <a href={appPath(a.machineId, a.key)}>{shortKey(a.key)}</a> : "–", machines.find((m) => m.id === a.machineId)?.name ?? ""]),
       <>{a.action === "profile" ? PROFILES[a.detail ?? ""] : a.detail}{a.problem && <span className="bad"> não deu certo: {a.problem}</span>}</>,
     ])} />
   );

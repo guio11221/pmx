@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import type { SessionInfo } from "@web/api.ts";
 import { CodeField, Field, Form } from "@/components/Form.tsx";
-import { Panel } from "@/components/Panel.tsx";
+import { Section } from "@/components/Panel.tsx";
 import { api } from "@/lib/api.ts";
 import { download } from "@/lib/download.ts";
 import { qrCode } from "@/lib/qr.ts";
@@ -17,11 +17,11 @@ export function TwoFactorPanel({ version, onChange }: { version: number; onChang
   const [step, setStep] = useState<Step>({ name: "idle" });
   const cancel = <button type="button" className="link-button" onClick={() => setStep({ name: "idle" })}>Cancelar</button>;
   return (
-    <Panel title="Verificação em duas etapas" tools={<span className="status" data-kind={on ? "good" : "off"}><i aria-hidden="true" />{on ? "Ligada" : "Desligada"}</span>}>
+    <Section title="Verificação em duas etapas" note={on ? "Para entrar, além da senha, é preciso o código do aplicativo no seu celular." : "Com ela, quem descobrir sua senha ainda não consegue entrar: falta o código que só o seu celular mostra."}>
       <div className="two-factor">
         {step.name === "idle" && (
           <>
-            <p className="muted">{on ? "Para entrar, além da senha, é preciso o código do aplicativo no seu celular." : "Com ela, quem descobrir sua senha ainda não consegue entrar: falta o código que só o seu celular mostra."}</p>
+            <span className="status" data-kind={on ? "good" : "off"}><i aria-hidden="true" />{on ? "Ligada" : "Desligada"}</span>
             <button type="button" className={on ? "danger" : "primary"} onClick={() => setStep(on ? { name: "remove" } : { name: "password" })}>{on ? "Desligar" : "Ligar"}</button>
           </>
         )}
@@ -72,7 +72,7 @@ export function TwoFactorPanel({ version, onChange }: { version: number; onChang
           </>
         )}
       </div>
-    </Panel>
+    </Section>
   );
 }
 

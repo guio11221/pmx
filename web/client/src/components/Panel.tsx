@@ -20,6 +20,16 @@ export function Panel({ title, amount, tools, flush, children }: Props): ReactNo
   );
 }
 
+/** Um assunto de uma tela de ajustes: o que é, à esquerda, e os controles, à direita. */
+export function Section({ title, note, children }: { title: string; note?: ReactNode; children: ReactNode }): ReactNode {
+  return (
+    <section className="ask">
+      <header><h2>{title}</h2>{note && <p className="muted">{note}</p>}</header>
+      <div>{children}</div>
+    </section>
+  );
+}
+
 /** Uma área sem nada para mostrar, com o que fazer a respeito. */
 export function Empty({ children }: { children: ReactNode }): ReactNode {
   return <div className="empty">{children}</div>;

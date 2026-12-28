@@ -67,11 +67,11 @@ function NowStats({ machine, app }: PlacedApp): ReactNode {
   const problems = issuesOf(issues, targetOf({ machine, app })).length;
   return (
     <div className="stats">
-      <Stat icon="cpu" label="CPU" value={online ? percent(app.cpuPercent) : "–"}><Plot points={usage.cpu} span={span} max={usage.cpuMax} /></Stat>
-      <Stat icon="memory" label="Memória" value={online ? megabytes(app.memoryBytes) : "–"}><Plot points={usage.memory} span={span} max={usage.memoryMax} /></Stat>
-      <Stat icon="events" label="No ar há" value={online && app.startedAt ? duration(machine.now - app.startedAt) : "–"} />
-      <Stat icon="issues" label="Problemas em aberto" value={count(problems)} bad={problems > 0} href={appPath(machine.id, app.key, "issues")} />
-      <Stat icon="restart" label="Reinícios" value={app.off ? "–" : count(app.restarts)} href={appPath(machine.id, app.key, "events")} />
+      <Stat label="CPU" value={online ? percent(app.cpuPercent) : "–"}><Plot points={usage.cpu} span={span} max={usage.cpuMax} /></Stat>
+      <Stat label="Memória" value={online ? megabytes(app.memoryBytes) : "–"}><Plot points={usage.memory} span={span} max={usage.memoryMax} /></Stat>
+      <Stat label="No ar há" value={online && app.startedAt ? duration(machine.now - app.startedAt) : "–"} />
+      <Stat label="Problemas em aberto" value={count(problems)} bad={problems > 0} href={appPath(machine.id, app.key, "issues")} />
+      <Stat label="Reinícios" value={app.off ? "–" : count(app.restarts)} href={appPath(machine.id, app.key, "events")} />
     </div>
   );
 }

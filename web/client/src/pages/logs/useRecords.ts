@@ -17,8 +17,8 @@ function eventRecords(machines: MachineInfo[], targets: LogTarget[]): LogRecord[
   return machines.flatMap(({ id: machineId, events }) => events
     .filter((e) => wanted.has(targetId({ machineId, key: e.app })))
     .map((e) => {
-      const { label, bad } = EVENTS[e.type] ?? { label: e.type };
+      const { label, kind } = EVENTS[e.type] ?? { label: e.type };
       const message = `${e.app} ${label}${e.detail ? `: ${e.detail}` : ""}`;
-      return { id: `${machineId} ${e.app} ${e.at} ${e.type}`, machineId, key: e.app, level: bad ? "error" : "info", at: e.at, order: e.at, message, raw: message, signature: message, more: [], fields: [], event: true };
+      return { id: `${machineId} ${e.app} ${e.at} ${e.type}`, machineId, key: e.app, level: kind === "bad" ? "error" : "info", at: e.at, order: e.at, message, raw: message, signature: message, more: [], fields: [], event: true };
     }));
 }

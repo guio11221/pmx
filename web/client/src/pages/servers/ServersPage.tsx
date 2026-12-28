@@ -14,7 +14,7 @@ import { findAttention } from "@/pages/overview/Attention.tsx";
 import { SyncNotices } from "@/pages/sync/SyncNotices.tsx";
 import { groupRows, matchesStatus, matchesText, sortRows, toRows, type Grouping, type Row, type Sorting, type StatusFilter } from "./processes.ts";
 import { ProcessTable } from "./ProcessTable.tsx";
-import { ServerCard } from "./ServerCard.tsx";
+import { ServerRow } from "./ServerRow.tsx";
 import { Summary } from "./Summary.tsx";
 
 const FILTERS: Record<StatusFilter, string> = { all: "Todos", running: "Rodando", problem: "Com problema", stopped: "Parados" };
@@ -25,7 +25,7 @@ const isSorting = (value: unknown): value is Sorting | null => value === null ||
 
 /** A central: todos os processos de todos os servidores, com os controles. */
 export function ServersPage({ opened }: { opened?: string }): ReactNode {
-  const { machines, issues } = usePanel();
+  const { machines, issues, openConnect } = usePanel();
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<StatusFilter>("all");
   const [server, setServer] = useState<string>();
@@ -61,28 +61,27 @@ export function ServersPage({ opened }: { opened?: string }): ReactNode {
   };
   return (
     <div className="processes">
-      <PageHead icon="servers" title="Processos" state={attention.length ? <StatusLabel kind="bad">{plural(attention.length, "item precisa", "itens precisam")} de atenção</StatusLabel> : <StatusLabel kind="ok">Tudo funcionando</StatusLabel>}
+      <PageHead title="Processos" state={attention.length ? <StatusLabel kind="bad">{plural(attention.length, "item precisa", "itens precisam")} de atenção</StatusLabel> : <StatusLabel kind="ok">Tudo funcionando</StatusLabel>}
         note={`${count(running)} de ${plural(rows.length, "app", "apps")} rodando em ${plural(machines.length, "servidor", "servidores")}`}>
         <button type="button" aria-expanded={!brief} onClick={() => setBrief(!brief)}><Icon name={brief ? "down" : "up"} />{brief ? "Mostrar resumo" : "Ocultar resumo"}</button>
+        <button type="button" className="primary" onClick={openConnect}><Icon name="plus" />Conectar servidor</button>
       </PageHead>
       <SyncNotices />
       {!brief && rows.length > 0 && <Summary rows={rows} attention={attention} />}
-      <div className="server-cards">
-        {machines.map((m) => <ServerCard key={m.id} machine={m} chosen={chosen === m.id} onChoose={() => setServer(chosen === m.id ? undefined : m.id)} />)}
+      <div className="server-rows">
+        {machines.map((m) => <ServerRow key={m.id} machine={m} chosen={chosen === m.id} onChoose={() => setServer(chosen === m.id ? undefined : m.id)} />)}
       </div>
-      <section className="panel flush grid-card" aria-label="Lista de processos">
-        <header className="panel-head"><h2>Lista de processos<small>{shown.length === rows.length ? plural(rows.length, "registro", "registros") : `${count(shown.length)} de ${plural(rows.length, "registro", "registros")}`}</small></h2>
-          <div className="toolbar-end">
-            <span className="muted">Agrupar por</span>
-            <Segmented label="Agrupar por" options={GROUPINGS} value={grouping} onChange={setGrouping} />
-          </div>
-        </header>
+      <section className="process-list" aria-label="Lista de processos">
         <div className="toolbar">
           <label className="log-search">
             <Icon name="search" />
             <input ref={search} type="search" placeholder="Buscar por nome, porta, PID ou comando" aria-label="Buscar processos" title="Atalho: /" value={query} onChange={(e) => setQuery(e.target.value)} />
           </label>
           <Segmented label="Situação" options={options} value={status} onChange={setStatus} />
+          <div className="toolbar-end">
+            <span className="muted">Agrupar por</span>
+            <Segmented label="Agrupar por" options={GROUPINGS} value={grouping} onChange={setGrouping} />
+          </div>
         </div>
         {shown.length > 0
           ? <ProcessTable groups={groupRows(shown, grouping)} grouping={grouping} sorting={sorting ?? undefined} onSort={(next) => setSorting(next ?? null)} selected={new Set(selected.map((r) => r.id))} onSelect={select} opened={opened} />

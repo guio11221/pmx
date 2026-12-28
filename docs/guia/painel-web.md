@@ -56,9 +56,9 @@ Os apps aparecem no painel na mesma hora. Gere um token para cada computador: do
 
 Se o PMX de um servidor estiver desligado ou sem contato, os apps dele continuam no menu e na tabela, como **desligado**, e os botões de iniciar e parar ficam desativados. O painel não consegue abrir o PMX à distância: rode `pmx list` no servidor, e ele se reconecta sozinho.
 
-Para ir direto à tabela, use **Ocultar resumo**. A escolha fica guardada no navegador.
+Em **Processos**, o botão **Mostrar resumo** abre os números, os gráficos e o que precisa de atenção acima da tabela. A escolha fica guardada no navegador.
 
-O sino, no alto de qualquer tela, conta o que precisa de atenção: servidores desconectados, apps caídos ou acima do limite e problemas em aberto. Clique nele para ver a lista e abrir cada um.
+O sino, no alto do menu, conta o que precisa de atenção: servidores desconectados, apps caídos ou acima do limite e problemas em aberto. Clique nele para ver a lista e abrir cada um.
 
 O menu também tem os servidores. Cada um abre os projetos dele, e cada projeto, os apps. O ponto mostra a pior situação do que está dentro. O botão no pé do menu, ou **Ctrl B**, deixa só os ícones. Assim, o nome aparece ao passar o mouse, e um clique no servidor abre os projetos dele ao lado. O **+** conecta outro servidor.
 
@@ -67,11 +67,11 @@ O menu também tem os servidores. Cada um abre os projetos dele, e cada projeto,
 
 Na **Visão geral**, os números são comparados com o período anterior quando ele foi medido o bastante. Em 30 dias não há comparação, porque o painel guarda só 30 dias de histórico.
 
-Para o histórico de um computador, use **⋯ › Ver o histórico** no quadro dele, ou clique no nome na **Visão geral**. A tela tem CPU, memória e disco de até 30 dias.
+Para o histórico de um computador, use **⋯ › Ver o histórico** na linha dele em **Processos**, ou clique no nome na **Visão geral**. A tela tem CPU, memória e disco de até 30 dias.
 
-`Ctrl K` abre a busca, que leva direto a um app, projeto, servidor ou tela.
+**Buscar**, no menu, ou `Ctrl K` abre a busca, que leva direto a um app, projeto, servidor ou tela.
 
-O painel segue o tema claro ou escuro do seu sistema. Para fixar um deles, clique no seu nome, no canto de cima, e escolha em **Tema**.
+O painel segue o tema claro ou escuro do seu sistema. Para fixar um deles, clique no seu nome, no pé do menu (no celular, no alto da tela), e escolha em **Tema**.
 
 Ao iniciar pelo painel, o app recebe as variáveis de ambiente do terminal que abriu o PMX.
 
@@ -294,7 +294,7 @@ O comando mostra uma senha nova, desliga a verificação em duas etapas e tira t
 
 ## Tokens
 
-Se um token vazar, use **⋯ › Gerar outro token**, no quadro do servidor: o antigo para de valer na hora.
+Se um token vazar, use **⋯ › Gerar outro token**, na linha do servidor: o antigo para de valer na hora.
 
 ## Atualizar
 

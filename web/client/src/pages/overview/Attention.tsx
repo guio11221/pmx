@@ -4,7 +4,7 @@ import { Icon } from "@/components/Icon.tsx";
 import { Empty } from "@/components/Panel.tsx";
 import { StatusLabel } from "@/components/Status.tsx";
 import { statusOf } from "@/lib/appStatus.ts";
-import { ago, plural } from "@/lib/format.ts";
+import { ago, plural, shortKey } from "@/lib/format.ts";
 import { describeLimit } from "@/lib/limits.ts";
 import { appPath, issuePath } from "@/lib/route.ts";
 import { placedApps } from "@/lib/target.ts";
@@ -25,13 +25,13 @@ export function findAttention(machines: MachineInfo[], issues: IssueInfo[]): Att
     href: "#/servers", title: m.name, note: m.lastSeenAt ? `Sem notícia ${ago(m.lastSeenAt)}` : "Nunca se conectou", state: "desconectado",
   }));
   const apps = placedApps(machines).filter(({ app }) => statusOf(app).kind === "bad").map(({ machine, app }) => ({
-    href: appPath(machine.id, app.key), title: app.key, note: app.error ?? machine.name, state: statusOf(app).label,
+    href: appPath(machine.id, app.key), title: shortKey(app.key), note: app.error ?? machine.name, state: statusOf(app).label,
   }));
   const limits = machines.flatMap((machine) => machine.overLimits.map((over) => ({
-    href: appPath(machine.id, over.key), title: over.key, note: `${describeLimit(over)}, ${ago(over.since)}`, state: "acima do limite",
+    href: appPath(machine.id, over.key), title: shortKey(over.key), note: `${describeLimit(over)}, ${ago(over.since)}`, state: "acima do limite",
   })));
   const recent = [...issues].sort((a, b) => b.lastSeenAt - a.lastSeenAt).slice(0, MAX_ISSUES).map((i) => ({
-    href: issuePath(i.id), title: i.title, note: `${i.key}, ${ago(i.lastSeenAt)}`, state: plural(i.count, "vez", "vezes"),
+    href: issuePath(i.id), title: i.title, note: `${shortKey(i.key)}, ${ago(i.lastSeenAt)}`, state: plural(i.count, "vez", "vezes"),
   }));
   return [...servers, ...apps, ...limits, ...recent];
 }
