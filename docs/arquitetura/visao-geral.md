@@ -28,7 +28,7 @@ flowchart LR
 | `src/module` | O que roda dentro dos apps em Node.js: métricas, ações e perfis. Conversa com o daemon por um canal só dele |
 | `src/config` | Projetos cadastrados, `pmx.json`, ids e alvos |
 | `src/system` | O que muda entre Windows e Linux: processos, portas e canais |
-| `src/storage` | Caminhos, gravação segura e rotação de arquivos |
+| `src/storage` | Caminhos, gravação segura e rotação de arquivos, e a limpeza dos logs antigos |
 | `src/agent` | A conexão com o painel web e a busca de erros nos logs |
 | `src/shared` | Os contratos entre a CLI e o daemon (`protocol.ts`) e entre o agente e o painel (`link.ts`) |
 | `web/server` | Login, máquinas, repasse ao vivo, problemas, avisos e gravação no banco, com Fastify e Prisma |

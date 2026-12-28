@@ -33,7 +33,8 @@ Os arquivos JSON são gravados em um temporário e depois renomeados, então uma
 
 | Arquivo | Tamanho | Cópias antigas |
 | --- | --- | --- |
-| Logs dos apps | 10 MB cada | 5 |
+| Logs dos apps | 10 MB cada | 5, por até 90 dias |
+| `daemon.log` e `agent.log` | 10 MB cada | 5, por até 90 dias |
 | `events.jsonl` | 2 MB | 1 |
 
 ## Variáveis de ambiente
