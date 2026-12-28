@@ -1,4 +1,11 @@
-<p align="center"><img src="docs/imagens/logo.svg" alt="PMX, Process Manager X" width="880"></p>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/imagens/logo-escuro.svg">
+    <img src="docs/imagens/logo.svg" alt="PMX" width="300">
+  </picture>
+</p>
+
+<p align="center">Process Manager X</p>
 
 <p align="center">
   <a href="docs/guia/primeiros-passos.md">Primeiros passos</a> ·

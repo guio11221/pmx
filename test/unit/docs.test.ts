@@ -16,7 +16,7 @@ const anchorsOf = (file: string) => [...read(file).matchAll(/^#+ (.+)$/gm)].map(
 test("documentação: todo link interno e imagem existe", () => {
   const broken: string[] = [];
   for (const page of pages) {
-    const links = [...read(page).matchAll(/\]\(([^)]+)\)|(?:src|href)="([^"]+)"/g)].map((m) => (m[1] ?? m[2])!);
+    const links = [...read(page).matchAll(/\]\(([^)]+)\)|(?:src|srcset|href)="([^"]+)"/g)].map((m) => (m[1] ?? m[2])!);
     for (const link of links.filter((l) => !/^https?:/.test(l))) {
       const [target, hash] = link.split("#");
       const file = target ? path.join(path.dirname(page), target) : page;

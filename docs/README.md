@@ -1,4 +1,11 @@
-<p align="center"><img src="imagens/logo.svg" alt="PMX, Process Manager X" width="880"></p>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="imagens/logo-escuro.svg">
+    <img src="imagens/logo.svg" alt="PMX" width="300">
+  </picture>
+</p>
+
+<p align="center">Process Manager X</p>
 
 # Documentação do PMX
 

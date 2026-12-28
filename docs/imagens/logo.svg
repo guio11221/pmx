@@ -1,16 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="220" viewBox="0 0 880 220" role="img" aria-label="PMX, Process Manager X">
-<rect width="880" height="220" rx="16" fill="#0f1623"/>
-<g transform="translate(64 58)">
-<rect width="104" height="104" rx="22" fill="#18233a"/>
-<rect x="22" y="58" width="12" height="24" rx="3" fill="#5ccfe6"/>
-<rect x="38" y="42" width="12" height="40" rx="3" fill="#5ccfe6"/>
-<rect x="54" y="50" width="12" height="32" rx="3" fill="#5ccfe6"/>
-<rect x="70" y="24" width="12" height="58" rx="3" fill="#5fd38d"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 120" width="390" height="120" role="img" aria-label="PMX">
+<g fill="#16181d">
+<path fill-rule="evenodd" d="M0 0H56A38 38 0 0 1 56 76H28V120H0ZM28 26V50H54A12 12 0 0 0 54 26Z"/>
+<path d="M112 120V0H142L174 52L206 0H236V120H208V50L182 92H166L140 50V120Z"/>
+<path d="M252 0H285L318 60L285 120H252L285 60Z"/>
 </g>
-<g font-family="Segoe UI, Helvetica, Arial, sans-serif">
-<text x="204" y="112" font-size="68" font-weight="700" fill="#ffffff">PMX</text>
-<text x="206" y="150" font-size="24" fill="#a9b6cc">Process Manager X</text>
-<text x="816" y="112" font-size="18" fill="#a9b6cc" text-anchor="end">Seus projetos de desenvolvimento,</text>
-<text x="816" y="138" font-size="18" fill="#a9b6cc" text-anchor="end">todos rodando em um só lugar.</text>
-</g>
+<path fill="#1fa84f" d="M390 0H357L324 60L357 120H390L357 60Z"/>
 </svg>
