@@ -3,6 +3,7 @@ import { Icon } from "@/components/Icon.tsx";
 import { PageHead } from "@/components/PageHead.tsx";
 import { Empty } from "@/components/Panel.tsx";
 import { Segmented } from "@/components/Segmented.tsx";
+import { StatusLabel } from "@/components/Status.tsx";
 import { count, plural } from "@/lib/format.ts";
 import { useSaved } from "@/lib/saved.ts";
 import { placedApps, targetOf } from "@/lib/target.ts";
@@ -59,7 +60,7 @@ export function ServersPage({ opened }: { opened?: string }): ReactNode {
   };
   return (
     <div className="processes">
-      <PageHead title={attention.length ? `${plural(attention.length, "item precisa", "itens precisam")} de atenção` : "Tudo funcionando"}
+      <PageHead icon="servers" title="Processos" state={attention.length ? <StatusLabel kind="bad">{plural(attention.length, "item precisa", "itens precisam")} de atenção</StatusLabel> : <StatusLabel kind="ok">Tudo funcionando</StatusLabel>}
         note={`${count(running)} de ${plural(rows.length, "app", "apps")} rodando em ${plural(machines.length, "servidor", "servidores")}`}>
         <button type="button" aria-expanded={!brief} onClick={() => setBrief(!brief)}><Icon name={brief ? "down" : "up"} />{brief ? "Mostrar resumo" : "Ocultar resumo"}</button>
       </PageHead>
@@ -68,20 +69,24 @@ export function ServersPage({ opened }: { opened?: string }): ReactNode {
       <div className="server-cards">
         {machines.map((m) => <ServerCard key={m.id} machine={m} chosen={chosen === m.id} onChoose={() => setServer(chosen === m.id ? undefined : m.id)} />)}
       </div>
-      <div className="toolbar">
-        <label className="log-search">
-          <Icon name="search" />
-          <input ref={search} type="search" placeholder="Buscar por nome, porta, PID ou comando" aria-label="Buscar processos" title="Atalho: /" value={query} onChange={(e) => setQuery(e.target.value)} />
-        </label>
-        <Segmented label="Situação" options={options} value={status} onChange={setStatus} />
-        <div className="toolbar-end">
-          <span className="muted">Agrupar por</span>
-          <Segmented label="Agrupar por" options={GROUPINGS} value={grouping} onChange={setGrouping} />
+      <section className="panel flush grid-card" aria-label="Lista de processos">
+        <header className="panel-head"><h2>Lista de processos<small>{shown.length === rows.length ? plural(rows.length, "registro", "registros") : `${count(shown.length)} de ${plural(rows.length, "registro", "registros")}`}</small></h2>
+          <div className="toolbar-end">
+            <span className="muted">Agrupar por</span>
+            <Segmented label="Agrupar por" options={GROUPINGS} value={grouping} onChange={setGrouping} />
+          </div>
+        </header>
+        <div className="toolbar">
+          <label className="log-search">
+            <Icon name="search" />
+            <input ref={search} type="search" placeholder="Buscar por nome, porta, PID ou comando" aria-label="Buscar processos" title="Atalho: /" value={query} onChange={(e) => setQuery(e.target.value)} />
+          </label>
+          <Segmented label="Situação" options={options} value={status} onChange={setStatus} />
         </div>
-      </div>
-      {shown.length > 0
-        ? <ProcessTable groups={groupRows(shown, grouping)} grouping={grouping} sorting={sorting ?? undefined} onSort={(next) => setSorting(next ?? null)} selected={new Set(selected.map((r) => r.id))} onSelect={select} opened={opened} />
-        : <section className="panel"><Empty>{rows.length ? <>Nenhum processo com esses filtros. <button type="button" onClick={() => { setQuery(""); setStatus("all"); setServer(undefined); }}>Limpar filtros</button></> : "Nenhum app para mostrar agora."}</Empty></section>}
+        {shown.length > 0
+          ? <ProcessTable groups={groupRows(shown, grouping)} grouping={grouping} sorting={sorting ?? undefined} onSort={(next) => setSorting(next ?? null)} selected={new Set(selected.map((r) => r.id))} onSelect={select} opened={opened} />
+          : <Empty>{rows.length ? <>Nenhum processo com esses filtros. <button type="button" onClick={() => { setQuery(""); setStatus("all"); setServer(undefined); }}>Limpar filtros</button></> : "Nenhum app para mostrar agora."}</Empty>}
+      </section>
       {selected.length > 0 && <SelectionBar rows={selected} onClear={() => setMarked(new Set())} />}
     </div>
   );

@@ -25,7 +25,7 @@ export function ServerPage({ id }: { id: string }): ReactNode {
   const heaviest = machine.apps.toSorted((a, b) => b.memoryBytes - a.memoryBytes);
   return (
     <>
-      <PageHead title={<>{machine.name}<ServerStatus machine={machine} /></>} note={specsOf(machine)} />
+      <PageHead icon="servers" title={machine.name} state={<ServerStatus machine={machine} />} note={specsOf(machine)} />
       {machine.system && <Panel title="Agora"><ServerMeters machine={machine} allDisks /></Panel>}
       <Panel title="Histórico" tools={<Segmented label="Período" options={RANGES} value={range} onChange={setRange} />}>
         {!data ? <p className="empty chart-wait">{problem ?? "Carregando…"}</p>

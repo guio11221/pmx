@@ -283,6 +283,8 @@ export class Hub {
     if (!agent) return failed("A máquina está desconectada.");
     const repo = agent.repos?.find((r) => r.root === root);
     if (!repo) return failed("Este projeto não está mais ligado a um repositório.");
+    // Uma versão antiga não diz o usuário, nem entende estes pedidos.
+    if (!repo.user) return failed("O PMX deste servidor é de uma versão anterior. Na pasta dele, rode npm run build e pmx link --restart. Os apps não param.");
     const result = await this.ask(agent, (id) => ({ type: "repo", id, root, request }));
     if (request.type === "sync") {
       const detail = [repo.behind && `${repo.behind} para baixar`, request.options.push && repo.ahead && `${repo.ahead} para enviar`].filter(Boolean).join(", ");

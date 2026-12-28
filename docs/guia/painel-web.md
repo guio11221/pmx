@@ -55,6 +55,8 @@ Os apps aparecem no painel na mesma hora. Gere um token para cada computador: do
 
 Para ir direto à tabela, use **Ocultar resumo**. A escolha fica guardada no navegador.
 
+O sino, no alto de qualquer tela, conta o que precisa de atenção: servidores desconectados, apps caídos ou acima do limite e problemas em aberto. Clique nele para ver a lista e abrir cada um.
+
 O menu também tem os servidores. Cada um abre os projetos dele, e cada projeto, os apps. O ponto mostra a pior situação do que está dentro. O botão no topo deixa o menu só com os ícones.
 
 - **Clique em um projeto** para ver os apps dele juntos, mesmo em servidores diferentes: a situação, o consumo somado, o que precisa de atenção, os erros e a disponibilidade. Os botões no topo iniciam, reiniciam ou param todos.
@@ -66,7 +68,7 @@ Para o histórico de um computador, use **⋯ › Ver o histórico** no quadro d
 
 `Ctrl K` abre a busca, que leva direto a um app, projeto, servidor ou tela.
 
-O painel segue o tema claro ou escuro do seu sistema. Para fixar um deles, clique no seu nome, embaixo no menu, e escolha em **Aparência**.
+O painel segue o tema claro ou escuro do seu sistema. Para fixar um deles, clique no seu nome, no canto de cima, e escolha em **Tema**.
 
 Ao iniciar pelo painel, o app recebe as variáveis de ambiente do terminal que abriu o PMX.
 
@@ -110,6 +112,7 @@ Clique em **Sincronizar** para ver os commits e escolher o que fazer. O servidor
 
 - **Se uma etapa falhar**, as seguintes não rodam. Quando o build falha, os apps não são reiniciados. O projeto fica com **Continuar**, para tentar de novo.
 - **Arquivos alterados no servidor** nunca são apagados. Se atrapalharem, a sincronização para e sugere guardá-los.
+- **"O painel foi atualizado, mas ainda não reiniciou"**: a página já é a nova, mas o processo do painel é o antigo. Reinicie-o e recarregue a página.
 - **Commits dos dois lados** precisam ser juntados por você, no terminal.
 - **Pode fechar a janela**: a sincronização continua no servidor.
 

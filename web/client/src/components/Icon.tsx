@@ -31,6 +31,9 @@ const PATHS = {
   wrap: "M4 6h16M4 12h13a3 3 0 0 1 0 6h-4M15 15.5L12.5 18l2.5 2.5M4 18h4",
   up: "M8 14l4-4 4 4",
   down: "M8 10l4 4 4-4",
+  rise: "M7 17L17 7M9 7h8v8",
+  fall: "M7 7l10 10M17 9v8H9",
+  exit: "M10 4H5v16h5M14 8l4 4-4 4M18 12H9",
   close: "M6 6l12 12M18 6L6 18",
 };
 export type IconName = keyof typeof PATHS;

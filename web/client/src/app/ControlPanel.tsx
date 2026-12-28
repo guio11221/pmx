@@ -33,6 +33,8 @@ import { CommandPalette } from "./CommandPalette.tsx";
 import { Sidebar } from "./Sidebar.tsx";
 import { Topbar } from "./Topbar.tsx";
 
+/** A página é lida do disco e já vem nova, mas o processo do painel só muda quando reinicia. */
+const OLD_PANEL = "O painel foi atualizado, mas ainda não reiniciou, e por isso não conhece este pedido. Reinicie o painel no servidor e recarregue esta página.";
 const FAILURE_MS = 8000;
 const NOTICE_MS = 3500;
 const DONE: Record<LinkAction, string> = { start: "Iniciado", stop: "Parado", restart: "Reiniciado" };
@@ -101,7 +103,7 @@ export function ControlPanel({ user, onSignedOut }: { user: UserInfo; onSignedOu
     user, machines, issues, issuesVersion, activityVersion, busy, fail: setFailure, notify: setNotice,
     run: (...request) => run(...request).finally(changed),
     manage: (...request) => manage(...request).finally(changed),
-    askRepo: ({ machine, repo: { root } }, request) => repo(machine.id, root, request).finally(changed),
+    askRepo: ({ machine, repo: { root } }, request) => repo(machine.id, root, request).then(({ errors, ...rest }) => ({ ...rest, errors: errors.map((e) => (e === "Pedido inválido." ? OLD_PANEL : e)) })).finally(changed),
     openSync: setSyncing,
     inspect: (target, tab = inspected?.tab ?? "summary") => setInspected({ target, tab }),
     showLogs: (chosen) => { logs.choose(chosen.slice(0, MAX_LOGS)); location.hash = "#/logs"; },
@@ -118,7 +120,7 @@ export function ControlPanel({ user, onSignedOut }: { user: UserInfo; onSignedOu
       <div className={connected ? "shell" : "shell offline"} data-inspecting={inspected ? "" : undefined}>
         <Sidebar route={route} open={overlay === "menu"} onClose={close} />
         <div className="stage">
-          <Topbar route={route} onMenu={() => setOverlay("menu")} onSearch={() => setOverlay("search")} onConnect={() => setOverlay("connect")} />
+          <Topbar route={route} onMenu={() => setOverlay("menu")} onSearch={() => setOverlay("search")} onConnect={() => setOverlay("connect")} onSignOut={signOut} />
           <main>
             {!connected && <p className="problem" role="status">Sem conexão com o painel. Os dados podem estar desatualizados. Tentando de novo…</p>}
             {content()}

@@ -14,7 +14,7 @@ export function AccountPage({ onSignOut }: { onSignOut: () => void }): ReactNode
   const [changed, setChanged] = useState(0);
   return (
     <>
-      <PageHead title="Sua conta" note={`${user.name}, ${user.email}`}><button type="button" onClick={onSignOut}>Sair</button></PageHead>
+      <PageHead icon="user" title="Sua conta" note={`${user.name}, ${user.email}`}><button type="button" onClick={onSignOut}>Sair</button></PageHead>
       <div className="two">
         <Panel title="Trocar a senha">
           {/* A chave nova esvazia os campos depois da troca. */}

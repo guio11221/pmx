@@ -13,7 +13,7 @@ export function EventsPage(): ReactNode {
   const [view, setView] = useState<View>("events");
   return (
     <>
-      <PageHead title="Eventos" note={NOTES[view]}><Segmented label="O que ver" options={VIEWS} value={view} onChange={setView} /></PageHead>
+      <PageHead icon="events" title="Eventos" note={NOTES[view]}><Segmented label="O que ver" options={VIEWS} value={view} onChange={setView} /></PageHead>
       <Panel>{view === "events" ? <EventTable /> : <ActivityTable />}</Panel>
     </>
   );

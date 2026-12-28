@@ -41,7 +41,7 @@ export function AlertsPage(): ReactNode {
   return (
     <>
     <form onSubmit={submit}>
-      <PageHead title="Avisos" note="Uma mensagem no Slack, no Discord ou onde você quiser quando algo der errado" />
+      <PageHead icon="alerts" title="Avisos" note="Uma mensagem no Slack, no Discord ou onde você quiser quando algo der errado" />
       <div className="two">
         <Panel title="O que avisar">
           {CHOICES.map(({ name, label, hint }) => (
