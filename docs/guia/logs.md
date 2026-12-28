@@ -48,7 +48,13 @@ Em `%USERPROFILE%\.pmx\logs\<projeto>\`, ou em `~/.pmx/logs/<projeto>/` no Linux
 
 Quando um arquivo passa de 10 MB, o PMX guarda uma cópia (`.1`, `.2`...) e o esvazia. As 5 cópias mais novas são mantidas.
 
-## Limpar
+## Limpeza automática
+
+Os logs antigos são apagados sozinhos depois de 3 meses. Vale para todos os apps, também os parados e os removidos, e para os logs do próprio PMX.
+
+As linhas não têm data, então a limpeza é feita por arquivo: a cada 30 dias o log vira uma cópia, e cada cópia é apagada 90 dias depois. Por isso uma linha pode durar até 4 meses. Um app que escreve muito perde as linhas antes disso, pelo limite de 10 MB por arquivo.
+
+## Limpar na hora
 
 ```powershell
 pmx flush api

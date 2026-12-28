@@ -23,8 +23,16 @@ export class LogReader {
     return fs.statSync(this.file, { throwIfNoEntry: false })?.mtimeMs ?? 0;
   }
 
-  /** As últimas `count` linhas completas. Lê de trás para frente, sem carregar o arquivo todo. */
+  /** As últimas `count` linhas completas. Se o log acabou de ser rotacionado, o resto vem da última cópia. */
   tail(count: number): string[] {
+    const lines = this.tailOfFile(count);
+    if (lines.length >= count) return lines;
+    const copy = new LogReader(`${this.file}.1`);
+    return [...copy.tailOfFile(count - lines.length), ...copy.flush(), ...lines].slice(-count);
+  }
+
+  /** Lê de trás para frente, sem carregar o arquivo todo. */
+  private tailOfFile(count: number): string[] {
     if (!fs.existsSync(this.file)) return [];
     const fd = fs.openSync(this.file, "r");
     try {

@@ -1,6 +1,7 @@
 import { IdRegistry } from "../config/IdRegistry.ts";
 import { ProjectRepository } from "../config/ProjectRepository.ts";
 import { EventLog } from "../storage/EventLog.ts";
+import { LogCleaner } from "../storage/LogCleaner.ts";
 import { paths } from "../storage/paths.ts";
 import { openPortScanner, openProcessReader } from "../system/platform.ts";
 import { AppLauncher } from "./AppLauncher.ts";
@@ -51,6 +52,7 @@ try {
   if (!(await server.listen())) process.exit(0);
   console.log(`[${new Date().toISOString()}] daemon iniciado, PID ${process.pid}`);
   modules.listen();
+  new LogCleaner({ folder: paths.logs, own: [paths.daemonLog, paths.agentLog] }).start();
   manager.load().then(loaded.resolve, (e) => {
     console.error("Falha ao carregar o estado:", e);
     loaded.reject(e);

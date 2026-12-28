@@ -4,7 +4,10 @@ import os from "node:os";
 import path from "node:path";
 import { test, type TestContext } from "node:test";
 import { LogReader } from "../../src/cli/logs/LogReader.ts";
+import { LogCleaner } from "../../src/storage/LogCleaner.ts";
 import { LogFile } from "../../src/storage/LogFile.ts";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 function tempLog(t: TestContext): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "pmx-log-"));
@@ -49,4 +52,57 @@ test("leitor: últimas linhas, novas linhas e acento cortado ao meio", (t) => {
   assert.deepEqual(reader.readNew(), ["nova"]);
   fs.appendFileSync(file, "windows\r\n");
   assert.deepEqual(reader.readNew(), ["windows"]);
+});
+
+test("leitor: depois da rotação, completa com o final da última cópia", (t) => {
+  const file = tempLog(t);
+  fs.writeFileSync(`${file}.1`, "1\n2\n3\n");
+  fs.writeFileSync(file, "4\n");
+  const reader = new LogReader(file);
+  assert.deepEqual(reader.tail(3), ["2", "3", "4"]);
+  assert.deepEqual(new LogReader(file).tail(0), []);
+  fs.appendFileSync(file, "5\n");
+  assert.deepEqual(reader.readNew(), ["5"]);
+});
+
+test("limpeza: guarda três meses de um app que escreve pouco e apaga o resto", (t) => {
+  const file = tempLog(t);
+  const log = new LogFile(file);
+  const start = Date.now();
+  const written = new Map<string, number>();
+  for (let day = 0; day <= 400; day++) {
+    const now = start + day * DAY_MS;
+    fs.appendFileSync(file, `dia ${day}\n`);
+    fs.utimesSync(file, now / 1000, now / 1000);
+    written.set(`dia ${day}`, day);
+    log.expire(now);
+    const kept = fs.readdirSync(path.dirname(file)).flatMap((name) => fs.readFileSync(path.join(path.dirname(file), name), "utf8").split("\n").filter(Boolean)).map((line) => written.get(line)!);
+    const oldest = Math.min(...kept);
+    assert.equal(kept.length, day - oldest + 1, `sem buracos no dia ${day}`);
+    assert.ok(day < 90 ? oldest === 0 : day - oldest >= 90 && day - oldest <= 123, `dia ${day}: a linha mais antiga tem ${day - oldest} dias`);
+  }
+});
+
+test("limpeza: alcança apps parados, cópias soltas e os logs do PMX, e só mexe em logs", (t) => {
+  const dir = path.dirname(tempLog(t));
+  const folder = path.join(dir, "logs");
+  const old = Date.now() / 1000 - 100 * 24 * 60 * 60;
+  const write = (name: string, at?: number) => {
+    const file = path.join(dir, name);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, "linha\n");
+    if (at) fs.utimesSync(file, at, at);
+    return file;
+  };
+  const stopped = write("logs/loja/api-out.log", old);
+  const loose = write("logs/removido/web-error.log.2", old);
+  const recent = write("logs/loja/web-out.log");
+  const other = write("logs/loja/notas.txt", old);
+  const daemon = write("daemon.log.1", old);
+  new LogCleaner({ folder, own: [path.join(dir, "daemon.log")] }).run();
+  assert.equal(fs.statSync(stopped).size, 0);
+  assert.ok(!fs.existsSync(loose) && !fs.existsSync(daemon));
+  assert.equal(fs.readFileSync(recent, "utf8"), "linha\n");
+  assert.equal(fs.readFileSync(other, "utf8"), "linha\n");
+  new LogCleaner({ folder: path.join(dir, "nao-existe"), own: [] }).run();
 });

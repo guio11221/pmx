@@ -46,9 +46,11 @@ export const paths = {
   modulePipe: channel("module"),
   /** O mesmo, para o agente. */
   agentPipe: channel("agent"),
+  /** Pasta com os logs de todos os apps. */
+  logs: path.join(home, "logs"),
   /** Logs de um app; a chave "loja/api" vira logs/loja/api-out.log e api-error.log. */
   appLogs: (key: string): { out: string; error: string } => {
-    const base = path.join(home, "logs", ...key.split("/"));
+    const base = path.join(paths.logs, ...key.split("/"));
     return { out: `${base}-out.log`, error: `${base}-error.log` };
   },
 };
