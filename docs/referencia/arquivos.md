@@ -1,0 +1,43 @@
+# Arquivos e variáveis
+
+[Documentação](../README.md) › Referência › Arquivos e variáveis
+
+## Pasta de dados
+
+Fica em `%USERPROFILE%\.pmx`:
+
+```
+.pmx/
+├── config.json       projetos cadastrados
+├── ids.json          id de cada app
+├── state.json        o que está rodando agora
+├── events.jsonl      histórico, um evento por linha
+├── daemon.log        log do próprio PMX
+└── logs/
+    └── loja/
+        ├── api-out.log
+        └── api-error.log
+```
+
+| Arquivo | Pode editar? |
+| --- | --- |
+| `config.json` | Sim. É relido a cada comando |
+| Os outros | Não. O PMX os regrava |
+
+Os arquivos JSON são gravados em um temporário e depois renomeados, então uma queda de energia não os deixa pela metade.
+
+## Limites
+
+| Arquivo | Tamanho | Cópias antigas |
+| --- | --- | --- |
+| Logs dos apps | 10 MB cada | 5 |
+| `events.jsonl` | 2 MB | 1 |
+
+## Variáveis de ambiente
+
+| Variável | O que faz |
+| --- | --- |
+| `PMX_HOME` | Usa outra pasta de dados, com um daemon separado |
+| `NO_COLOR` | Desliga as cores |
+
+O PMX define para os apps `PORT`, se houver `port` na configuração, e `PYTHONUNBUFFERED=1`, para o Python não atrasar os logs.

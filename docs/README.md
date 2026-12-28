@@ -1,0 +1,37 @@
+<p align="center"><img src="imagens/logo.svg" alt="PMX, Process Manager X" width="880"></p>
+
+# Documentação do PMX
+
+Versão atual: **[0.3.0](versoes/0.3.0.md)** · [Todas as versões](versoes/README.md)
+
+## Comece aqui
+
+| Página | Para quê |
+| --- | --- |
+| [Instalação](guia/instalacao.md) | Instalar, atualizar e remover o PMX |
+| [Primeiros passos](guia/primeiros-passos.md) | Do zero ao projeto rodando |
+
+## Guias
+
+| Página | Para quê |
+| --- | --- |
+| [Configurar um projeto](guia/configurar-projeto.md) | Criar e ajustar o `pmx.json` |
+| [Monitoramento](guia/monitoramento.md) | Painel ao vivo, saúde, memória e histórico |
+| [Logs](guia/logs.md) | Ver, filtrar e limpar a saída dos apps |
+| [Solução de problemas](guia/solucao-de-problemas.md) | O que fazer quando algo não funciona |
+
+## Referência
+
+| Página | Para quê |
+| --- | --- |
+| [Comandos](referencia/comandos.md) | Todos os comandos e opções |
+| [pmx.json](referencia/pmx-json.md) | Todos os campos do arquivo |
+| [Arquivos e variáveis](referencia/arquivos.md) | Onde o PMX guarda cada coisa |
+
+## Por dentro
+
+| Página | Para quê |
+| --- | --- |
+| [Visão geral](arquitetura/visao-geral.md) | As partes do PMX e como conversam |
+| [Processos](arquitetura/processos.md) | Ciclo de vida, árvore de processos e retomada |
+| [Desenvolvimento](arquitetura/desenvolvimento.md) | Mexer no código, testar e lançar versões |

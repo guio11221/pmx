@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="738" height="228" viewBox="0 0 738 228" role="img" aria-label="Terminal: pmx history">
+<rect width="738" height="228" rx="10" fill="#0f1623"/>
+<circle cx="22" cy="19" r="6" fill="#ff5f57"/><circle cx="42" cy="19" r="6" fill="#febc2e"/><circle cx="62" cy="19" r="6" fill="#28c840"/>
+<g font-family="Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, monospace" font-size="14">
+<text x="20.0" y="53" fill="#5fd38d" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">❯</text>
+<text x="36.8" y="53" fill="#d6deeb" font-weight="700" textLength="92.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">pmx history</text>
+<text x="20.0" y="73" fill="#7a869a" textLength="159.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">2026-12-28 09:32:05</text>
+<text x="196.4" y="73" fill="#5ccfe6" textLength="58.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">iniciou</text>
+<text x="288.8" y="73" fill="#d6deeb" font-weight="700" textLength="92.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">loja/worker</text>
+<text x="381.2" y="73" fill="#d6deeb" textLength="109.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  npm run dev</text>
+<text x="20.0" y="93" fill="#7a869a" textLength="159.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">2026-12-28 09:32:05</text>
+<text x="196.4" y="93" fill="#5ccfe6" textLength="58.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">iniciou</text>
+<text x="288.8" y="93" fill="#d6deeb" font-weight="700" textLength="67.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">loja/api</text>
+<text x="356.0" y="93" fill="#d6deeb" textLength="109.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  npm run dev</text>
+<text x="20.0" y="113" fill="#7a869a" textLength="159.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">2026-12-28 09:32:05</text>
+<text x="196.4" y="113" fill="#5ccfe6" textLength="58.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">iniciou</text>
+<text x="288.8" y="113" fill="#d6deeb" font-weight="700" textLength="67.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">loja/web</text>
+<text x="356.0" y="113" fill="#d6deeb" textLength="109.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  npm run dev</text>
+<text x="20.0" y="133" fill="#7a869a" textLength="159.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">2026-12-28 09:32:06</text>
+<text x="196.4" y="133" fill="#5fd38d" textLength="75.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">respondeu</text>
+<text x="288.8" y="133" fill="#d6deeb" font-weight="700" textLength="67.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">loja/api</text>
+<text x="356.0" y="133" fill="#d6deeb" textLength="327.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  respondendo em http://localhost:4300/</text>
+<text x="20.0" y="153" fill="#7a869a" textLength="159.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">2026-12-28 09:32:06</text>
+<text x="196.4" y="153" fill="#ff6b6b" textLength="67.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">desistiu</text>
+<text x="288.8" y="153" fill="#d6deeb" font-weight="700" textLength="92.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">loja/worker</text>
+<text x="381.2" y="153" fill="#d6deeb" textLength="336.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  saiu com código 1; não será reiniciado</text>
+<text x="20.0" y="173" fill="#7a869a" textLength="159.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">2026-12-28 09:33:00</text>
+<text x="196.4" y="173" fill="#7a869a" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">parou</text>
+<text x="288.8" y="173" fill="#d6deeb" font-weight="700" textLength="67.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">loja/api</text>
+<text x="356.0" y="173" fill="#d6deeb" textLength="67.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  parado</text>
+<text x="20.0" y="193" fill="#7a869a" textLength="159.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">2026-12-28 09:33:01</text>
+<text x="196.4" y="193" fill="#5ccfe6" textLength="58.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">iniciou</text>
+<text x="288.8" y="193" fill="#d6deeb" font-weight="700" textLength="67.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">loja/api</text>
+<text x="356.0" y="193" fill="#d6deeb" textLength="109.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  npm run dev</text>
+</g>
+</svg>

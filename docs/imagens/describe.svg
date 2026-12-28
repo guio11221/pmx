@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="637" height="528" viewBox="0 0 637 528" role="img" aria-label="Terminal: pmx describe api">
+<rect width="637" height="528" rx="10" fill="#0f1623"/>
+<circle cx="22" cy="19" r="6" fill="#ff5f57"/><circle cx="42" cy="19" r="6" fill="#febc2e"/><circle cx="62" cy="19" r="6" fill="#28c840"/>
+<g font-family="Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, monospace" font-size="14">
+<text x="20.0" y="53" fill="#5fd38d" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">❯</text>
+<text x="36.8" y="53" fill="#d6deeb" font-weight="700" textLength="134.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">pmx describe api</text>
+<text x="20.0" y="73" fill="#d6deeb" font-weight="700" textLength="126.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">loja/api (id 0)</text>
+<text x="36.8" y="93" fill="#5ccfe6" textLength="117.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">status        </text>
+<text x="154.4" y="93" fill="#5fd38d" textLength="58.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">rodando</text>
+<text x="36.8" y="113" fill="#5ccfe6" textLength="117.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">saúde         </text>
+<text x="154.4" y="113" fill="#5fd38d" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">ok</text>
+<text x="171.2" y="113" fill="#d6deeb" textLength="201.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  http://localhost:4300/</text>
+<text x="36.8" y="133" fill="#5ccfe6" textLength="117.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">comando       </text>
+<text x="154.4" y="133" fill="#d6deeb" textLength="92.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">npm run dev</text>
+<text x="36.8" y="153" fill="#5ccfe6" textLength="117.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">pasta         </text>
+<text x="154.4" y="153" fill="#d6deeb" textLength="168.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">D:\projetos\loja\api</text>
+<text x="36.8" y="173" fill="#5ccfe6" textLength="117.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">portas        </text>
+<text x="154.4" y="173" fill="#d6deeb" textLength="33.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">4300</text>
+<text x="36.8" y="193" fill="#5ccfe6" textLength="117.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">tempo         </text>
+<text x="154.4" y="193" fill="#d6deeb" textLength="25.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">48s</text>
+<text x="36.8" y="213" fill="#5ccfe6" textLength="117.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">reinícios     </text>
+<text x="154.4" y="213" fill="#d6deeb" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">0</text>
+<text x="36.8" y="233" fill="#5ccfe6" textLength="117.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">cpu           </text>
+<text x="154.4" y="233" fill="#d6deeb" textLength="134.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">0.2%  ▁▂▁▂▅▇█▇▃▁</text>
+<text x="36.8" y="253" fill="#5ccfe6" textLength="117.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">ram           </text>
+<text x="154.4" y="253" fill="#d6deeb" textLength="218.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">148 MB de 500M  ██████████</text>
+<text x="36.8" y="273" fill="#5ccfe6" textLength="117.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">pico de ram   </text>
+<text x="154.4" y="273" fill="#d6deeb" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">152 MB</text>
+<text x="36.8" y="293" fill="#5ccfe6" textLength="117.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">processos     </text>
+<text x="154.4" y="293" fill="#d6deeb" textLength="210.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">cmd.exe (PID 39112, 9 MB)</text>
+<text x="20.0" y="313" fill="#d6deeb" textLength="361.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">                node.exe (PID 31312, 62 MB)</text>
+<text x="20.0" y="333" fill="#d6deeb" textLength="344.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">                cmd.exe (PID 30772, 9 MB)</text>
+<text x="20.0" y="353" fill="#d6deeb" textLength="361.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">                node.exe (PID 12692, 58 MB)</text>
+<text x="20.0" y="373" fill="#d6deeb" textLength="386.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">                conhost.exe (PID 35628, 10 MB)</text>
+<text x="36.8" y="393" fill="#5ccfe6" textLength="117.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">log normal    </text>
+<text x="154.4" y="393" fill="#d6deeb" textLength="336.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">C:\Users\voce\.pmx\logs\loja\api-out.log</text>
+<text x="36.8" y="413" fill="#5ccfe6" textLength="117.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">log de erros  </text>
+<text x="154.4" y="413" fill="#d6deeb" textLength="352.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">C:\Users\voce\.pmx\logs\loja\api-error.log</text>
+<text x="20.0" y="453" fill="#d6deeb" font-weight="700" textLength="126.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Últimos eventos</text>
+<text x="36.8" y="473" fill="#7a869a" textLength="159.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">2026-12-28 09:32:05</text>
+<text x="213.2" y="473" fill="#5ccfe6" textLength="58.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">iniciou</text>
+<text x="272.0" y="473" fill="#d6deeb" textLength="126.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">    npm run dev</text>
+<text x="36.8" y="493" fill="#7a869a" textLength="159.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">2026-12-28 09:32:06</text>
+<text x="213.2" y="493" fill="#5fd38d" textLength="75.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">respondeu</text>
+<text x="288.8" y="493" fill="#d6deeb" textLength="327.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  respondendo em http://localhost:4300/</text>
+</g>
+</svg>

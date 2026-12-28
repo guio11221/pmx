@@ -19,7 +19,7 @@ const HELP_NAMES = ["help", "--help", "-h"];
 /** Escolhe o comando pedido e o executa. Os nomes e apelidos são os do pm2. */
 export class Cli {
   /** Na ordem em que aparecem na ajuda. */
-  private readonly commands: Command[] = [
+  readonly commands: readonly Command[] = [
     new InitCommand(),
     new StartCommand(),
     new StopCommand(),
