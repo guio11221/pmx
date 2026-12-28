@@ -1,5 +1,5 @@
 /* A moldura: menu à esquerda, barra em cima e a tela. */
-.shell { display: grid; --side-width: 264px; grid-template-columns: var(--side-width) minmax(0, 1fr); min-height: 100vh; }
+.shell { display: grid; --side-width: 272px; grid-template-columns: var(--side-width) minmax(0, 1fr); min-height: 100vh; }
 /* `clip` corta a faixa do título, que vai de ponta a ponta, sem criar outra área de rolagem. */
 .stage { container: stage / inline-size; overflow-x: clip; display: flex; flex-direction: column; min-width: 0; }
 main { display: flex; flex: 1; flex-direction: column; gap: 16px; width: 100%; max-width: 1400px; min-width: 0; margin: 0 auto; padding: 24px 28px 48px; }
@@ -9,55 +9,82 @@ main > form { display: grid; gap: 16px; }
 .logo-mark { fill: var(--brand); }
 .offline .logo-mark { fill: var(--ink-2); }
 
-.shell:has(.sidebar[data-folded]) { --side-width: 68px; }
+.shell:has(.sidebar[data-folded]) { --side-width: 72px; }
 
 /* Escuro nos dois temas: as cores daqui para dentro são as do tema escuro. */
-.sidebar { color-scheme: dark; position: sticky; top: 0; display: flex; flex-direction: column; min-width: 0; height: 100vh; border-right: 1px solid var(--rule); background: var(--side); color: var(--ink); }
-.sidebar > header { display: flex; flex: none; align-items: center; justify-content: space-between; height: 60px; padding: 0 12px 0 22px; border-bottom: 1px solid var(--rule); }
+.sidebar { color-scheme: dark; position: sticky; top: 0; z-index: 6; display: flex; flex-direction: column; min-width: 0; height: 100vh; border-right: 1px solid var(--rule); background: var(--side); color: var(--ink); }
+.sidebar > header { display: flex; flex: none; align-items: center; height: 60px; padding: 0 22px; border-bottom: 1px solid var(--rule); }
 .sidebar .home { display: flex; align-items: center; color: var(--ink); }
-.logo-short { display: none; }
-.sidebar-scroll { display: flex; flex: 1; flex-direction: column; gap: 18px; min-height: 0; overflow-y: auto; padding: 10px 12px 16px; scrollbar-width: thin; }
-.sidebar h2 { padding: 0 10px 6px; color: var(--ink-2); font-size: 12px; font-weight: 600; }
+.sidebar-scroll { display: flex; flex: 1; flex-direction: column; gap: 20px; min-height: 0; overflow-y: auto; padding: 16px 12px; scrollbar-width: thin; scrollbar-color: var(--rule-strong) transparent; }
+.sidebar > footer { flex: none; padding: 8px 12px; border-top: 1px solid var(--rule); }
+.sidebar h2 { padding: 0 12px 6px; color: #8496a7; font-size: 12px; font-weight: 600; }
 .sidebar ul { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
-.sidebar li a { position: relative; display: flex; align-items: center; gap: 11px; min-width: 0; min-height: 34px; padding: 5px 10px; border-radius: var(--radius-small); color: var(--ink-2); }
-.sidebar li a > span:not(.status, .badge, .server-mark) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sidebar li a:hover { color: var(--ink); text-decoration: none; background: rgb(255 255 255 / 0.05); }
-.sidebar a[aria-current] { background: color-mix(in srgb, var(--link) 17%, transparent); box-shadow: inset 3px 0 var(--link); color: var(--ink); font-weight: 600; }
-.sidebar a[aria-current] > .icon { color: var(--link); }
-.sidebar a:focus-visible, .sidebar button:focus-visible { outline-offset: -2px; }
+.sidebar :focus-visible { outline-offset: -2px; }
 
-.nav-row { display: flex; align-items: center; }
+.sidebar .nav-link { position: relative; display: flex; align-items: center; justify-content: flex-start; gap: 12px; width: 100%; min-width: 0; min-height: 38px; padding: 6px 12px; border: 0; border-radius: 8px; background: none; color: #b7c5d2; font: 500 14px/1.4 var(--sans); }
+.nav-link .icon { width: 18px; height: 18px; color: #8ea1b3; }
+.sidebar :is(.nav-link, .server-link, .nav-projects a):hover { background: rgb(255 255 255 / 0.06); color: var(--ink); text-decoration: none; }
+.nav-link:hover .icon { color: var(--ink); }
+.sidebar .nav-link[aria-current] { background: color-mix(in srgb, var(--link) 18%, transparent); color: #fff; font-weight: 600; }
+.nav-link[aria-current] .icon { color: var(--link); }
+/* A marca encosta na borda do menu, para achar a tela aberta de relance. */
+.nav-link[aria-current]::before { content: ""; position: absolute; left: -12px; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: var(--link); }
+.nav-link kbd { font-weight: 400; }
+.sidebar .badge { min-width: 20px; padding: 0 6px; border-radius: 10px; background: #c22b55; color: #fff; font-size: 11.5px; line-height: 20px; text-align: center; }
+
+.nav-heading { display: flex; align-items: center; justify-content: space-between; min-height: 28px; margin-bottom: 6px; }
+.nav-heading h2 { padding-bottom: 0; }
+.sidebar .icon-button { flex: none; width: 28px; min-height: 28px; color: #8ea1b3; }
+.sidebar .icon-button:hover:enabled { background: rgb(255 255 255 / 0.09); color: var(--ink); }
+.sidebar-servers > ul { gap: 8px; }
+/* Cada servidor em um quadro, com o que roda nele. */
+.server-item { overflow: hidden; border: 1px solid var(--rule); border-radius: 10px; background: rgb(255 255 255 / 0.03); }
+.nav-row { display: flex; align-items: center; min-width: 0; }
 .nav-row > a { flex: 1; }
-.nav-row small { flex: none; margin-left: auto; font-variant-numeric: tabular-nums; }
+.nav-row > .icon-button { margin-right: 6px; }
 .nav-row .icon-button .icon { width: 15px; height: 15px; transition: transform 0.12s; }
 .nav-row [aria-expanded="false"] .icon { transform: rotate(-90deg); }
-.sidebar-servers > ul { gap: 8px; }
-.sidebar .server-link { padding-inline: 8px 10px; color: var(--ink); font-weight: 600; }
+.sidebar .server-link { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 9px 10px; border-radius: 8px; color: var(--ink); }
+.server-link > span:last-child { min-width: 0; }
+.server-link :is(b, small) { display: block; overflow: hidden; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
+.server-link b { font-weight: 600; }
+.sidebar .server-link[aria-current] { background: color-mix(in srgb, var(--link) 18%, transparent); }
 /* O ponto traz a pior situação entre os apps do servidor. */
-.server-mark { position: relative; display: grid; flex: none; place-items: center; width: 26px; height: 26px; border-radius: 6px; background: var(--raised); color: var(--ink); }
-.server-mark .icon { width: 15px; height: 15px; }
+.server-mark { position: relative; display: grid; flex: none; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: var(--raised); color: var(--ink); }
+.server-mark .icon { width: 17px; height: 17px; color: inherit; }
 .server-mark::after { content: ""; position: absolute; right: -3px; bottom: -3px; width: 9px; height: 9px; border: 2px solid var(--side); border-radius: 50%; box-sizing: content-box; background: var(--good); }
 .server-mark[data-kind="bad"]::after { background: var(--bad); }
 .server-mark[data-kind="wait"]::after { background: var(--wait); }
 .server-mark[data-kind="off"]::after { background: var(--ink-2); }
-.sidebar .nav-branch { margin: 3px 0 4px 20px; padding-left: 5px; border-left: 1px solid var(--rule-strong); }
-.nav-branch li a { gap: 9px; min-height: 32px; padding: 4px 6px 4px 8px; }
-.nav-branch .nav-row .icon-button { width: 24px; }
-.nav-branch .nav-branch { margin-left: 13px; }
+.sidebar .nav-projects { padding: 5px 4px; border-top: 1px solid var(--rule); }
+.nav-projects a { display: flex; align-items: center; gap: 9px; min-width: 0; min-height: 34px; padding: 4px 8px; border-radius: 6px; color: #b7c5d2; }
+.nav-projects a > span:not(.status, .badge) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nav-projects .status { justify-content: center; width: 12px; }
+.nav-projects small { flex: none; margin-left: auto; font-variant-numeric: tabular-nums; }
+.nav-projects .nav-row > .icon-button { width: 24px; margin-right: 0; }
+.sidebar .nav-projects a[aria-current] { background: color-mix(in srgb, var(--link) 18%, transparent); color: #fff; font-weight: 600; }
+.sidebar .nav-branch { margin: 2px 0 4px 13px; padding-left: 6px; border-left: 1px solid var(--rule-strong); }
+.nav-branch a { min-height: 31px; }
+
+/* Só os ícones. O nome aparece ao lado, e cada servidor abre os projetos em um quadro. */
+.sidebar[data-folded] > header { justify-content: center; padding: 0; }
+.sidebar[data-folded] .sidebar-scroll { gap: 12px; padding-block: 12px; scrollbar-width: none; }
+.sidebar[data-folded] section + section { padding-top: 12px; border-top: 1px solid var(--rule); }
+.sidebar[data-folded] ul:not(.server-flyout ul) { gap: 4px; }
+.sidebar[data-folded] .nav-link { justify-content: center; min-height: 42px; padding: 0; }
+.sidebar[data-folded] .nav-link .icon { width: 20px; height: 20px; }
+.sidebar[data-folded] .nav-link .server-mark .icon { width: 17px; height: 17px; }
+.sidebar[data-folded] .nav-link > .badge { position: absolute; top: 1px; right: 1px; min-width: 17px; margin: 0; padding: 0 4px; font-size: 10.5px; line-height: 17px; }
+.sidebar[data-folded] .nav-heading { min-height: 0; margin: 0; }
+.sidebar[data-folded] .sidebar-servers > .icon-button { display: flex; width: 32px; min-height: 32px; margin: 8px auto 0; border: 1px dashed var(--rule-strong); }
+.nav-tip { position: fixed; left: 80px; z-index: 12; max-width: 280px; padding: 6px 11px; border: 1px solid var(--rule-strong); border-radius: 6px; background: var(--raised); box-shadow: var(--shadow); font-size: 13px; font-weight: 600; transform: translateY(-50%); pointer-events: none; }
+.server-flyout { inset: 0 auto auto 80px; width: 288px; margin: 0; padding: 5px; overflow-y: auto; border: 1px solid var(--rule-strong); border-radius: 10px; background: #182431; color: var(--ink); box-shadow: var(--shadow); }
+.server-flyout .server-link { margin-bottom: 5px; }
+.server-flyout .server-mark::after { border-color: #182431; }
+.sidebar .server-flyout .nav-projects { padding-inline: 0; }
 
 .avatar { display: grid; flex: none; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--action); color: #fff; font-size: 12px; font-weight: 600; }
 
-/* Só os ícones. No celular o menu já fica escondido, então continua inteiro. */
-@media (min-width: 861px) {
-  .sidebar[data-folded] > header { flex-direction: column; justify-content: center; height: auto; gap: 8px; padding: 18px 0 4px; }
-  .sidebar[data-folded] .logo:not(.logo-short), .sidebar[data-folded] h2, .sidebar[data-folded] .nav-branch, .sidebar[data-folded] .nav-row > button, .sidebar[data-folded] .nav-row small { display: none; }
-  .sidebar[data-folded] .logo-short { display: block; }
-  .sidebar[data-folded] li a > span:not(.badge, .server-mark) { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
-  .sidebar[data-folded] li a { justify-content: center; min-height: 38px; padding-inline: 0; }
-  .sidebar[data-folded] li .badge { position: absolute; top: 1px; right: 0; padding: 0 5px; font-size: 11px; }
-  .sidebar[data-folded] section + section, .sidebar[data-folded] .sidebar-servers { padding-top: 14px; border-top: 1px solid var(--rule); }
-  .sidebar[data-folded] .sidebar-scroll { gap: 14px; }
-}
 .sidebar-shade { display: none; }
 .badge { margin-left: auto; padding: 0 7px; border-radius: 9px; background: color-mix(in srgb, var(--bad) 15%, transparent); color: var(--bad); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
 
@@ -134,11 +161,10 @@ button.user-button { gap: 9px; min-height: 40px; padding: 3px 8px 3px 4px; borde
 
 @media (max-width: 860px) {
   .shell { grid-template-columns: minmax(0, 1fr); }
-  .sidebar { position: fixed; inset: 0 auto 0 0; z-index: 11; width: 272px; visibility: hidden; transform: translateX(-100%); transition: transform 0.16s, visibility 0.16s; }
+  .sidebar { position: fixed; inset: 0 auto 0 0; z-index: 11; width: min(300px, 88vw); visibility: hidden; transform: translateX(-100%); transition: transform 0.16s, visibility 0.16s; }
   .sidebar.open { visibility: visible; transform: none; box-shadow: var(--shadow); }
   .sidebar-shade { position: fixed; inset: 0; z-index: 10; display: block; border: 0; border-radius: 0; background: rgb(8 11 15 / 0.5); }
   .sidebar-shade:hover { background: rgb(8 11 15 / 0.5); }
-  .fold-button { display: none; }
   .topbar { gap: 6px; padding: 0 12px 0 16px; }
   .topbar .menu-button { display: inline-flex; margin-left: -8px; }
   /* Cabe um item só: a volta para a tela de cima ou, em uma tela do menu, o nome dela. */

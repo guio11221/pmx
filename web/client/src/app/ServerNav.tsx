@@ -1,72 +1,113 @@
-import type { ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import type { MachineInfo } from "@web/api.ts";
 import { Icon } from "@/components/Icon.tsx";
 import { statusOf, type Kind } from "@/lib/appStatus.ts";
 import { splitKey } from "@/lib/format.ts";
 import { appPath, projectPath, serverPath, type Route } from "@/lib/route.ts";
 import { useSaved } from "@/lib/saved.ts";
-import { placedApps, targetId, targetOf, type PlacedApp } from "@/lib/target.ts";
+import { isInProject, placedApps, targetId, targetOf, type PlacedApp } from "@/lib/target.ts";
 import { SyncMark } from "@/pages/sync/SyncNotices.tsx";
 import { issuesOf, usePanel } from "@/live/PanelContext.ts";
 
 const isList = (value: unknown): value is string[] => Array.isArray(value) && value.every((item) => typeof item === "string");
 const toggle = (list: string[], id: string): string[] => (list.includes(id) ? list.filter((item) => item !== id) : [...list, id]);
+/** A altura máxima do quadro de um servidor, para ele caber na janela. */
+const FLYOUT_HEIGHT = 420;
 const WORST_FIRST: Kind[] = ["bad", "wait", "ok", "off"];
 const runningIn = (apps: PlacedApp[]): number => apps.filter(({ app }) => app.status === "online").length;
 const worstOf = (apps: PlacedApp[]): Kind => WORST_FIRST.find((kind) => apps.some(({ app }) => statusOf(app).kind === kind)) ?? "off";
 
 /** Os servidores, que abrem os projetos deles, que abrem os apps. */
-export function ServerNav({ route }: { route: Route }): ReactNode {
+export function ServerNav({ route, folded, onConnect }: { route: Route; folded: boolean; onConnect: () => void }): ReactNode {
   const { machines } = usePanel();
   // Os servidores começam abertos e os projetos fechados, então guarda o contrário de cada um.
   const [closedServers, setClosedServers] = useSaved<string[]>("pmx-closed-servers", [], isList);
   const [openProjects, setOpenProjects] = useSaved<string[]>("pmx-open-projects", [], isList);
   if (!machines.length) return null;
+  const connect = <button type="button" className="icon-button" data-name="Conectar servidor" aria-label="Conectar servidor" title={folded ? undefined : "Conectar servidor"} onClick={onConnect}><Icon name="plus" /></button>;
   return (
-    <div className="sidebar-servers">
-      <h2>Servidores</h2>
+    <section className="sidebar-servers">
+      <div className="nav-heading"><h2 className={folded ? "sr-only" : undefined}>Servidores</h2>{!folded && connect}</div>
       <ul>
-        {machines.map((machine) => (
-          <ServerItem key={machine.id} machine={machine} route={route} open={!closedServers.includes(machine.id)} onToggle={() => setClosedServers(toggle(closedServers, machine.id))}
-            openProjects={openProjects} onToggleProject={(id) => setOpenProjects(toggle(openProjects, id))} />
-        ))}
+        {machines.map((machine) => {
+          const props = { machine, route, openProjects, onToggleProject: (id: string) => setOpenProjects(toggle(openProjects, id)) };
+          return folded ? <ServerButton key={machine.id} {...props} />
+            : <ServerItem key={machine.id} {...props} open={!closedServers.includes(machine.id)} onToggle={() => setClosedServers(toggle(closedServers, machine.id))} />;
+        })}
       </ul>
-    </div>
+      {folded && connect}
+    </section>
   );
 }
 
 interface ServerProps {
   machine: MachineInfo;
   route: Route;
-  open: boolean;
-  onToggle: () => void;
   openProjects: string[];
   onToggleProject: (id: string) => void;
 }
 
-function ServerItem({ machine, route, open, onToggle, openProjects, onToggleProject }: ServerProps): ReactNode {
+function describe(machine: MachineInfo): { apps: PlacedApp[]; kind: Kind; state: string } {
   const apps = placedApps([machine]);
-  const kind = !machine.online ? "bad" : machine.daemon ? worstOf(apps) : "wait";
-  const state = !machine.online ? "desconectado" : !machine.daemon ? "PMX parado" : `${runningIn(apps)} de ${apps.length} apps rodando`;
+  if (!machine.online) return { apps, kind: "bad", state: "desconectado" };
+  if (!machine.daemon) return { apps, kind: "wait", state: "PMX parado" };
+  return { apps, kind: worstOf(apps), state: apps.length ? `${runningIn(apps)} de ${apps.length} rodando` : "nenhum app" };
+}
+
+function ServerItem({ open, onToggle, ...props }: ServerProps & { open: boolean; onToggle: () => void }): ReactNode {
+  const { machine, route } = props;
+  const { apps } = describe(machine);
   return (
-    <li>
+    <li className="server-item">
       <div className="nav-row">
-        <a className="server-link" href={serverPath(machine.id)} title={`${machine.name}: ${state}`} aria-current={route.page === "server" && route.id === machine.id ? "page" : undefined}>
-          <span className="server-mark" data-kind={kind} aria-hidden="true"><Icon name="servers" /></span>
-          <span>{machine.name}</span>
-          <small>{machine.online ? `${runningIn(apps)}/${apps.length}` : "fora"}</small>
-        </a>
+        <ServerLink machine={machine} current={route.page === "server" && route.id === machine.id} />
         {apps.length > 0 && <Toggle open={open} label={`Projetos de ${machine.name}`} onToggle={onToggle} />}
       </div>
-      {open && apps.length > 0 && (
-        <ul className="nav-branch">
-          {[...Map.groupBy(apps, ({ app }) => splitKey(app.key).project)].map(([project, own]) => {
-            const id = `${machine.id} ${project}`;
-            return <ProjectItem key={id} project={project} apps={own} route={route} open={openProjects.includes(id)} onToggle={() => onToggleProject(id)} />;
-          })}
-        </ul>
-      )}
+      {open && apps.length > 0 && <Projects {...props} />}
     </li>
+  );
+}
+
+function ServerLink({ machine, current }: { machine: MachineInfo; current: boolean }): ReactNode {
+  const { kind, state } = describe(machine);
+  return (
+    <a className="server-link" href={serverPath(machine.id)} title={`${machine.name}: ${state}`} aria-current={current ? "page" : undefined}>
+      <span className="server-mark" data-kind={kind} aria-hidden="true"><Icon name="servers" /></span>
+      <span><b>{machine.name}</b><small>{state}</small></span>
+    </a>
+  );
+}
+
+/** Com o menu recolhido, o servidor abre os projetos dele em um quadro ao lado. */
+function ServerButton(props: ServerProps): ReactNode {
+  const { machine, route } = props;
+  const id = useId();
+  const [top, setTop] = useState(0);
+  const { apps, kind, state } = describe(machine);
+  const holdsCurrent = route.page === "server" ? route.id === machine.id : route.page === "app" ? route.machineId === machine.id
+    : route.page === "project" && apps.some(({ app }) => isInProject(app.key, route.project));
+  return (
+    <li>
+      <button type="button" className="nav-link" popoverTarget={id} data-name={`${machine.name}: ${state}`} aria-label={`${machine.name}: ${state}`} aria-current={holdsCurrent ? "true" : undefined}
+        onClick={(e) => setTop(Math.max(8, Math.min(e.currentTarget.getBoundingClientRect().top, innerHeight - FLYOUT_HEIGHT - 8)))}>
+        <span className="server-mark" data-kind={kind} aria-hidden="true"><Icon name="servers" /></span>
+      </button>
+      <div id={id} popover="auto" className="server-flyout" role="group" aria-label={`Projetos de ${machine.name}`} style={{ top, maxHeight: FLYOUT_HEIGHT }} onClick={(e) => (e.target as HTMLElement).closest("a") && e.currentTarget.hidePopover()}>
+        <ServerLink machine={machine} current={route.page === "server" && route.id === machine.id} />
+        {apps.length > 0 && <Projects {...props} />}
+      </div>
+    </li>
+  );
+}
+
+function Projects({ machine, route, openProjects, onToggleProject }: ServerProps): ReactNode {
+  return (
+    <ul className="nav-projects">
+      {[...Map.groupBy(placedApps([machine]), ({ app }) => splitKey(app.key).project)].map(([project, own]) => {
+        const id = `${machine.id} ${project}`;
+        return <ProjectItem key={id} project={project} apps={own} route={route} open={openProjects.includes(id)} onToggle={() => onToggleProject(id)} />;
+      })}
+    </ul>
   );
 }
 
