@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { LinkAction } from "@pmx/link.ts";
-import { MAX_LOGS, type IssueInfo, type LogTarget, type UserInfo } from "@web/api.ts";
+import type { IssueInfo, LogTarget, MachineInfo, UserInfo } from "@web/api.ts";
 import { Dialog } from "@/components/Dialog.tsx";
 import { Icon } from "@/components/Icon.tsx";
 import { api } from "@/lib/api.ts";
@@ -8,7 +8,7 @@ import { statusOf } from "@/lib/appStatus.ts";
 import type { PlacedRepo } from "@/lib/repos.ts";
 import { useRoute } from "@/lib/route.ts";
 import { plural, splitKey } from "@/lib/format.ts";
-import { placedApps, targetId } from "@/lib/target.ts";
+import { isInProject, placedApps, targetId, targetOf } from "@/lib/target.ts";
 import { useApi } from "@/lib/useApi.ts";
 import { PanelContext, type InspectorTab, type PanelState, type Question } from "@/live/PanelContext.ts";
 import { useLive } from "@/live/useLive.ts";
@@ -21,7 +21,6 @@ import { Inspector } from "@/pages/inspector/Inspector.tsx";
 import { IssuePage } from "@/pages/issues/IssuePage.tsx";
 import { IssuesPage } from "@/pages/issues/IssuesPage.tsx";
 import { LogsPage } from "@/pages/logs/LogsPage.tsx";
-import { useChosenLogs } from "@/pages/logs/useChosenLogs.ts";
 import { ProjectPage } from "@/pages/project/ProjectPage.tsx";
 import { OverviewPage } from "@/pages/overview/OverviewPage.tsx";
 import { ConnectSteps } from "@/pages/servers/ConnectSteps.tsx";
@@ -38,7 +37,6 @@ const OLD_PANEL = "O painel foi atualizado, mas ainda não reiniciou, e por isso
 const FAILURE_MS = 8000;
 const NOTICE_MS = 3500;
 const DONE: Record<LinkAction, string> = { start: "Iniciado", stop: "Parado", restart: "Reiniciado" };
-const NO_LOGS: LogTarget[] = [];
 const NO_ISSUES: IssueInfo[] = [];
 
 type Overlay = "menu" | "search" | "connect";
@@ -46,7 +44,6 @@ type Overlay = "menu" | "search" | "connect";
 /** Tudo o que aparece depois do login: a conexão ao vivo, a moldura e a tela aberta. */
 export function ControlPanel({ user, onSignedOut }: { user: UserInfo; onSignedOut: () => void }): ReactNode {
   const route = useRoute();
-  const logs = useChosenLogs();
   const [overlay, setOverlay] = useState<Overlay>();
   const [failure, setFailure] = useState("");
   const [notice, setNotice] = useState("");
@@ -55,16 +52,19 @@ export function ControlPanel({ user, onSignedOut }: { user: UserInfo; onSignedOu
   const [syncing, setSyncing] = useState<PlacedRepo>();
   const [question, setQuestion] = useState<Question & { answer: (yes: boolean) => void }>();
   const appRoute = route.page === "app" ? route : undefined;
+  const tab = "tab" in route ? route.tab : undefined;
   const place = route.page === "project" ? route.project : route.page === "server" ? route.id : undefined;
-  const targets = useMemo(
-    () => (route.page === "logs" ? logs.chosen : appRoute?.tab === "logs" ? [{ machineId: appRoute.machineId, key: appRoute.key }] : inspected?.tab === "logs" ? [inspected.target] : NO_LOGS),
-    [route.page, logs.chosen, inspected, appRoute?.tab, appRoute?.machineId, appRoute?.key],
-  );
-  const { machines, connected, issuesVersion, log, busy, act, run, manage, repo } = useLive(targets, onSignedOut);
+  /** O log aberto: o de tudo, o de um projeto ou o de um app. */
+  const follow = (all: MachineInfo[]): LogTarget[] => {
+    if (inspected?.tab === "logs") return [inspected.target];
+    if (route.page === "logs") return placedApps(all).map(targetOf);
+    if (route.page === "project" && route.tab === "logs") return placedApps(all).map(targetOf).filter((t) => isInProject(t.key, route.project));
+    return appRoute?.tab === "logs" ? [appRoute] : [];
+  };
+  const { machines, connected, issuesVersion, log, targets, busy, act, run, manage, repo } = useLive(follow, onSignedOut);
   const issues = useApi<IssueInfo[]>("/api/issues?status=open", issuesVersion).data ?? NO_ISSUES;
   const bad = machines ? placedApps(machines).filter(({ app }) => statusOf(app).kind === "bad").length : 0;
 
-  logs.useDefaults(machines);
   useEffect(() => {
     if (!failure) return;
     const timer = setTimeout(setFailure, FAILURE_MS, "");
@@ -79,7 +79,7 @@ export function ControlPanel({ user, onSignedOut }: { user: UserInfo; onSignedOu
     setInspected(undefined);
     scrollTo(0, 0);
     setOverlay((old) => (old === "menu" ? undefined : old));
-  }, [route.page, place, appRoute?.machineId, appRoute?.key, appRoute?.tab]);
+  }, [route.page, place, appRoute?.machineId, appRoute?.key, tab]);
   // Visível mesmo com a aba em segundo plano.
   useEffect(() => {
     document.title = bad ? `(${bad}) com problema · PMX` : "PMX";
@@ -106,7 +106,6 @@ export function ControlPanel({ user, onSignedOut }: { user: UserInfo; onSignedOu
     askRepo: ({ machine, repo: { root } }, request) => repo(machine.id, root, request).then(({ errors, ...rest }) => ({ ...rest, errors: errors.map((e) => (e === "Pedido inválido." ? OLD_PANEL : e)) })).finally(changed),
     openSync: setSyncing,
     inspect: (target, tab = inspected?.tab ?? "summary") => setInspected({ target, tab }),
-    showLogs: (chosen) => { logs.choose(chosen.slice(0, MAX_LOGS)); location.hash = "#/logs"; },
     confirm: (asked) => new Promise((resolve) => setQuestion({ ...asked, answer: (yes) => { setQuestion(undefined); resolve(yes); } })),
     // Uma ação que deu certo não apaga a falha de outra, feita quase junto.
     act: (machineId, method, keys) => void act(machineId, method, keys).then((errors) => {
@@ -155,11 +154,11 @@ export function ControlPanel({ user, onSignedOut }: { user: UserInfo; onSignedOu
       case "overview":
       case "servers": return <WelcomeGate>{route.page === "servers" ? <ServersPage opened={inspected && targetId(inspected.target)} /> : <OverviewPage />}</WelcomeGate>;
       case "server": return <ServerPage key={route.id} id={route.id} />;
-      case "project": return <ProjectPage key={route.project} project={route.project} opened={inspected && targetId(inspected.target)} />;
+      case "project": return <ProjectPage key={route.project} project={route.project} tab={route.tab} log={log} targets={targets} opened={inspected && targetId(inspected.target)} />;
       case "apps": return <AppsPage />;
       case "issues": return <IssuesPage />;
       case "issue": return <IssuePage id={route.id} />;
-      case "logs": return <LogsPage targets={targets} log={log} onChange={logs.choose} />;
+      case "logs": return <LogsPage targets={targets} log={log} />;
       case "events": return <EventsPage />;
       case "alerts": return <AlertsPage />;
       case "account": return <AccountPage onSignOut={signOut} />;

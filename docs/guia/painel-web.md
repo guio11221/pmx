@@ -49,7 +49,7 @@ Os apps aparecem no painel na mesma hora. Gere um token para cada computador: do
 | **Visão geral** | A saúde de cada projeto em 24 horas, 7 ou 30 dias: tempo no ar, quedas, erros e consumo. Também mostra o que precisa de atenção, os computadores e o que aconteceu por último |
 | **Apps** | As últimas 24 horas de todos os apps: um quadrado por hora, erros, CPU e memória |
 | **Problemas** | Erros e quedas, com os iguais agrupados |
-| **Logs** | O log de um projeto inteiro ou de até 20 apps, ao vivo ou nos arquivos |
+| **Logs** | O log de todos os apps juntos, ao vivo ou nos arquivos |
 | **Eventos** | O que iniciou, parou, caiu ou travou, e o que cada pessoa fez pelo painel |
 | **Avisos** | O que avisar, para onde, e os limites de consumo |
 
@@ -59,7 +59,7 @@ O sino, no alto de qualquer tela, conta o que precisa de atenção: servidores d
 
 O menu também tem os servidores. Cada um abre os projetos dele, e cada projeto, os apps. O ponto mostra a pior situação do que está dentro. O botão no topo deixa o menu só com os ícones.
 
-- **Clique em um projeto** para ver os apps dele juntos, mesmo em servidores diferentes: a situação, o consumo somado, o que precisa de atenção, os erros e a disponibilidade. Os botões no topo iniciam, reiniciam ou param todos.
+- **Clique em um projeto** para ver os apps dele juntos, mesmo em servidores diferentes: a situação, o consumo somado, o que precisa de atenção, os erros e a disponibilidade. Os botões no topo iniciam, reiniciam ou param todos. A aba **Logs** mostra só o log dele.
 - **Clique em um app** para ver só ele, com abas para o painel, os problemas, os logs, as ações, os processos, as configurações e os eventos. O **Painel** mostra o consumo ao vivo ou de até 30 dias, os últimos 7 dias hora a hora e a [disponibilidade](#disponibilidade).
 
 Na **Visão geral**, os números são comparados com o período anterior quando ele foi medido o bastante. Em 30 dias não há comparação, porque o painel guarda só 30 dias de histórico.
@@ -130,7 +130,9 @@ A resposta passa pelo painel, que não a guarda, e vale no servidor até o PMX r
 
 ## Logs
 
-Como no `pmx logs`, tudo aparece em um log só, na ordem em que foi escrito. Cada linha começa com o número e o nome do app, sempre na mesma cor. **Todos juntos** mostra até 20 apps. Clique no nome de um projeto para ver só ele, ou marque os apps que quiser. A escolha fica guardada no navegador. A mesma tela, só com um app, está na aba **Logs** dele.
+Como no `pmx logs`, tudo aparece em um log só, na ordem em que foi escrito. Cada linha começa com o número e o nome do app, sempre na mesma cor. A tela mostra até 50 apps.
+
+Para ver só um projeto, abra a página dele e vá na aba **Logs**. Cada app também tem a sua. As telas são iguais, com os mesmos filtros.
 
 Há quatro formas de ver, e a escolhida fica guardada:
 
@@ -141,6 +143,8 @@ Há quatro formas de ver, e a escolhida fica guardada:
 
 No **Detalhado**, o painel entende o que cada linha diz. Ele reconhece NestJS, JSON (pino e winston), Python, .NET, linhas que começam com data e nível, e chamadas HTTP como `GET /api/pedidos 200 35ms`. Uma linha em outro formato aparece como foi escrita. Não precisa mudar nada no app.
 
+- **App**: mostra só as linhas de um deles, quando há mais de um. O filtro não fica guardado: ao voltar, estão todos lá.
+- **Nível**: tudo, avisos e erros, ou só erros.
 - **Busca**: várias palavras valem juntas, `-palavra` exclui e `"entre aspas"` busca o trecho exato.
 - **Botões no canto**: pausar, quebrar as linhas longas, baixar o que está na tela e tela cheia.
 - **Colunas do tempo**, no Detalhado e em Rotas: clique em uma para ver só aquele trecho.

@@ -13,8 +13,8 @@ export interface AppLabel {
   tone: number;
 }
 
-/** A cor segue o número do app no PMX, então não muda quando a pessoa marca ou desmarca outros. */
-export function toneOf(machines: MachineInfo[], { machineId, key }: LogTarget): number {
+/** A cor segue o número do app no PMX, então não muda de uma tela para outra. */
+function toneOf(machines: MachineInfo[], { machineId, key }: LogTarget): number {
   const machine = machines.findIndex((m) => m.id === machineId);
   const id = machines[machine]?.apps.find((a) => a.key === key)?.id ?? 0;
   return (Math.max(0, machine) + id) % TONES;

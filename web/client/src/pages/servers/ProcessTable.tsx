@@ -9,7 +9,7 @@ import { Status } from "@/components/Status.tsx";
 import { isActive } from "@/lib/appStatus.ts";
 import { count, duration, megabytes, percent, splitKey } from "@/lib/format.ts";
 import { describeLimit } from "@/lib/limits.ts";
-import { appPath, projectPath, serverPath } from "@/lib/route.ts";
+import { appPath, logsPath, projectPath, serverPath } from "@/lib/route.ts";
 import { targetOf } from "@/lib/target.ts";
 import { usePanel } from "@/live/PanelContext.ts";
 import { useAppControls } from "@/live/useAppControls.ts";
@@ -107,7 +107,6 @@ function Totals({ rows }: { rows: Row[] }): ReactNode {
 
 function GroupRow({ title, tagged, href, rows, selected, onSelect }: { title: string; tagged: boolean; href: string; rows: Row[]; selected: ReadonlySet<string>; onSelect: Props["onSelect"] }): ReactNode {
   const { start, stop, restart, clearLogs } = useAppControls();
-  const { showLogs } = usePanel();
   const running = rows.filter((r) => r.app.status === "online");
   const sum = (read: (row: Row) => number) => running.reduce((total, row) => total + read(row), 0);
   return (
@@ -122,7 +121,7 @@ function GroupRow({ title, tagged, href, rows, selected, onSelect }: { title: st
           { label: "Iniciar os parados", icon: "start", disabled: running.length === rows.length, onSelect: () => start(rows) },
           { label: "Reiniciar os que estão rodando", icon: "restart", disabled: !running.length, onSelect: () => restart(rows.filter((r) => isActive(r.app))) },
           { label: "Parar todos", icon: "stop", disabled: !running.length, onSelect: () => stop(rows) },
-          { label: "Ver os logs juntos", icon: "logs", onSelect: () => showLogs(rows.map(targetOf)) },
+          { label: "Ver os logs", icon: "logs", onSelect: () => { location.hash = logsPath(rows.map(targetOf)); } },
           { label: "Limpar os logs", icon: "trash", danger: true, disabled: rows.some((r) => !r.app.settings), onSelect: () => clearLogs(rows) },
         ]} />
       </td>

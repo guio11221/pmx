@@ -35,8 +35,6 @@ export interface PanelState {
   activityVersion: number;
   /** Abre um app ao lado da tela. */
   inspect: (target: LogTarget, tab?: InspectorTab) => void;
-  /** Leva à tela Logs com estes apps. */
-  showLogs: (targets: LogTarget[]) => void;
   /** Pergunta antes de algo que não tem volta. */
   confirm: (question: Question) => Promise<boolean>;
   /** Diz que algo deu certo. */

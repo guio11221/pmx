@@ -210,7 +210,7 @@ export interface LogTarget {
 }
 
 /** Quantos logs dá para acompanhar juntos. */
-export const MAX_LOGS = 20;
+export const MAX_LOGS = 50;
 
 export interface ApiError {
   message: string;
