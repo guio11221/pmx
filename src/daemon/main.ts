@@ -1,5 +1,6 @@
 import { IdRegistry } from "../config/IdRegistry.ts";
 import { ProjectRepository } from "../config/ProjectRepository.ts";
+import { EventLog } from "../storage/EventLog.ts";
 import { paths } from "../storage/paths.ts";
 import { PortScanner } from "../system/PortScanner.ts";
 import { ProcessReader } from "../system/ProcessReader.ts";
@@ -19,6 +20,7 @@ const projects = new ProjectRepository(paths.config);
 const manager = new AppManager({
   projects,
   state: new StateStore(paths.state),
+  events: new EventLog(paths.events),
   reader: new ProcessReader(),
   ports: new PortScanner(),
   launcher: new AppLauncher(),

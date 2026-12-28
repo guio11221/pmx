@@ -29,9 +29,19 @@ export class LogFile {
 
   /** Anota um evento do PMX no meio da saída do app. */
   note(text: string): void {
-    fs.mkdirSync(path.dirname(this.path), { recursive: true });
     const now = new Date().toLocaleString("sv"); // O formato sueco é AAAA-MM-DD HH:MM:SS.
-    fs.appendFileSync(this.path, `[pmx ${now}] ${text}\n`);
+    this.append(`[pmx ${now}] ${text}\n`);
+  }
+
+  append(text: string): void {
+    fs.mkdirSync(path.dirname(this.path), { recursive: true });
+    fs.appendFileSync(this.path, text);
+  }
+
+  /** Esvazia o log e apaga as cópias antigas. O app pode continuar escrevendo nele. */
+  clear(): void {
+    if (fs.existsSync(this.path)) fs.truncateSync(this.path, 0);
+    for (let i = 1; i <= this.backups; i++) fs.rmSync(this.backup(i), { force: true });
   }
 
   /**

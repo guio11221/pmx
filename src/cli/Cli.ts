@@ -1,9 +1,13 @@
 import { paths } from "../storage/paths.ts";
 import type { Command } from "./Command.ts";
 import { DeleteCommand } from "./commands/DeleteCommand.ts";
+import { DescribeCommand } from "./commands/DescribeCommand.ts";
+import { FlushCommand } from "./commands/FlushCommand.ts";
+import { HistoryCommand } from "./commands/HistoryCommand.ts";
 import { KillCommand } from "./commands/KillCommand.ts";
 import { ListCommand } from "./commands/ListCommand.ts";
 import { LogsCommand } from "./commands/LogsCommand.ts";
+import { MonitCommand } from "./commands/MonitCommand.ts";
 import { RestartCommand } from "./commands/RestartCommand.ts";
 import { StartCommand } from "./commands/StartCommand.ts";
 import { StopCommand } from "./commands/StopCommand.ts";
@@ -20,7 +24,11 @@ export class Cli {
     new RestartCommand(),
     new DeleteCommand(),
     new ListCommand(),
+    new DescribeCommand(),
+    new MonitCommand(),
     new LogsCommand(),
+    new HistoryCommand(),
+    new FlushCommand(),
     new KillCommand(),
   ];
 
@@ -42,7 +50,7 @@ Gerencia seus projetos em desenvolvimento
 ${lines.map(([usage, description]) => `  ${usage.padEnd(width)}  ${description}`).join("\n")}
 
 Alvo: id, projeto, app, projeto/app ou all (todos). Aceita vários: pmx restart 0 2.
-Sem alvo, start, stop e restart usam o projeto da pasta atual; list e logs mostram todos.
+Sem alvo, start, stop e restart usam o projeto da pasta atual; os outros mostram todos.
 Apelidos: ${aliases.join("; ")}.
 
 Um pmx.json na pasta do projeto é cadastrado sozinho no "pmx start".

@@ -6,6 +6,10 @@ export interface AppConfig {
   env?: Record<string, string>;
   /** Se informada, é conferida antes de iniciar e repassada ao app como PORT. */
   port?: number;
+  /** Endereço que deve responder: um caminho ("/health"), que usa `port`, ou uma URL completa. */
+  health?: string;
+  /** Reinicia o app se ele passar disso, como "300M" ou "1G". */
+  maxMemory?: string;
   /** Reiniciar se cair. Padrão: true. */
   autorestart?: boolean;
 }

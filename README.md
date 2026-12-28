@@ -24,9 +24,29 @@ pmx start api
 pmx delete api
 ```
 
-Os comandos têm os nomes do pm2: `start`, `stop`, `restart`, `delete` (`del`), `list` (`ls`, `l`, `ps`, `status`), `logs` e `kill`. `pmx help` mostra as opções.
+Os comandos têm os nomes do pm2: `start`, `stop`, `restart`, `delete` (`del`), `list` (`ls`, `l`, `ps`, `status`), `describe` (`show`, `info`), `monit`, `logs`, `flush` e `kill`. `pmx help` mostra as opções.
 
 Diferenças para o pm2: `start` em um app que já está rodando não o reinicia, e `start`, `stop` e `restart` sem alvo valem para o projeto da pasta atual.
+
+### Monitoramento
+
+```powershell
+pmx monit
+pmx describe api
+pmx history
+```
+
+- **`monit`**: painel ao vivo com gráficos de CPU e memória e o log do app escolhido. Setas escolhem, `r` reinicia, `s` inicia ou para e `q` sai.
+- **`describe`**: configuração, processos, portas, consumo dos últimos 5 minutos, pico de memória e últimos eventos.
+- **`history`**: quando cada app iniciou, caiu, travou ou voltou, e por quê.
+
+Um processo pode estar vivo e travado. Para perceber isso, informe um endereço que o app deve responder:
+
+```powershell
+pmx start "npm run dev" --name api --port 3000 --health /health --max-memory-restart 500M
+```
+
+O endereço é checado a cada 5 segundos, e qualquer resposta 2xx ou 3xx vale. Depois de 3 falhas seguidas, a coluna "saúde" mostra "sem resposta". O PMX avisa, mas não reinicia o app por isso. No primeiro minuto depois de iniciar, não responder é considerado normal.
 
 ### Ids
 
@@ -59,6 +79,8 @@ Opcional. Fica na raiz do projeto e pode ir para o git; quem clonar só precisa 
 | `command` | Comando a executar (obrigatório) |
 | `cwd` | Pasta, relativa ao projeto |
 | `port` | Impede o início se a porta estiver ocupada e é repassada como `PORT` |
+| `health` | Caminho (usa `port`) ou URL que deve responder |
+| `maxMemory` | Reinicia se passar disso, como `"500M"` ou `"1G"` |
 | `env` | Variáveis de ambiente |
 | `autorestart` | `false` para não reiniciar se cair |
 
@@ -71,13 +93,13 @@ Opcional. Fica na raiz do projeto e pode ir para o git; quem clonar só precisa 
 
 ## Arquivos
 
-Ficam em `%USERPROFILE%\.pmx` (ou na pasta de `PMX_HOME`): `config.json` (projetos, pode editar), `ids.json` (id de cada app) e `state.json` (o que está rodando), que não devem ser editados, `daemon.log` e `logs\<projeto>\<app>.log`.
+Ficam em `%USERPROFILE%\.pmx` (ou na pasta de `PMX_HOME`): `config.json` (projetos, pode editar), `ids.json` (id de cada app) e `state.json` (o que está rodando), que não devem ser editados, `events.jsonl` (histórico), `daemon.log` e `logs\<projeto>\<app>.log`.
 
 ## Código
 
 ```
 src/
-├── cli/        comando "pmx": um arquivo por comando, tabela e leitura de logs
+├── cli/        comando "pmx": um arquivo por comando, tabelas, logs e o painel monit
 ├── daemon/     processo em segundo plano
 │   ├── main.ts            monta as peças
 │   ├── DaemonServer.ts    recebe os pedidos da CLI
@@ -86,6 +108,8 @@ src/
 │   ├── ManagedApp.ts      ciclo de vida de um app
 │   ├── AppLauncher.ts     cria o processo
 │   ├── RestartPolicy.ts   quando reiniciar
+│   ├── HealthProbe.ts     se o app responde
+│   ├── MetricsHistory.ts  consumo recente
 │   └── StateStore.ts      o que sobrevive a uma queda
 ├── config/     projetos cadastrados, pmx.json, ids e alvos
 ├── system/     Windows: processos, árvore e portas

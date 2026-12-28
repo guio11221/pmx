@@ -17,6 +17,8 @@ export const paths = {
   ids: path.join(home, "ids.json"),
   /** O que está rodando agora. */
   state: path.join(home, "state.json"),
+  /** Histórico de inícios, quedas e paradas. */
+  events: path.join(home, "events.jsonl"),
   /** Log do próprio daemon. */
   daemonLog: path.join(home, "daemon.log"),
   /**

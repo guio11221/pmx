@@ -37,6 +37,10 @@ export class RequestHandler {
         return this.stop(request);
       case "list":
         return this.list(request);
+      case "describe":
+        return this.describe(request);
+      case "flush":
+        return this.flush(request);
       case "delete":
         return this.delete(request);
       case "kill":
@@ -67,6 +71,19 @@ export class RequestHandler {
     const keys = this.resolve(request.targets.length ? request : { ...request, targets: [ALL] });
     const errors = this.projects.list().flatMap((p) => (p.error ? [`${p.name}: ${p.error}`] : []));
     return reply({ apps: await this.view(keys), errors });
+  }
+
+  private async describe(request: TargetQuery): Promise<DaemonReply> {
+    const keys = this.resolve(request);
+    const ids = this.assignIds();
+    const details = (await this.manager.describe(keys)).map((app) => ({ id: ids.get(app.key)!, ...app }));
+    return reply({ details: details.sort((a, b) => a.id - b.id) });
+  }
+
+  private async flush(request: TargetQuery): Promise<DaemonReply> {
+    const keys = this.resolve(request);
+    for (const key of keys) this.manager.get(key).clearLog();
+    return reply({ message: keys.join(", ") });
   }
 
   private async delete(request: TargetQuery): Promise<DaemonReply> {

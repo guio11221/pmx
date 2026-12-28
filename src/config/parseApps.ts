@@ -1,3 +1,4 @@
+import { parseMemory } from "./memory.ts";
 import { parseName } from "./names.ts";
 import type { AppConfig } from "./types.ts";
 
@@ -23,13 +24,27 @@ export function parseApps(raw: unknown, source: string): Map<string, AppConfig> 
 
 function findProblem(app: unknown): string | undefined {
   if (!isObject(app)) return "deve ser um objeto";
-  const { command, cwd, env, port, autorestart } = app;
+  const { command, cwd, env, port, autorestart, health, maxMemory } = app;
   if (typeof command !== "string" || !command.trim()) return 'falta "command"';
   if (cwd !== undefined && typeof cwd !== "string") return '"cwd" deve ser texto';
   if (port !== undefined && !isPort(port)) return '"port" deve ser um número entre 1 e 65535';
   if (autorestart !== undefined && typeof autorestart !== "boolean") return '"autorestart" deve ser true ou false';
   if (env !== undefined && !isTextMap(env)) return '"env" deve conter apenas textos';
+  if (health !== undefined && !isHealthTarget(health)) return '"health" deve ser um caminho, como "/health", ou uma URL http';
+  if (typeof health === "string" && health.startsWith("/") && !port) return '"health" com um caminho precisa de "port"';
+  if (maxMemory !== undefined && !(typeof maxMemory === "string" && parseMemory(maxMemory))) {
+    return '"maxMemory" deve ser como "300M" ou "1G"';
+  }
   return undefined;
+}
+
+/** Endereço completo a checar, se o app tiver um. */
+export function healthUrl({ health, port }: AppConfig): string | undefined {
+  return health?.startsWith("/") ? `http://localhost:${port}${health}` : health;
+}
+
+function isHealthTarget(value: unknown): boolean {
+  return typeof value === "string" && (value.startsWith("/") || (/^https?:\/\//.test(value) && URL.canParse(value)));
 }
 
 function isPort(value: unknown): boolean {

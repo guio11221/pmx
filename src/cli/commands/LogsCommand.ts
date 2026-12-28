@@ -1,10 +1,8 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import { parseArgs, styleText } from "node:util";
-import { IdRegistry } from "../../config/IdRegistry.ts";
-import { ProjectRepository } from "../../config/ProjectRepository.ts";
-import { TargetResolver } from "../../config/TargetResolver.ts";
 import { paths } from "../../storage/paths.ts";
 import type { Command, CommandContext } from "../Command.ts";
+import { resolveFromFiles } from "../configuredTargets.ts";
 import { LogReader } from "../logs/LogReader.ts";
 import { parseInteger, withAll } from "../targetArgs.ts";
 
@@ -33,11 +31,7 @@ export class LogsCommand implements Command {
       },
     });
     const count = parseInteger(values.lines, "--lines");
-    const targets = withAll(positionals, values.all || !positionals.length);
-    const projects = new ProjectRepository(paths.config).list();
-    const ids = new IdRegistry(paths.ids).all();
-    const keys = new TargetResolver(projects, ids).resolve({ cwd, targets });
-    if (!keys.length) throw new Error("Nenhum app cadastrado.");
+    const { keys, ids } = resolveFromFiles({ cwd, targets: withAll(positionals, values.all || !positionals.length) });
 
     const sources = keys.map((key, i) => ({
       reader: new LogReader(paths.appLog(key)),

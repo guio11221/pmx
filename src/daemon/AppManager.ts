@@ -1,5 +1,6 @@
 import type { ProjectRepository } from "../config/ProjectRepository.ts";
-import type { AppView } from "../shared/protocol.ts";
+import type { AppDetails, AppView } from "../shared/protocol.ts";
+import type { EventLog } from "../storage/EventLog.ts";
 import { LogFile } from "../storage/LogFile.ts";
 import { paths } from "../storage/paths.ts";
 import type { PortScanner } from "../system/PortScanner.ts";
@@ -16,6 +17,7 @@ const FIRST_CHECK_MS = 700;
 export interface ManagerDependencies {
   projects: ProjectRepository;
   state: StateStore;
+  events: EventLog;
   reader: ProcessReader;
   ports: PortScanner;
   launcher: AppLauncher;
@@ -41,6 +43,7 @@ export class AppManager {
       reader: deps.reader,
       launcher: deps.launcher,
       assertPortFree: (port) => this.assertPortFree(port),
+      record: (event) => deps.events.append(event),
       onChange: () => this.save(),
       onLaunch: () => {
         this.checkSoon = true;
@@ -90,6 +93,12 @@ export class AppManager {
     return apps.map((a) => a.toView(ports));
   }
 
+  /** O mesmo que `view`, com tudo o que se sabe de cada app. */
+  async describe(keys: string[]): Promise<Omit<AppDetails, "id">[]> {
+    const views = await this.view(keys);
+    return views.map((view) => ({ ...view, ...this.get(view.key).toDetails() }));
+  }
+
   /** Para todos os apps. Se algum não puder ser parado, o daemon continua cuidando deles. */
   async shutdown(): Promise<void> {
     this.closed = true;
@@ -126,7 +135,11 @@ export class AppManager {
     this.checkSoon = false;
     try {
       if ([...this.apps.values()].some((a) => a.hasProcesses)) await this.refresh();
-      for (const app of this.apps.values()) app.rotateLog();
+      for (const app of this.apps.values()) {
+        app.rotateLog();
+        // Sem esperar: um app travado não pode atrasar a leitura dos outros.
+        app.checkHealth().catch(console.error);
+      }
     } catch (e) {
       console.error(e); // Vai para o daemon.log; a próxima verificação tenta de novo.
     }

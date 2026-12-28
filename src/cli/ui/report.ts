@@ -1,7 +1,8 @@
 import { styleText } from "node:util";
 import { splitKey } from "../../config/names.ts";
-import type { AppStatus, AppView, DaemonReply } from "../../shared/protocol.ts";
+import type { AppView, DaemonReply } from "../../shared/protocol.ts";
 import { formatDuration, formatMegabytes } from "./format.ts";
+import { healthText, statusText } from "./status.ts";
 import { Table, type Column } from "./Table.ts";
 
 const COLUMNS: Column[] = [
@@ -9,20 +10,13 @@ const COLUMNS: Column[] = [
   { title: "projeto" },
   { title: "app" },
   { title: "status" },
+  { title: "saúde" },
   { title: "portas" },
   { title: "cpu", align: "right" },
   { title: "ram", align: "right" },
   { title: "tempo", align: "right" },
   { title: "↺", align: "right" },
 ];
-
-const STATUS_STYLE: Record<AppStatus, { label: string; color: "green" | "yellow" | "gray" | "red" }> = {
-  online: { label: "rodando", color: "green" },
-  restarting: { label: "reiniciando", color: "yellow" },
-  stopped: { label: "parado", color: "gray" },
-  finished: { label: "concluído", color: "gray" },
-  errored: { label: "erro", color: "red" },
-};
 
 /** Mostra a resposta do daemon e, se algo falhou, faz a CLI sair com código 1. */
 export function printReply(reply: DaemonReply): void {
@@ -49,13 +43,13 @@ function printApps(apps: AppView[]): void {
 
 function toRow(app: AppView): string[] {
   const { project, app: name } = splitKey(app.key);
-  const { label, color } = STATUS_STYLE[app.status];
   const online = app.status === "online";
   return [
     String(app.id),
     project,
     styleText("bold", name),
-    styleText(color, label),
+    statusText(app.status),
+    healthText(app.health),
     app.ports.join(", ") || "-",
     online ? `${app.cpuPercent.toFixed(1)}%` : "-",
     online ? formatMegabytes(app.memoryBytes) : "-",

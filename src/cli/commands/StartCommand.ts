@@ -27,6 +27,8 @@ export class StartCommand implements Command {
     [USAGE, "cadastra na pasta atual e inicia"],
     ["    --port <n>", "confere se a porta está livre e define PORT"],
     ["    --project <nome>", "projeto (padrão: nome da pasta)"],
+    ["    --health <caminho|url>", "endereço que deve responder, como /health"],
+    ["    --max-memory-restart <n>", "reinicia se passar disso, como 300M ou 1G"],
     ["    --no-autorestart", "não reinicia se cair"],
     ["pmx start [alvo...]", "inicia o que já está cadastrado"],
   ] as const;
@@ -56,18 +58,23 @@ export function parseStartArgs(args: string[], cwd: string): StartArgs {
       name: { type: "string", short: "n" },
       project: { type: "string" },
       port: { type: "string" },
+      health: { type: "string" },
+      "max-memory-restart": { type: "string" },
       "no-autorestart": { type: "boolean" },
     },
   });
-  const { all, name, project, port, "no-autorestart": noAutorestart } = values;
+  const { all, name, project, port, health, "max-memory-restart": maxMemory, "no-autorestart": noAutorestart } = values;
   const [first] = positionals;
   const script = first && isScript(first, cwd) ? first : undefined;
-  const isNew = name || project || port || noAutorestart || script || (first && /\s/.test(first));
+  const hasOptions = name || project || port || health || maxMemory || noAutorestart;
+  const isNew = hasOptions || script || (first && /\s/.test(first));
   if (!isNew) return { targets: withAll(positionals, all) };
   if (!first) throw new Error(`Falta o comando. Uso: ${USAGE}`);
 
   const app: AppConfig = { command: script ? joinCommand(["node", ...positionals]) : joinCommand(positionals) };
   if (port) app.port = parseInteger(port, "--port");
+  if (health) app.health = health;
+  if (maxMemory) app.maxMemory = maxMemory;
   if (noAutorestart) app.autorestart = false;
   // Sem --name, usa o nome do arquivo, como o pm2, ou o da pasta.
   const defaultName = nameFromFolder(script ? path.parse(script).name : path.basename(cwd));

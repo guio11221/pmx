@@ -30,7 +30,8 @@ test("reinicia um app retomado que caiu", async () => {
   box.killDaemon();
   await sleep(500);
   await box.pmx("list");
-  for (const pid of pids) process.kill(pid);
+  // Encerrar o servidor pode já derrubar o filho dele.
+  for (const pid of pids) if (isAlive(pid)) process.kill(pid);
   await until("novo processo", () => box.readPid("server.pid") !== pids[0], 30_000);
   assert.equal((await box.pmx("stop")).code, 0);
 });

@@ -54,6 +54,10 @@ export class ProcessTree {
     return this.alive.map((p) => p.pid);
   }
 
+  get processes(): ProcessInfo[] {
+    return this.alive;
+  }
+
   get memoryBytes(): number {
     return this.alive.reduce((sum, p) => sum + p.memoryBytes, 0);
   }

@@ -14,7 +14,7 @@ test("inicia por npm, mostra a porta e para a árvore inteira", async () => {
   const pids = await box.upApi();
   await until("porta no ps", async () => (await box.pmx("list")).out.includes(String(box.port)));
   assert.equal(await (await fetch(`http://127.0.0.1:${box.port}`)).text(), "ok");
-  assert.match((await box.pmx("logs", "api", "--nostream")).out, /no ar: ação/);
+  assert.match((await box.pmx("logs", "api", "--nostream", "--lines", "500")).out, /no ar: ação/);
 
   assert.ok(pids.every(isAlive));
   assert.equal((await box.pmx("stop")).code, 0);

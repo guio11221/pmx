@@ -1,12 +1,17 @@
 import type { ChildProcess } from "node:child_process";
 import type { ProjectRepository } from "../config/ProjectRepository.ts";
-import type { AppStatus, AppView } from "../shared/protocol.ts";
+import { healthUrl } from "../config/parseApps.ts";
+import { parseMemory } from "../config/memory.ts";
+import type { AppConfig } from "../config/types.ts";
+import type { AppDetails, AppEvent, AppStatus, AppView, EventType } from "../shared/protocol.ts";
 import type { LogFile } from "../storage/LogFile.ts";
 import type { PortsByPid } from "../system/PortScanner.ts";
 import type { ProcessReader } from "../system/ProcessReader.ts";
 import { ProcessTree } from "../system/ProcessTree.ts";
 import type { ProcessSnapshot } from "../system/types.ts";
 import type { AppLauncher } from "./AppLauncher.ts";
+import { HealthProbe } from "./HealthProbe.ts";
+import { MetricsHistory } from "./MetricsHistory.ts";
 import { RestartPolicy } from "./RestartPolicy.ts";
 import type { SavedApp } from "./StateStore.ts";
 
@@ -17,6 +22,8 @@ export interface AppServices {
   launcher: AppLauncher;
   /** Falha se outro processo já usa a porta. */
   assertPortFree(port: number): Promise<void>;
+  /** Guarda um acontecimento no histórico. */
+  record(event: AppEvent): void;
   /** O estado mudou e precisa ir para o disco. */
   onChange(): void;
   /** Um processo novo nasceu: vale ler os filhos dele logo. */
@@ -41,6 +48,10 @@ export class ManagedApp {
   private restarts = 0;
   private error: string | undefined;
   private tree = new ProcessTree();
+  private metrics = new MetricsHistory();
+  private probe: HealthProbe | undefined;
+  /** Configuração com que o app foi iniciado; edições só valem no próximo início. */
+  private config: AppConfig | undefined;
   /** Ausente se o app foi retomado de um daemon anterior: aí só as leituras mostram que caiu. */
   private child: ChildProcess | undefined;
   private env: NodeJS.ProcessEnv = process.env;
@@ -84,7 +95,27 @@ export class ManagedApp {
       memoryBytes: this.tree.memoryBytes,
       startedAt: this.isOnline ? this.startedAt : undefined,
       restarts: this.restarts,
+      health: this.isOnline ? this.probe?.status : undefined,
       error: this.error,
+    };
+  }
+
+  /** O que o toView não mostra, por ser demais para uma lista. */
+  toDetails(): Omit<AppDetails, keyof AppView> {
+    let current: { app: AppConfig; cwd: string } | undefined;
+    try {
+      current = this.services.projects.getApp(this.key);
+    } catch {
+      // Saiu da configuração ou ela está quebrada: mostra o resto.
+    }
+    return {
+      config: current?.app,
+      cwd: current?.cwd,
+      healthUrl: current && healthUrl(current.app),
+      logPath: this.log.path,
+      processes: this.tree.processes.map(({ pid, name, memoryBytes }) => ({ pid, name, memoryBytes })),
+      peakMemoryBytes: this.metrics.peakMemoryBytes,
+      samples: this.metrics.samples,
     };
   }
 
@@ -117,6 +148,10 @@ export class ManagedApp {
     });
   }
 
+  clearLog(): void {
+    this.log.clear();
+  }
+
   rotateLog(): void {
     if (this.isOnline) this.log.rotateIfNeeded();
   }
@@ -140,7 +175,12 @@ export class ManagedApp {
 
     if (this.hasProcesses) {
       this.status = "online";
-      this.log.note("daemon reiniciado; o app continuou rodando");
+      this.record("resumed", "daemon reiniciado; o app continuou rodando");
+      try {
+        this.useConfig(this.services.projects.getApp(this.key).app);
+      } catch {
+        // Sem a configuração, segue rodando sem checagem de saúde nem limite de memória.
+      }
     } else if (this.isActive || this.isOnline) {
       this.status = "stopped";
       this.error = "encerrado enquanto o PMX estava fechado";
@@ -151,11 +191,26 @@ export class ManagedApp {
   observe(snapshot: ProcessSnapshot): void {
     if (!this.hasProcesses) return;
     this.tree.update(snapshot);
-    if (!this.hasDisappeared) return;
-    this.enqueue(async () => {
-      // Confere de novo: um comando pode ter passado na frente na fila.
-      if (this.hasDisappeared) this.handleExit(null);
-    }).catch(console.error);
+    if (this.hasDisappeared) {
+      this.enqueue(async () => {
+        // Confere de novo: um comando pode ter passado na frente na fila.
+        if (this.hasDisappeared) this.handleExit(null);
+      }).catch(console.error);
+      return;
+    }
+    this.metrics.add({ at: snapshot.receivedAt, cpuPercent: this.tree.cpuPercent, memoryBytes: this.tree.memoryBytes });
+    if (this.exceedsMemory) this.enqueue(() => this.recycle()).catch((e) => this.fail(e));
+  }
+
+  /** Confere se o app responde, se ele tiver um endereço para isso. */
+  async checkHealth(): Promise<void> {
+    const probe = this.probe;
+    if (!probe || !this.isOnline) return;
+    const change = await probe.check();
+    // Enquanto esperava a resposta, o app pode ter sido parado ou reiniciado.
+    if (!change || this.probe !== probe || !this.isOnline) return;
+    if (change === "unhealthy") this.record("unhealthy", `sem resposta em ${probe.url}`);
+    else this.record("healthy", `respondendo em ${probe.url}`);
   }
 
   // ------------------------------------------------------------------ Interno
@@ -163,6 +218,33 @@ export class ManagedApp {
   /** Um app retomado não gera evento de saída; a queda aparece como árvore vazia. */
   private get hasDisappeared(): boolean {
     return this.isOnline && !this.child && this.tree.isEmpty;
+  }
+
+  private get exceedsMemory(): boolean {
+    const limit = this.config?.maxMemory && parseMemory(this.config.maxMemory);
+    return this.isOnline && !!limit && this.tree.memoryBytes > limit;
+  }
+
+  /** Encerra um app que passou do limite de memória e o trata como uma queda. */
+  private async recycle(): Promise<void> {
+    if (!this.exceedsMemory) return; // Já foi reiniciado por outro pedido da fila.
+    const used = Math.round(this.tree.memoryBytes / 1024 ** 2);
+    this.child = undefined; // Faz o watchExit ignorar esta saída.
+    await this.tree.kill(this.services.reader);
+    this.recover(`usou ${used} MB, acima do limite de ${this.config?.maxMemory}`);
+  }
+
+  private useConfig(app: AppConfig): void {
+    const url = healthUrl(app);
+    this.config = app;
+    this.metrics = new MetricsHistory();
+    this.probe = url ? new HealthProbe(url) : undefined;
+  }
+
+  /** Anota no log do app e no histórico. */
+  private record(type: EventType, detail: string): void {
+    this.log.note(detail);
+    this.services.record({ at: Date.now(), app: this.key, type, detail });
   }
 
   private enqueue<T>(operation: () => Promise<T>): Promise<T> {
@@ -189,6 +271,8 @@ export class ManagedApp {
       this.startedAt = requestedAt;
       this.status = "online";
       this.error = undefined;
+      this.useConfig(app);
+      this.services.record({ at: requestedAt, app: this.key, type: "started", detail: app.command });
       this.watchExit(child);
     } catch (e) {
       this.fail(e);
@@ -215,7 +299,7 @@ export class ManagedApp {
   /** Para tudo. Precisa rodar dentro da fila. */
   private async halt(): Promise<void> {
     clearTimeout(this.restartTimer);
-    const wasRunning = this.hasProcesses;
+    const wasActive = this.isActive; // Inclui quem esperava para reiniciar.
     this.child = undefined; // Faz o watchExit ignorar esta saída.
     try {
       await this.tree.kill(this.services.reader);
@@ -226,26 +310,30 @@ export class ManagedApp {
     this.tree = new ProcessTree();
     this.status = "stopped";
     this.error = undefined;
-    if (wasRunning) this.log.note("parado");
+    if (wasActive) this.record("stopped", "parado");
     this.services.onChange();
   }
 
   /** O app terminou por conta própria: decide se reinicia. */
   private handleExit(code: number | null): void {
+    if (code !== 0) return this.recover(code === null ? "o processo caiu" : `saiu com código ${code}`);
     this.tree = new ProcessTree();
-    if (code === 0) {
-      this.status = "finished";
-      this.log.note("terminou com código 0");
+    this.status = "finished";
+    this.record("finished", "terminou com código 0");
+    this.services.onChange();
+  }
+
+  /** Depois de uma queda: agenda o reinício ou desiste. */
+  private recover(reason: string): void {
+    this.tree = new ProcessTree();
+    this.error = reason;
+    const uptime = Date.now() - (this.startedAt ?? 0);
+    const delay = this.wantsRestart() ? this.restartPolicy.nextDelay(uptime) : undefined;
+    if (delay === undefined) {
+      this.status = "errored";
+      this.record("gave-up", `${reason}; não será reiniciado`);
     } else {
-      this.error = code === null ? "o processo caiu" : `saiu com código ${code}`;
-      const uptime = Date.now() - (this.startedAt ?? 0);
-      const delay = this.wantsRestart() ? this.restartPolicy.nextDelay(uptime) : undefined;
-      if (delay === undefined) {
-        this.status = "errored";
-        this.log.note(`${this.error}; não será reiniciado`);
-      } else {
-        this.scheduleRestart(delay);
-      }
+      this.scheduleRestart(delay);
     }
     this.services.onChange();
   }
@@ -261,7 +349,7 @@ export class ManagedApp {
   private scheduleRestart(delay: number): void {
     const attempt = `tentativa ${this.restartPolicy.attempt} de ${RestartPolicy.MAX_ATTEMPTS}`;
     this.status = "restarting";
-    this.log.note(`${this.error}; reiniciando em ${delay / 1000}s (${attempt})`);
+    this.record("crashed", `${this.error}; reiniciando em ${delay / 1000}s (${attempt})`);
     this.restartTimer = setTimeout(() => {
       this.enqueue(async () => {
         if (this.status !== "restarting") return;
@@ -274,7 +362,7 @@ export class ManagedApp {
   private fail(e: unknown): void {
     this.status = "errored";
     this.error = (e as Error).message;
-    this.log.note(`erro: ${this.error}`);
+    this.record("failed", `erro: ${this.error}`);
     this.services.onChange();
   }
 }
