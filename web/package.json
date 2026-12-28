@@ -10,6 +10,7 @@
   "scripts": {
     "setup": "prisma generate && prisma migrate deploy && vite build",
     "start": "node server/main.ts",
+    "build": "npm run setup",
     "dev": "vite",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",

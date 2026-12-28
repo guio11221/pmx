@@ -275,7 +275,7 @@ export class Hub {
     return result;
   }
 
-  /** O token de um login só passa por aqui: não vai para o banco nem para o log do painel. */
+  /** A resposta de uma pergunta do Git só passa por aqui: não vai para o banco nem para o log do painel. */
   private async repo(page: Page, { machineId, root, request: asked }: PageMessage & { type: "repo" }): Promise<Result> {
     const request = readRepoRequest(asked);
     if (!request || typeof root !== "string") return failed("Pedido inválido.");
@@ -287,7 +287,7 @@ export class Hub {
     if (request.type === "sync") {
       const detail = [repo.behind && `${repo.behind} para baixar`, request.options.push && repo.ahead && `${repo.ahead} para enviar`].filter(Boolean).join(", ");
       await this.audit(page, machineId, repo.apps, "sync", detail ? `${repo.branch}: ${detail}` : repo.branch, result);
-    } else if (request.type !== "check") await this.audit(page, machineId, repo.apps, request.type, undefined, result);
+    } else if (request.type === "forget") await this.audit(page, machineId, repo.apps, request.type, undefined, result);
     return result;
   }
 

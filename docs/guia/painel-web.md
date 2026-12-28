@@ -115,13 +115,15 @@ Clique em **Sincronizar** para ver os commits e escolher o que fazer. O servidor
 
 Se todos os apps rodarem em modo de desenvolvimento, como `npm run dev`, **Compilar** vem desmarcado.
 
-### Repositórios privados
+### Acesso e senhas
 
-Se o servidor não tiver acesso, a janela pede um token. O GitHub não aceita a senha da conta para isso. [Crie um token](https://github.com/settings/personal-access-tokens/new) só para o repositório, com a permissão **Contents: Read-only**, ou **Read and write** para também enviar commits.
+O PMX roda o Git como você faria no terminal do servidor, com o usuário que iniciou o PMX. Valem as chaves SSH e os logins que esse usuário já tem.
 
-O token passa pelo painel, que não o guarda, e vai para o servidor do projeto. Lá ele vale até o PMX reiniciar. Com **Guardar neste servidor**, fica em `~/.pmx/git.json`, sem criptografia. No Linux, só o dono lê o arquivo. Um token também serve para outros projetos do mesmo site que não tenham um.
+Se o Git perguntar algo, a pergunta aparece na janela, e você responde ali mesmo: o usuário, a senha, a senha da chave SSH ou a confirmação de um endereço novo. Sem resposta em 5 minutos, o comando para.
 
-Um servidor que já usa uma chave SSH ou um login salvo no Git não precisa de token.
+O GitHub não aceita a senha da conta no Git. Quando ele pedir a senha, use um [token](https://github.com/settings/personal-access-tokens/new) do repositório, com a permissão **Contents: Read-only**, ou **Read and write** para também enviar commits.
+
+A resposta passa pelo painel, que não a guarda, e vale no servidor até o PMX reiniciar. Com **Lembrar neste servidor**, fica em `~/.pmx/git.json`, sem criptografia. No Linux, só o dono lê o arquivo. Ela também serve para outros projetos que façam a mesma pergunta. **Esquecer a senha** apaga a que foi guardada.
 
 ## Logs
 
@@ -206,7 +208,7 @@ A conta é feita a cada minuto e recomeça se o painel reiniciar.
 | O resto do log | Só o dos apps abertos na página, e o que você buscar ou baixar | Não |
 | Configurações do app, como porta e limite de memória | Sim | Não |
 | Pasta, ramo, endereço do repositório e os últimos commits de cada projeto | Sim | Não |
-| Token de um repositório | Só passa por ele | Não |
+| Senha ou token do Git | Só passa por ele | Não |
 | O que cada pessoa fez pelo painel | – | 30 dias |
 | `env` do `pmx.json` | Não | Não |
 

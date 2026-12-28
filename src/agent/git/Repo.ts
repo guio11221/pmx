@@ -1,21 +1,26 @@
+import { randomUUID } from "node:crypto";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import type { LinkCommit, LinkRepo, RepoProblem, RepoSync, SyncOptions, SyncStep } from "../../shared/link.ts";
-import type { Login, LoginStore } from "./LoginStore.ts";
-import { DIVERGED, explain, parseRemote, type Remote } from "./remote.ts";
+import type { AnswerStore } from "./AnswerStore.ts";
+import { openPrompter, type Ask } from "./prompter.ts";
+import { DIVERGED, explain, publicUrl } from "./remote.ts";
 import { run, type RunResult } from "./run.ts";
 
 const LOCAL_MS = 20_000;
 /** Menor que a espera do painel por uma resposta. */
 const CHECK_MS = 45_000;
-const TRANSFER_MS = 5 * 60_000;
+const TRANSFER_MS = 15 * 60_000;
+/** Quanto uma pergunta espera a pessoa. */
+const QUESTION_MS = 5 * 60_000;
 const SCRIPT_MS = 20 * 60_000;
 const MAX_COMMITS = 20;
 
-/** Sem perguntas, e em inglês, que é o que o `explain` entende. */
-const QUIET_ENV = { GIT_TERMINAL_PROMPT: "0", GCM_INTERACTIVE: "never", GIT_ASKPASS: "", SSH_ASKPASS: "", LC_ALL: "C", LANGUAGE: "C" };
-/** Responde ao Git com o que está no ambiente dele. Assim o token não aparece na lista de processos. */
-const HELPER = '!f() { test "$1" = get && echo "username=$PMX_GIT_USER" && echo "password=$PMX_GIT_TOKEN"; }; f';
+/** Sem perguntas, a não ser pelo `openPrompter`, e em inglês, que é o que o `explain` entende. */
+const QUIET_ENV = { GIT_TERMINAL_PROMPT: "0", GCM_INTERACTIVE: "never", GIT_ASKPASS: "", SSH_ASKPASS: "", SSH_ASKPASS_REQUIRE: "never", LC_ALL: "C", LANGUAGE: "C" };
+/** Confirmações, como a de um endereço novo no SSH: valem uma vez só. */
+const CONFIRM = /\(yes\/no/i;
 const DEPENDENCY_FILES = new Set(["package.json", "package-lock.json", "npm-shrinkwrap.json", "pnpm-lock.yaml", "yarn.lock"]);
 
 /** Um app que roda nesta pasta. */
@@ -32,12 +37,17 @@ interface LocalState {
   upstream: string;
   remoteName: string;
   remoteBranch: string;
-  remote: Remote;
+  url: string;
   ahead: number;
   behind: number;
   changed: number;
   incoming: LinkCommit[];
   outgoing: LinkCommit[];
+}
+
+interface Reply {
+  value: string;
+  remember: boolean;
 }
 
 type Restart = (keys: string[]) => Promise<string[]>;
@@ -46,7 +56,7 @@ type Restart = (keys: string[]) => Promise<string[]>;
 export class Repo {
   readonly root: string;
   apps: RepoApp[] = [];
-  private readonly logins: LoginStore;
+  private readonly answers: AnswerStore;
   private readonly restart: Restart;
   private readonly onChange: () => void;
   private local: LocalState | undefined;
@@ -55,12 +65,17 @@ export class Repo {
   private sync: RepoSync | undefined;
   /** O commit de antes, enquanto as etapas depois de baixar não terminarem. */
   private updatedFrom: string | undefined;
+  /** Entrega a resposta da pergunta que está na tela. */
+  private reply: ((reply: Reply | undefined) => void) | undefined;
+  private gaveUp = false;
+  /** O que a pessoa digitou, para nunca aparecer na saída de um comando. */
+  private readonly secrets = new Set<string>();
   /** Uma coisa de cada vez: dois comandos do Git na mesma pasta brigariam. */
   private queue: Promise<unknown> = Promise.resolve();
 
-  constructor(root: string, logins: LoginStore, restart: Restart, onChange: () => void) {
+  constructor(root: string, answers: AnswerStore, restart: Restart, onChange: () => void) {
     this.root = root;
-    this.logins = logins;
+    this.answers = answers;
     this.restart = restart;
     this.onChange = onChange;
   }
@@ -81,7 +96,7 @@ export class Repo {
       root: this.root,
       apps: this.apps.map((app) => app.key),
       branch: local?.branch ?? "",
-      url: local?.remote.url ?? "",
+      url: local?.url ?? "",
       ahead: local?.ahead ?? 0,
       behind: local?.behind ?? 0,
       changed: local?.changed ?? 0,
@@ -89,9 +104,8 @@ export class Repo {
       outgoing: local?.outgoing ?? [],
       checkedAt: this.checkedAt,
       problem: this.problem,
-      canLogin: local?.remote.origin !== undefined,
-      savedLogin: local !== undefined && this.logins.isSaved(local.remote),
-      canBuild: this.packages().some((folder) => scriptsOf(folder).build !== undefined),
+      user: os.userInfo().username,
+      savedAnswers: local !== undefined && this.answers.isSaved(local.url),
       unfinished: this.updatedFrom !== undefined && !this.syncing,
       sync: this.sync,
     };
@@ -102,45 +116,41 @@ export class Repo {
     return this.enqueue(async () => {
       await this.readLocal();
       if (!online || !this.local) return;
-      const { ok, output } = await this.fetch(CHECK_MS);
+      const { ok, output } = await this.gitOnline(["fetch", this.local.remoteName], CHECK_MS);
       this.problem = ok ? undefined : explain(output, this.root);
       if (ok) this.checkedAt = Date.now();
       await this.readLocal();
     });
   }
 
-  /** Só guarda o que funcionou. Devolve o que deu errado. */
-  login(login: Login, save: boolean): Promise<string | undefined> {
-    return this.enqueue(async () => {
-      const { local } = this;
-      if (!local?.remote.origin) return "Este repositório não aceita entrar com um token.";
-      const { ok, output } = await this.fetch(CHECK_MS, login);
-      if (!ok) return explain(output, this.root).kind === "auth" ? "O repositório recusou este token. Confira se ele não venceu e se vale para este repositório." : explain(output, this.root).text;
-      this.logins.set(local.remote, login, save);
-      this.problem = undefined;
-      this.checkedAt = Date.now();
-      await this.readLocal();
-      return undefined;
-    });
+  /** Responde à pergunta que está na tela. Sem `reply`, desiste dela. */
+  answer(id: string | undefined, reply?: Reply): string | undefined {
+    if (!this.reply || (id !== undefined && id !== this.sync?.question?.id)) return "Esta pergunta não está mais esperando resposta.";
+    this.reply(reply);
+    return undefined;
   }
 
-  forgetLogin(): void {
-    if (this.local) this.logins.forget(this.local.remote);
+  forgetAnswers(): void {
+    if (this.local) this.answers.forget(this.local.url);
   }
 
-  /** Começa a sincronizar e volta na hora. O andamento aparece no `view`. */
-  start(options: SyncOptions): string | undefined {
+  /** Começa a sincronizar ou, sem `options`, só a buscar as novidades. Volta na hora: o andamento aparece no `view`. */
+  start(options?: SyncOptions): string | undefined {
     if (this.syncing) return "Este projeto já está sendo sincronizado.";
     if (!this.local) return "Não há um repositório remoto para esta pasta.";
-    const sync: RepoSync = { startedAt: Date.now(), steps: [] };
+    const sync: RepoSync = { startedAt: Date.now(), fetchOnly: !options, steps: [] };
     this.sync = sync;
+    this.gaveUp = false;
     void this.enqueue(async () => {
       try {
         await this.synchronize(sync, options);
       } catch (e) {
         sync.problem = e instanceof StepFailure ? e.problem : { kind: "other", text: (e as Error).message };
       }
-      if (sync.problem?.kind === "auth") this.problem = sync.problem;
+      if (sync.problem?.kind === "auth") {
+        this.problem = sync.problem;
+        if (this.gaveUp) sync.problem = { kind: "auth", text: "A pergunta ficou sem resposta, então o comando parou. Nada mudou no servidor." };
+      }
       await this.readLocal();
       for (const step of sync.steps) if (step.status === "waiting") step.status = "skipped";
       sync.finishedAt = Date.now();
@@ -149,7 +159,7 @@ export class Repo {
     return undefined;
   }
 
-  private async synchronize(sync: RepoSync, options: SyncOptions): Promise<void> {
+  private async synchronize(sync: RepoSync, options?: SyncOptions): Promise<void> {
     const { upstream, remoteName, remoteBranch, branch } = this.local!;
     const add = (title: string, command: string): SyncStep => {
       const step: SyncStep = { title, command, status: "waiting", output: "" };
@@ -157,14 +167,12 @@ export class Repo {
       return step;
     };
     const fetch = add("Buscar as novidades", `git fetch ${remoteName}`);
+    if (!options) return this.fetchStep(sync, fetch);
     const stash = options.stash ? add("Guardar as alterações sem commit", "git stash push") : undefined;
     const merge = add("Baixar os commits", `git merge --ff-only ${upstream}`);
     const push = options.push ? add("Enviar os commits daqui", `git push ${remoteName} ${branch}`) : undefined;
 
-    await this.step(fetch, (onOutput) => this.fetch(TRANSFER_MS, undefined, onOutput));
-    this.problem = undefined;
-    this.checkedAt = Date.now();
-    await this.readLocal();
+    await this.fetchStep(sync, fetch);
     const { ahead, behind, changed } = this.local!;
     if (ahead && behind) throw new StepFailure({ kind: "other", text: DIVERGED });
 
@@ -181,11 +189,37 @@ export class Repo {
       await this.readLocal();
     } else merge.status = "skipped";
 
-    if (push && ahead) await this.step(push, (onOutput) => this.gitOnline(["push", remoteName, `HEAD:refs/heads/${remoteBranch}`], TRANSFER_MS, undefined, onOutput));
+    if (push && ahead) await this.step(push, (onOutput) => this.gitOnline(["push", remoteName, `HEAD:refs/heads/${remoteBranch}`], TRANSFER_MS, this.asker(sync), onOutput));
     else if (push) push.status = "skipped";
 
     if (this.updatedFrom !== undefined) await this.applyUpdate(add, options, this.updatedFrom);
     this.updatedFrom = undefined;
+  }
+
+  private async fetchStep(sync: RepoSync, step: SyncStep): Promise<void> {
+    await this.step(step, (onOutput) => this.gitOnline(["fetch", this.local!.remoteName], TRANSFER_MS, this.asker(sync), onOutput));
+    this.problem = undefined;
+    this.checkedAt = Date.now();
+    await this.readLocal();
+  }
+
+  /** Mostra cada pergunta à pessoa e espera. Depois que ela desiste, as seguintes nem aparecem. */
+  private asker(sync: RepoSync): (question: string) => Promise<Reply | undefined> {
+    return (text) => new Promise((resolve) => {
+      if (this.gaveUp) return resolve(undefined);
+      const timer = setTimeout(() => this.reply?.(undefined), QUESTION_MS);
+      this.reply = (reply) => {
+        clearTimeout(timer);
+        this.reply = undefined;
+        sync.question = undefined;
+        this.gaveUp = !reply;
+        this.onChange();
+        resolve(reply);
+      };
+      // Na dúvida, esconde: só o usuário e uma confirmação podem aparecer.
+      sync.question = { id: randomUUID(), text: text.trim(), secret: !/^username/i.test(text) && !CONFIRM.test(text) };
+      this.onChange();
+    });
   }
 
   /** O que falta depois de baixar, para os apps rodarem o código novo. */
@@ -221,10 +255,10 @@ export class Repo {
     step.status = "running";
     this.onChange();
     const { ok, output } = await work((text) => {
-      step.output = this.hideToken(text);
+      step.output = this.hideSecrets(text);
       this.onChange();
     });
-    step.output = this.hideToken(output);
+    step.output = this.hideSecrets(output);
     step.status = ok ? "done" : "failed";
     this.onChange();
     if (ok) return;
@@ -232,9 +266,8 @@ export class Repo {
     throw new StepFailure(script ? { kind: "other", text: `"${step.command}" não deu certo. Os apps continuam com o código que já estava na memória.` } : explain(output, this.root));
   }
 
-  private hideToken(text: string): string {
-    const token = this.local && this.logins.find(this.local.remote)?.token;
-    return token ? text.replaceAll(token, "•••") : text;
+  private hideSecrets(text: string): string {
+    return [...this.secrets].reduce((clean, secret) => clean.replaceAll(secret, "•••"), text);
   }
 
   private async readLocal(): Promise<void> {
@@ -260,7 +293,7 @@ export class Repo {
     this.local = {
       branch, upstream, remoteName, incoming, outgoing,
       remoteBranch: merge.replace(/^refs\/heads\//, ""),
-      remote: parseRemote(address.stdout.trim()),
+      url: publicUrl(address.stdout.trim()),
       ahead: Number(counts?.[1] ?? 0),
       behind: Number(counts?.[2] ?? 0),
       changed: lines.filter((line) => /^[12u] /.test(line)).length,
@@ -276,19 +309,36 @@ export class Repo {
     });
   }
 
-  private fetch(timeoutMs: number, login?: Login, onOutput?: (output: string) => void): Promise<RunResult> {
-    return this.gitOnline(["fetch", this.local!.remoteName], timeoutMs, login, onOutput);
-  }
-
-  /** Um comando que fala com o repositório remoto, com o token se houver um. Senão, vale o que o Git já sabe usar. */
-  private gitOnline(args: string[], timeoutMs: number, login?: Login, onOutput?: (output: string) => void): Promise<RunResult> {
-    const { remote } = this.local!;
-    const used = login ?? this.logins.find(remote);
-    if (!used || !remote.origin) return this.git(args, timeoutMs, { onOutput });
-    // Só para este site: um endereço dentro do repositório não pode receber o token.
-    const config = ["-c", "credential.helper=", "-c", `credential.${remote.origin}.helper=`, "-c", `credential.${remote.origin}.helper=${HELPER}`];
-    if (remote.sshPrefix) config.push("-c", `url.${remote.origin}/.insteadOf=${remote.sshPrefix}`);
-    return this.git([...config, ...args], timeoutMs, { onOutput, env: { PMX_GIT_USER: used.user, PMX_GIT_TOKEN: used.token } });
+  /**
+   * Um comando que fala com o repositório remoto. Vale o que o Git desta máquina já sabe usar, como
+   * as chaves SSH. Se ele perguntar algo, serve uma resposta guardada ou, com `ask`, a da pessoa.
+   */
+  private async gitOnline(args: string[], timeoutMs: number, ask?: (question: string) => Promise<Reply | undefined>, onOutput?: (output: string) => void): Promise<RunResult> {
+    if (!ask && this.answers.isEmpty) return this.git(args, timeoutMs, { onOutput });
+    const { url } = this.local!;
+    const known = new Set<string>();
+    const given = new Map<string, Reply>();
+    const answer: Ask = async (question) => {
+      // Perguntar de novo quer dizer que a resposta não serviu.
+      const saved = known.has(question) || given.has(question) ? undefined : this.answers.find(url, question);
+      if (saved !== undefined) known.add(question);
+      const reply = saved === undefined ? await ask?.(question) : undefined;
+      if (reply) given.set(question, reply);
+      const value = saved ?? reply?.value;
+      if (value && !/^username/i.test(question) && !CONFIRM.test(question)) this.secrets.add(value);
+      return value;
+    };
+    const prompter = await openPrompter(answer);
+    const result = await this.git(args, timeoutMs, { onOutput, env: prompter.env }).finally(prompter.close);
+    if (result.ok) {
+      const lasting = [...given].filter(([question]) => !CONFIRM.test(question));
+      if (lasting.length) this.answers.set(url, Object.fromEntries(lasting.map(([question, { value }]) => [question, value])), lasting.some(([, { remember }]) => remember));
+      return result;
+    }
+    if (!known.size || explain(result.output, this.root).kind !== "auth") return result;
+    this.answers.forget(url, [...known]);
+    // O que estava guardado não vale mais: começa de novo, agora perguntando.
+    return ask && !given.size ? this.gitOnline(args, timeoutMs, ask, onOutput) : result;
   }
 
   private git(args: string[], timeoutMs = LOCAL_MS, more: { onOutput?: (output: string) => void; env?: Record<string, string> } = {}): Promise<RunResult> {

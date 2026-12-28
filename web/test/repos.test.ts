@@ -19,7 +19,7 @@ test("repositórios: confere o que vem da máquina e da página", () => {
     [["/loja", ["loja/api"], 0, [{ id: "a", title: "", author: "", at: 0 }], "waiting"]]);
   assert.deepEqual(readRepos(undefined), [], "um PMX antigo não envia nada");
   assert.deepEqual(readRepoRequest({ type: "sync", options: { ...OPTIONS, command: "rm -rf /" } }), { type: "sync", options: OPTIONS });
-  for (const wrong of [null, { type: "exec" }, { type: "sync" }, { type: "login", user: "ana", token: "" }, { type: "login", user: "ana\nhost=x", token: "t" }]) assert.equal(readRepoRequest(wrong), undefined);
+  for (const wrong of [null, { type: "exec" }, { type: "sync" }, { type: "answer", id: "a", value: "" }, { type: "answer", id: "a", value: "ana\nhost=x" }]) assert.equal(readRepoRequest(wrong), undefined);
 });
 
 describe("sincronização pelo painel", { skip }, () => {
