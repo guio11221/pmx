@@ -27,7 +27,7 @@ Abra `http://localhost:7690` e crie sua conta. Só a primeira pode ser criada pe
 
 ## Conectar um servidor
 
-1. No painel, clique em **Conectar** e dê um nome ao computador.
+1. No painel, clique em **Conectar servidor** e dê um nome ao computador.
 2. Copie o comando que aparece. O token só é mostrado nessa hora.
 3. Rode o comando no computador, com o PMX instalado:
 
@@ -43,16 +43,35 @@ Os apps aparecem no painel na mesma hora. Gere um token para cada computador: do
 
 | Tela | O que mostra |
 | --- | --- |
-| **Servidores** | Cada computador, com CPU, memória e versões, e os apps dele. Abra a linha de um app para ver detalhes, iniciar, parar e reiniciar |
+| **Visão geral** | O que precisa de atenção, os erros das últimas 24 horas, a situação dos computadores e o que aconteceu por último |
+| **Servidores** | Cada computador, com CPU, memória e versões, e os apps dele, com botões para iniciar, parar e reiniciar. Abra a linha de um app para ver detalhes |
 | **Apps** | As últimas 24 horas de todos os apps: um quadrado por hora, erros, CPU e memória |
 | **Problemas** | Erros e quedas, com os iguais agrupados |
-| **Logs** | O log ao vivo de até 20 apps juntos |
+| **Logs** | O log ao vivo de um projeto inteiro, ou de até 20 apps, em uma linha do tempo só |
 | **Eventos** | O que iniciou, parou, caiu ou travou |
 | **Avisos** | O que avisar, e para onde |
 
-Embaixo, em **App**, o menu tem as telas de um app só. O **Painel** dele mostra os últimos 7 dias hora a hora e o consumo ao vivo ou de até 30 dias.
+Embaixo, em **Seus apps**, o menu tem todos os apps. Clique em um para ver só ele, com abas para o painel, os problemas, os logs e os eventos. O **Painel** mostra o consumo ao vivo ou de até 30 dias e os últimos 7 dias hora a hora.
+
+`Ctrl K` abre a busca, que leva direto a um app ou a uma tela.
+
+O painel segue o tema claro ou escuro do Windows. Para fixar um deles, clique no seu nome, embaixo no menu, e escolha em **Aparência**.
 
 Ao iniciar pelo painel, o app recebe as variáveis de ambiente do terminal que abriu o PMX.
+
+## Logs
+
+Clique no nome de um projeto para ver todos os apps dele juntos, ou marque os apps que quiser. A escolha fica guardada no navegador. A mesma tela, só com um app, está na aba **Logs** dele.
+
+O painel entende o que cada linha diz e mostra nível, horário, status e duração em separado. Ele reconhece NestJS, JSON (pino e winston), Python, .NET, linhas que começam com data e nível, e chamadas HTTP como `GET /api/pedidos 200 35ms`. Uma linha em outro formato aparece como foi escrita. Não precisa mudar nada no app.
+
+- **Busca**: várias palavras valem juntas, `-palavra` exclui e `"entre aspas"` busca o trecho exato.
+- **Colunas do tempo**: clique em uma para ver só aquele trecho.
+- **Clique em uma linha** para ver o texto inteiro e a pilha, copiar, mostrar só linhas como ela ou escondê-las. Serve para tirar da frente uma rota que se repete o tempo todo. O filtro fica visível no topo, e um clique o desfaz.
+- **Rotas**: chamadas, falhas, média e p95 de cada rota. O p95 é o tempo que 95 de cada 100 chamadas não passaram.
+- **Rolar para cima** pausa. **Voltar ao vivo** vai para o final.
+
+Quedas e reinícios do app aparecem no meio das linhas, no horário em que aconteceram. A tela, a busca e as rotas usam só o que o navegador recebeu: as últimas 1.000 linhas de cada arquivo e o que chegar depois.
 
 ## Problemas
 
@@ -99,7 +118,7 @@ Sem https, o `pmx link` recusa endereços de fora do próprio computador, porque
 
 O banco guarda só o hash das senhas, dos logins e dos tokens. Dez senhas erradas seguidas bloqueiam novas tentativas por 15 minutos.
 
-Se um token vazar, use **Token**, ao lado do nome do servidor, e gere outro: o antigo para de valer na hora. Trocar a senha tira da conta os outros navegadores.
+Se um token vazar, use **Token**, no quadro do servidor, e gere outro: o antigo para de valer na hora. Trocar a senha tira da conta os outros navegadores.
 
 ## Atualizar
 

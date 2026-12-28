@@ -1,0 +1,49 @@
+import type { ReactNode } from "react";
+import type { LogTarget } from "@web/api.ts";
+import { AppActions } from "@/components/AppActions.tsx";
+import { EventTable } from "@/components/EventTable.tsx";
+import { PageHead } from "@/components/PageHead.tsx";
+import { Empty, Panel } from "@/components/Panel.tsx";
+import { Status } from "@/components/Status.tsx";
+import { splitKey } from "@/lib/format.ts";
+import { APP_PAGES, appPath, type AppPage as Tab } from "@/lib/route.ts";
+import { targetId } from "@/lib/target.ts";
+import { issuesOf, usePanel } from "@/live/PanelContext.ts";
+import type { LogEntry } from "@/live/useLive.ts";
+import { IssueList } from "@/pages/issues/IssueList.tsx";
+import { LogExplorer } from "@/pages/logs/LogExplorer.tsx";
+import { AppDashboard } from "./AppDashboard.tsx";
+
+const TABS: Record<Tab, string> = { dashboard: "Painel", issues: "Problemas", logs: "Logs", events: "Eventos" };
+
+/** Um app só, com uma aba para cada assunto. */
+export function AppPage({ target, tab, log, targets }: { target: LogTarget; tab: Tab; log: LogEntry[]; targets: LogTarget[] }): ReactNode {
+  const { machines, issues, busy } = usePanel();
+  const id = targetId(target);
+  const machine = machines.find((m) => m.id === target.machineId);
+  const app = machine?.apps.find((a) => a.key === target.key);
+  const own = issuesOf(issues, target).length;
+  const { project, name } = splitKey(target.key);
+  return (
+    <>
+      <PageHead title={<>{name}{app && <Status app={app} busy={busy.get(id)} />}</>} note={machine ? `${project}, em ${machine.name}` : project}>
+        {machine && app && <AppActions machine={machine} app={app} />}
+      </PageHead>
+      <nav className="tabs" aria-label={`Telas de ${name}`}>
+        {APP_PAGES.map((page) => (
+          <a key={page} href={appPath(target.machineId, target.key, page)} aria-current={tab === page ? "page" : undefined}>{TABS[page]}{page === "issues" && own > 0 && <span className="badge">{own}</span>}</a>
+        ))}
+      </nav>
+      {content()}
+    </>
+  );
+
+  function content(): ReactNode {
+    // Os problemas ficam no banco, e aparecem mesmo com o servidor desconectado.
+    if (tab === "issues") return <IssueList key={id} target={target} />;
+    if (!machine || !app) return <Panel><Empty>{machine && !machine.online ? "O servidor está desconectado. O app volta a aparecer quando ele se conectar." : "Este app não existe mais."} <a href="#/servers">Ver servidores</a></Empty></Panel>;
+    if (tab === "logs") return <LogExplorer key={id} log={log} targets={targets} online={machine.online} />;
+    if (tab === "events") return <Panel><EventTable target={target} /></Panel>;
+    return <AppDashboard key={id} machine={machine} app={app} />;
+  }
+}

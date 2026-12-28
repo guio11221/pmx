@@ -1,0 +1,8 @@
+.sign-in { flex: none; display: grid; align-content: center; gap: 24px; width: min(392px, 100% - 32px); min-height: 100vh; padding: 32px 0 12vh; }
+.sign-in .logo { justify-self: center; height: 32px; }
+.sign-in .panel { padding: 28px; }
+.sign-in .form button { width: 100%; min-height: 38px; }
+.sign-in > button { justify-self: center; }
+.welcome { max-width: 640px; padding: 28px; }
+.token { display: grid; gap: 16px; }
+.command { padding: 14px 16px; border-radius: var(--radius-small); background: var(--well); font-size: 13px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; }

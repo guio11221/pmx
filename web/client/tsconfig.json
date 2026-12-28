@@ -5,7 +5,12 @@
     "moduleResolution": "Bundler",
     "lib": ["ES2024", "DOM", "DOM.Iterable"],
     "types": ["vite/client", "node"],
-    "jsx": "react-jsx"
+    "jsx": "react-jsx",
+    "paths": {
+      "@/*": ["./src/*"],
+      "@web/*": ["../shared/*"],
+      "@pmx/*": ["../../src/shared/*"]
+    }
   },
-  "include": ["src"]
+  "include": ["src", "test"]
 }

@@ -1,0 +1,44 @@
+.server-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 380px) auto; align-items: center; gap: 14px 32px; padding: 18px 20px; }
+.server-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; min-width: 0; }
+.server-name h2 { font: 600 18px/1.3 var(--display); overflow-wrap: anywhere; }
+.server-name p { display: flex; flex-wrap: wrap; gap: 0 16px; width: 100%; font-size: 12.5px; }
+
+.row-line { display: grid; grid-template-columns: 32px minmax(110px, 1.4fr) minmax(112px, 1fr) minmax(120px, 1.2fr) minmax(130px, 1.2fr) repeat(3, minmax(64px, 0.6fr)) 72px; align-items: center; gap: 0 12px; min-height: 46px; padding: 0 16px 0 12px; }
+.row-titles { min-height: 34px; border-top: 1px solid var(--rule); color: var(--ink-2); font-size: 12px; }
+.project-head { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; min-height: 40px; padding: 4px 16px 4px 20px; border-top: 1px solid var(--rule); background: var(--well); }
+.project-head .buttons { margin-left: auto; }
+.row { border-top: 1px solid var(--rule); }
+.row h4 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.toggle .icon { transform: rotate(-90deg); transition: transform 0.12s; }
+.toggle[aria-expanded="true"] .icon { transform: none; }
+.cell { font-variant-numeric: tabular-nums; }
+.cell a { font-weight: 600; }
+.trend { display: flex; align-items: center; gap: 10px; }
+.trend .plot-lines { flex: 1; min-width: 0; max-width: 72px; height: 20px; margin-left: auto; margin-right: 12px; }
+.row-actions { display: flex; justify-content: flex-end; }
+.row-more { display: grid; gap: 14px; padding: 6px 20px 18px 56px; }
+.links { display: flex; flex-wrap: wrap; gap: 6px 20px; }
+
+@media (max-width: 1100px) {
+  .server-head { grid-template-columns: minmax(0, 1fr) auto; }
+  .server-head .meters { grid-column: 1 / 3; grid-row: 2; }
+  .row-line { grid-template-columns: 32px minmax(90px, 1.4fr) minmax(108px, 1fr) repeat(5, minmax(56px, 0.8fr)) 68px; }
+  .trend .plot-lines { display: none; }
+}
+/* No celular cada app vira um bloco, e os números ganham o nome da coluna. */
+@media (max-width: 860px) {
+  .server-head { padding: 16px; }
+  .row-titles { display: none; }
+  .row-line { grid-template-columns: 32px repeat(3, minmax(0, 1fr)) auto; gap: 8px; padding: 10px 10px 12px 8px; }
+  .row-line .toggle, .row-line h4, .row-line > .status, .row-actions { grid-row: 1; }
+  .row-line h4 { grid-column: 2 / 4; }
+  .row-line > .status { grid-column: 4; justify-self: end; }
+  .row-actions { grid-column: 5; }
+  .row-line .cell { grid-row: 2; display: block; }
+  .cell::before { content: attr(data-label); display: block; color: var(--ink-2); font-size: 12px; }
+  .cell[data-label="No ar há"], .cell[data-label="Reinícios"] { display: none; }
+  .cell[data-label="CPU"] { grid-column: 2; }
+  .cell[data-label="Memória"] { grid-column: 3; }
+  .cell[data-label="Problemas"] { grid-column: 4; }
+  .row-more { padding: 4px 16px 16px 48px; }
+}

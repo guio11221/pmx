@@ -72,8 +72,11 @@ describe("conexão com o PMX", { skip }, () => {
     await box.pmx("list"); // Reabre o daemon e, com ele, o agente.
     await until("reconectou", () => page.machine(machine.id)?.online === true && page.machine(machine.id)!.events.length > 0);
     await until("parada gravada", async () => (await panel.db.event.count({ where: { type: "stopped" } })) > 0);
+    // O app que volta com o daemon grava mais um evento, que chega ao banco um pouco depois do arquivo.
+    const recordedNow = () => fs.readFileSync(path.join(box.home, "events.jsonl"), "utf8").trim().split("\n").length;
+    await until("tudo gravado", async () => (await panel.db.event.count()) >= recordedNow());
+    const recorded = recordedNow();
     const events = await panel.db.event.findMany();
-    const recorded = fs.readFileSync(path.join(box.home, "events.jsonl"), "utf8").trim().split("\n").length;
     assert.equal(events.length, recorded, "os antigos não foram duplicados");
     const history = await panel.request("GET", `/api/machines/${machine.id}/history?key=${KEY}&range=1h`, { cookie });
     assert.equal(history.body.events.length, events.length);

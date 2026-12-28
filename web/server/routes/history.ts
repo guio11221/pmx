@@ -1,0 +1,45 @@
+import type { FastifyInstance } from "fastify";
+import type { AppEvent } from "../../../src/shared/protocol.ts";
+import type { History, HistoryRange } from "../../shared/api.ts";
+import type { Database } from "../database.ts";
+
+const MINUTE = 60;
+/** Período e tamanho de cada ponto, em segundos: nunca mais de 360 pontos no gráfico. */
+const RANGES: Record<HistoryRange, { period: number; step: number }> = {
+  "1h": { period: 60 * MINUTE, step: MINUTE },
+  "24h": { period: 24 * 60 * MINUTE, step: 5 * MINUTE },
+  "7d": { period: 7 * 24 * 60 * MINUTE, step: 30 * MINUTE },
+  "30d": { period: 30 * 24 * 60 * MINUTE, step: 120 * MINUTE },
+};
+const MAX_EVENTS = 500;
+
+const params = { type: "object", properties: { id: { type: "string", format: "uuid" } } };
+
+/** O consumo gravado de um app, já resumido para caber no gráfico. */
+export function historyRoutes(app: FastifyInstance, db: Database): void {
+  app.get<{ Params: { id: string }; Querystring: { key: string; range: HistoryRange } }>(
+    "/api/machines/:id/history",
+    { schema: { params, querystring: { type: "object", required: ["key", "range"], properties: { key: { type: "string", maxLength: 401 }, range: { enum: Object.keys(RANGES) } } } } },
+    async (request): Promise<History> => {
+      const { key, range } = request.query;
+      const { period, step } = RANGES[range];
+      const to = Date.now();
+      const from = new Date(to - period * 1000);
+      const result: History = { from: from.getTime(), to, stepMs: step * 1000, points: [], events: [] };
+      const found = await db.app.findFirst({ where: { key, machineId: request.params.id, machine: { userId: request.session!.user.id } } });
+      if (!found) return result;
+
+      const [rows, events] = await Promise.all([
+        db.$queryRaw<Array<{ at: Date; cpuAverage: number; cpuMax: number; memoryMax: bigint }>>`
+          SELECT date_bin(make_interval(secs => ${step}::int), "at", 'epoch'::timestamptz) AS "at",
+                 avg("cpuAverage") AS "cpuAverage", max("cpuMax") AS "cpuMax", max("memoryMax") AS "memoryMax"
+          FROM "Metric" WHERE "appId" = ${found.id}::uuid AND "at" >= ${from}
+          GROUP BY 1 ORDER BY 1`,
+        db.event.findMany({ where: { appId: found.id, at: { gte: from } }, orderBy: { at: "desc" }, take: MAX_EVENTS }),
+      ]);
+      result.points = rows.map((r) => ({ at: r.at.getTime(), cpuAverage: r.cpuAverage, cpuMax: r.cpuMax, memoryMax: Number(r.memoryMax) }));
+      result.events = events.reverse().map((e) => ({ app: key, at: e.at.getTime(), type: e.type as AppEvent["type"], detail: e.detail ?? undefined }));
+      return result;
+    },
+  );
+}
