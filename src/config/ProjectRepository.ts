@@ -137,7 +137,7 @@ export class ProjectRepository {
 }
 
 /** path.relative no Windows ignora maiúsculas e minúsculas, como o sistema de arquivos. */
-function isSameFolder(a: string, b: string): boolean {
+export function isSameFolder(a: string, b: string): boolean {
   return path.relative(a, b) === "";
 }
 

@@ -13,13 +13,19 @@ export function isObject(value: unknown): value is Record<string, unknown> {
 export function parseApps(raw: unknown, source: string): Map<string, AppConfig> {
   if (!isObject(raw)) throw new Error(`${source}: "apps" deve ser um objeto`);
   const apps = new Map<string, AppConfig>();
-  for (const [rawName, rawApp] of Object.entries(raw)) {
+  for (const [rawName, rawValue] of Object.entries(raw)) {
     const name = parseName(rawName);
+    const rawApp = withoutNulls(rawValue);
     const problem = findProblem(rawApp);
     if (problem) throw new Error(`${source}: app "${name}": ${problem}`);
     apps.set(name, rawApp as AppConfig);
   }
   return apps;
+}
+
+/** null é um controle desligado, como o "pmx init" gera: equivale a não ter o campo. */
+function withoutNulls(app: unknown): unknown {
+  return isObject(app) ? Object.fromEntries(Object.entries(app).filter(([, value]) => value !== null)) : app;
 }
 
 function findProblem(app: unknown): string | undefined {

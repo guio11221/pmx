@@ -1,0 +1,63 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "PMX — Process Manager X",
+  "description": "Apps de um projeto gerenciado pelo PMX.",
+  "type": "object",
+  "required": ["apps"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "name": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$",
+      "description": "Nome do projeto. Padrão: nome da pasta."
+    },
+    "apps": {
+      "type": "object",
+      "description": "Os apps do projeto. A chave é o nome usado nos comandos, como em \"pmx logs api\".",
+      "propertyNames": { "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$" },
+      "additionalProperties": {
+        "type": "object",
+        "required": ["command"],
+        "additionalProperties": false,
+        "properties": {
+          "command": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Comando que inicia o app, como \"npm run dev\"."
+          },
+          "cwd": {
+            "type": ["string", "null"],
+            "description": "Pasta onde o comando roda, relativa a este arquivo."
+          },
+          "port": {
+            "type": ["integer", "null"],
+            "minimum": 1,
+            "maximum": 65535,
+            "description": "Porta do app. O PMX não inicia se ela estiver ocupada e a repassa como PORT. null desliga."
+          },
+          "health": {
+            "type": ["string", "null"],
+            "pattern": "^(/|https?://)",
+            "description": "Caminho (usa \"port\") ou URL que deve responder 2xx ou 3xx, como \"/health\". null desliga."
+          },
+          "maxMemory": {
+            "type": ["string", "null"],
+            "pattern": "^\\d+(\\.\\d+)?[KMGkmg][Bb]?$",
+            "description": "Reinicia o app se ele passar desse uso de memória, como \"500M\" ou \"1G\". null desliga."
+          },
+          "autorestart": {
+            "type": ["boolean", "null"],
+            "default": true,
+            "description": "Reinicia o app se ele cair, até 5 vezes seguidas."
+          },
+          "env": {
+            "type": ["object", "null"],
+            "additionalProperties": { "type": "string" },
+            "description": "Variáveis de ambiente. Se este arquivo vai para o git, não coloque senhas aqui."
+          }
+        }
+      }
+    }
+  }
+}

@@ -92,6 +92,15 @@ export class AppManager {
     return apps.map((a) => a.toView(ports));
   }
 
+  /**
+   * Espera a situação dos apps se definir depois de um início. A leitura dos processos
+   * demora mais quando a máquina está lenta, que é quando uma queda também demora a aparecer.
+   */
+  async settle(keys: string[]): Promise<void> {
+    await this.refresh();
+    await Promise.all(keys.map((key) => this.get(key).whenIdle()));
+  }
+
   /** O mesmo que `view`, com tudo o que se sabe de cada app. */
   async describe(keys: string[]): Promise<Omit<AppDetails, "id">[]> {
     const views = await this.view(keys);

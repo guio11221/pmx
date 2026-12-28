@@ -4,6 +4,7 @@ import { DeleteCommand } from "./commands/DeleteCommand.ts";
 import { DescribeCommand } from "./commands/DescribeCommand.ts";
 import { FlushCommand } from "./commands/FlushCommand.ts";
 import { HistoryCommand } from "./commands/HistoryCommand.ts";
+import { InitCommand } from "./commands/InitCommand.ts";
 import { KillCommand } from "./commands/KillCommand.ts";
 import { ListCommand } from "./commands/ListCommand.ts";
 import { LogsCommand } from "./commands/LogsCommand.ts";
@@ -19,6 +20,7 @@ const HELP_NAMES = ["help", "--help", "-h"];
 export class Cli {
   /** Na ordem em que aparecem na ajuda. */
   private readonly commands: Command[] = [
+    new InitCommand(),
     new StartCommand(),
     new StopCommand(),
     new RestartCommand(),
@@ -53,7 +55,7 @@ Alvo: id, projeto, app, projeto/app ou all (todos). Aceita vários: pmx restart 
 Sem alvo, start, stop e restart usam o projeto da pasta atual; os outros mostram todos.
 Apelidos: ${aliases.join("; ")}.
 
-Um pmx.json na pasta do projeto é cadastrado sozinho no "pmx start".
+Se a pasta tiver um pmx.json, o "pmx start" usa a configuração dele.
 Arquivos do PMX: ${paths.home}`);
   }
 }

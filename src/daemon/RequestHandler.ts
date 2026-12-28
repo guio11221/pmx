@@ -1,3 +1,4 @@
+import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import type { IdRegistry } from "../config/IdRegistry.ts";
 import { ALL, splitKey } from "../config/names.ts";
@@ -52,12 +53,22 @@ export class RequestHandler {
   private async launch(request: DaemonRequest & { method: "start" | "restart" }): Promise<DaemonReply> {
     if (!request.targets.includes(ALL)) this.projects.registerProjectFile(request.cwd);
     const keys = this.resolve(request);
+    const message = request.targets.length ? undefined : this.describeSource(request.cwd);
     const errors = await forEachKey(keys, (key) => {
       const app = this.manager.get(key);
       return request.method === "start" ? app.start(request.env) : app.restart(request.env);
     });
-    if (keys.length) await sleep(SETTLE_MS);
-    return reply({ apps: await this.view(keys), errors });
+    if (keys.length) {
+      await sleep(SETTLE_MS);
+      await this.manager.settle(keys);
+    }
+    return reply({ apps: await this.view(keys), errors, message });
+  }
+
+  /** Sem alvo, a pessoa precisa saber de qual arquivo saiu a configuração. */
+  private describeSource(cwd: string): string | undefined {
+    const project = new TargetResolver(this.projects.list(), new Map()).projectAt(cwd);
+    return project?.fromFile ? `Usando ${path.join(project.path, PROJECT_FILE)}` : undefined;
   }
 
   private async stop(request: TargetQuery): Promise<DaemonReply> {

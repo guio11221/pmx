@@ -7,7 +7,7 @@ import type { AppConfig } from "../config/types.ts";
  * Aumente quando um pedido mudar de formato. O daemon continua na memória depois de uma
  * atualização, e um antigo interpretaria errado os pedidos da CLI nova.
  */
-export const PROTOCOL_VERSION = 5;
+export const PROTOCOL_VERSION = 6;
 
 export type AppStatus = "online" | "restarting" | "stopped" | "finished" | "errored";
 

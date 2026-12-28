@@ -149,6 +149,14 @@ export class ManagedApp {
     });
   }
 
+  /**
+   * Espera o que estiver em andamento. Depois de uma queda, a situação só muda quando os
+   * processos que sobraram são limpos; antes disso, o app ainda pareceria estar rodando.
+   */
+  async whenIdle(): Promise<void> {
+    await this.queue;
+  }
+
   clearLogs(): void {
     this.logs.clear();
   }

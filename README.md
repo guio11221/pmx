@@ -16,6 +16,15 @@ npm link
 
 ```powershell
 cd D:\loja
+pmx init
+pmx start
+```
+
+O `pmx init` descobre como o projeto roda e cria um `pmx.json` já configurado. O `pmx start` usa esse arquivo.
+
+Também dá para iniciar sem arquivo:
+
+```powershell
 pmx start "npm run dev" --name api --port 3000
 pmx list
 pmx logs api
@@ -24,7 +33,7 @@ pmx start api
 pmx delete api
 ```
 
-Os comandos têm os nomes do pm2: `start`, `stop`, `restart`, `delete` (`del`), `list` (`ls`, `l`, `ps`, `status`), `describe` (`show`, `info`), `monit`, `logs`, `flush` e `kill`. `pmx help` mostra as opções.
+Os comandos têm os nomes do pm2: `start`, `stop`, `restart`, `delete` (`del`), `list` (`ls`, `l`, `ps`, `status`), `describe` (`show`, `info`), `monit`, `logs`, `flush` e `kill`. `init` também existe no pm2, mas aqui gera um `pmx.json`. `pmx help` mostra as opções.
 
 Diferenças para o pm2: `start` em um app que já está rodando não o reinicia, e `start`, `stop` e `restart` sem alvo valem para o projeto da pasta atual.
 
@@ -75,17 +84,29 @@ O id começa em 0, não muda quando o daemon reinicia e não é reaproveitado se
 
 ### pmx.json
 
-Opcional. Fica na raiz do projeto e pode ir para o git; quem clonar só precisa de `pmx start`.
+Fica na raiz do projeto e pode ir para o git; quem clonar só precisa de `pmx start`. O `pmx init` cria o arquivo com todos os controles à vista:
 
 ```json
 {
+  "$schema": "https://raw.githubusercontent.com/guio11221/pmx/master/schema/pmx.schema.json",
   "name": "loja",
   "apps": {
-    "api": { "command": "npm run dev", "cwd": "api", "port": 3000 },
-    "front": { "command": "npm run dev", "cwd": "front", "env": { "API_URL": "http://localhost:3000" } }
+    "api": {
+      "command": "npm run dev",
+      "cwd": "api",
+      "port": 3000,
+      "health": "/health",
+      "maxMemory": null,
+      "autorestart": true,
+      "env": {}
+    }
   }
 }
 ```
+
+`null` é um controle desligado. Depois de editar o arquivo, use `pmx restart` para aplicar em quem já está rodando.
+
+O `init` reconhece Node (npm, pnpm, yarn e bun), Python, Laravel, Go, Rust e .NET. Se a pasta não for um projeto, ele procura nas subpastas, incluindo as de `apps`, `packages` e `services`. A porta só é preenchida se estiver no script ou como `PORT` no `.env`; nada mais do `.env` é copiado. Se a pasta já tem apps cadastrados, eles são levados para o arquivo, com os mesmos ids.
 
 | Campo | O que faz |
 | --- | --- |
@@ -112,7 +133,7 @@ Ficam em `%USERPROFILE%\.pmx` (ou na pasta de `PMX_HOME`): `config.json` (projet
 
 ```
 src/
-├── cli/        comando "pmx": um arquivo por comando, tabelas, logs e o painel monit
+├── cli/        comando "pmx": um arquivo por comando, tabelas, logs, o painel monit e a detecção do init
 ├── daemon/     processo em segundo plano
 │   ├── main.ts            monta as peças
 │   ├── DaemonServer.ts    recebe os pedidos da CLI
@@ -128,6 +149,7 @@ src/
 ├── system/     Windows: processos, árvore e portas
 ├── storage/    caminhos, JSON seguro e logs com rotação
 └── shared/     contrato entre a CLI e o daemon
+schema/         descrição dos campos do pmx.json para os editores
 ```
 
 `cli` e `daemon` não se importam; só compartilham o contrato e as camadas de baixo.

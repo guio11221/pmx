@@ -20,7 +20,7 @@ export function nameFromFolder(folder: string): string {
     .replace(/[\u0300-\u036f]/g, "") // Acentos, já separados das letras pelo NFD.
     .replace(/[^a-z0-9_-]+/g, "-")
     .replace(/^[-_]+|-+$/g, "");
-  return name || "projeto";
+  return name && name !== ALL ? name : "projeto";
 }
 
 /** Identifica um app em toda a máquina: "projeto/app". */

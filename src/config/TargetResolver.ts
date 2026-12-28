@@ -25,7 +25,7 @@ export class TargetResolver {
   resolve({ targets, cwd }: TargetQuery): string[] {
     const here = this.projectAt(cwd);
     if (!targets.length) {
-      if (!here) throw new Error("Nenhum projeto nesta pasta. Informe um id, um nome ou all.");
+      if (!here) throw new Error("Nenhum projeto nesta pasta. Crie a configuração com pmx init, ou informe um id, um nome ou all.");
       return this.appsOf(here);
     }
     return [...new Set(targets.flatMap((target) => this.resolveOne(target.toLowerCase(), here)))];
@@ -67,7 +67,7 @@ export class TargetResolver {
   }
 
   /** O projeto mais específico que contém a pasta. */
-  private projectAt(cwd: string): Project | undefined {
+  projectAt(cwd: string): Project | undefined {
     return this.projects
       .filter((p) => contains(p.path, cwd))
       .sort((a, b) => b.path.length - a.path.length)[0];
