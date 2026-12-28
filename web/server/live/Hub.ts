@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
 import type { FastifyBaseLogger } from "fastify";
 import type { WebSocket } from "ws";
-import { CLOSE_CODES, HEARTBEAT_MS, LINK_PROTOCOL, type AgentMessage, type LinkAction, type LinkApp, type LinkIssue, type LinkManage, type LinkRepo, type LinkSystem, type PanelMessage } from "../../../src/shared/link.ts";
+import { CLOSE_CODES, HEARTBEAT_MS, LINK_PROTOCOL, type AgentMessage, type LinkAction, type LinkApp, type LinkIssue, type LinkManage, type LinkRepo, type LinkSystem, type LinkTerminal, type PanelMessage } from "../../../src/shared/link.ts";
 import type { AppEvent, AppSettings } from "../../../src/shared/protocol.ts";
-import { MAX_LOGS, type LiveMessage, type LogTarget, type MachineInfo, type OverLimit, type PageMessage, type PanelApp } from "../../shared/api.ts";
+import { MAX_LOGS, TERMINAL_LOCKED, type LiveMessage, type LogTarget, type MachineInfo, type OverLimit, type PageMessage, type PanelApp } from "../../shared/api.ts";
 import { hashSecret } from "../auth/secrets.ts";
 import type { OpenSession, Sessions } from "../auth/Sessions.ts";
 import type { Database } from "../database.ts";
@@ -11,8 +11,9 @@ import type { Machine } from "../generated/client.ts";
 import type { IssueStore } from "./IssueStore.ts";
 import type { LimitWatcher } from "./LimitWatcher.ts";
 import type { Notifier } from "./Notifier.ts";
-import { number, readApps, readEvents, readIssues, readKey, readLogLines, readManage, readOutput, readRepoRequest, readRepos, readRun, readSystem, text } from "./readState.ts";
+import { number, readApps, readEvents, readIssues, readKey, readLogLines, readManage, readOutput, readRepoRequest, readRepos, readRun, readSystem, readTerminal, text } from "./readState.ts";
 import type { Recorder } from "./Recorder.ts";
+import { Terminals } from "./Terminals.ts";
 import type { UptimeStore } from "./UptimeStore.ts";
 
 const HELLO_TIMEOUT_MS = 10_000;
@@ -33,6 +34,7 @@ interface Agent {
   events: AppEvent[];
   /** Ausente até a primeira notícia. */
   repos?: LinkRepo[];
+  terminal?: LinkTerminal;
   /** Quem espera a resposta de cada ação. */
   pending: Map<string, (result: Result) => void>;
   alive: boolean;
@@ -62,6 +64,7 @@ export interface Stores {
 
 /** Liga as máquinas às páginas abertas: repassa a situação, os logs e as ações entre elas. */
 export class Hub {
+  readonly terminals: Terminals;
   private readonly db: Database;
   private readonly sessions: Sessions;
   private readonly recorder: Recorder;
@@ -84,6 +87,17 @@ export class Hub {
     this.uptime = uptime;
     this.limits = limits;
     this.log = log;
+    this.terminals = new Terminals({
+      tell: (page, machineId, message) => {
+        const agent = this.agentOf(page, machineId);
+        if (agent) send(agent.socket, message);
+      },
+      ask: async (page, machineId, message) => {
+        const agent = this.agentOf(page, machineId);
+        return agent ? this.ask(agent, message) : failed("A máquina está desconectada.");
+      },
+      infoOf: (page, machineId) => this.agentOf(page, machineId)?.terminal,
+    });
     this.timer = setInterval(() => void this.beat().catch((e) => log.error(e)), HEARTBEAT_MS);
   }
 
@@ -94,8 +108,18 @@ export class Hub {
     let queue = Promise.resolve();
     const timeout = setTimeout(() => socket.close(CLOSE_CODES.badToken), HELLO_TIMEOUT_MS);
     socket.on("message", (data) => {
+      const content = String(data);
+      // Um terminal não espera o banco: a letra digitada precisa aparecer na hora.
+      if (agent && content.startsWith('{"type":"terminal-')) {
+        try {
+          this.terminals.onAgentMessage(agent.machine.id, JSON.parse(content));
+        } catch (e) {
+          this.log.warn(e);
+        }
+        return;
+      }
       queue = queue.then(async () => {
-        const message = JSON.parse(String(data)) as AgentMessage;
+        const message = JSON.parse(content) as AgentMessage;
         if (agent) return this.onAgentMessage(agent, message);
         clearTimeout(timeout);
         agent = await this.welcome(socket, message);
@@ -125,6 +149,7 @@ export class Hub {
     socket.on("error", (e) => this.log.warn(e));
     socket.on("close", () => {
       this.pages.delete(page);
+      this.terminals.pageClosed(page);
       this.updateWatches();
     });
     this.sendMachines(page).catch((e) => this.log.error(e));
@@ -149,7 +174,9 @@ export class Hub {
   async recheckSessions(): Promise<void> {
     await Promise.all(
       [...this.pages].map(async (page) => {
-        if (!(await this.sessions.get(page.session.id))) page.socket.close(4401);
+        if (await this.sessions.get(page.session.id)) return;
+        this.terminals.signedOut(page);
+        page.socket.close(4401);
       }),
     );
   }
@@ -191,6 +218,7 @@ export class Hub {
         agent.apps = readApps(message.apps);
         const known = agent.repos;
         agent.repos = readRepos(message.repos);
+        agent.terminal = readTerminal(message.terminal);
         if (known) this.notifier.repos(agent.machine, known, agent.repos);
         const events = readEvents(message.events);
         agent.events = mergeEvents(agent.events, events);
@@ -241,7 +269,10 @@ export class Hub {
     } else if (message.type === "repo") {
       const id = String(message.id);
       send<LiveMessage>(page.socket, { type: "result", id, ...(await this.repo(page, message)) });
-    }
+    } else if (message.type === "terminal-open" || message.type === "terminal-attach") {
+      const id = String(message.id);
+      send<LiveMessage>(page.socket, { type: "result", id, ...(await this.openTerminal(page, message)) });
+    } else if (message.type.startsWith("terminal-")) this.terminals.onPageMessage(page, message);
   }
 
   private async act(page: Page, { machineId, method, keys }: PageMessage & { type: "action" }): Promise<Result> {
@@ -299,6 +330,18 @@ export class Hub {
     return result;
   }
 
+  private async openTerminal(page: Page, message: PageMessage & { type: "terminal-open" | "terminal-attach" }): Promise<Result> {
+    if (message.type === "terminal-attach") return this.terminals.open(page, message);
+    const agent = this.agentOf(page, message.machineId);
+    const app = agent?.apps.find((a) => a.key === message.key);
+    const result = await this.terminals.open(page, message, app?.cwd);
+    if (agent && result.errors[0] !== TERMINAL_LOCKED) {
+      this.log.info({ user: page.session.user.id, machineId: agent.machine.id }, "terminal");
+      await this.audit(page, agent.machine.id, [app?.key ?? ""], "terminal", agent.terminal && `como ${agent.terminal.user}`, result);
+    }
+    return result;
+  }
+
   /** Guarda quem fez o quê. Uma falha aqui não pode esconder a resposta da ação. */
   private async audit(page: Page, machineId: string, keys: string[], action: string, detail: string | undefined, { errors }: Result): Promise<void> {
     // A máquina responde "projeto/app: motivo", então cada app fica só com o dele.
@@ -321,7 +364,7 @@ export class Hub {
   }
 
   /** A máquina, se estiver conectada e for de quem está na página. */
-  private agentOf(page: Page, machineId: string): Agent | undefined {
+  private agentOf(page: Pick<Page, "session">, machineId: string): Agent | undefined {
     const agent = this.agents.get(machineId);
     return agent?.machine.userId === page.session.user.id ? agent : undefined;
   }
@@ -331,6 +374,7 @@ export class Hub {
     const { id, userId } = agent.machine;
     if (this.agents.get(id) !== agent) return; // Outra conexão já assumiu.
     this.agents.delete(id);
+    this.terminals.machineGone(id);
     this.uptime.disconnected(id);
     this.limits.forget(id);
     if (!this.closing) this.notifier.offline(agent.machine).catch((e) => this.log.error(e));
@@ -457,5 +501,6 @@ function toInfo(machine: Machine, agent: Agent | undefined, overLimits: OverLimi
     events: agent?.events ?? [],
     overLimits,
     repos: agent?.repos ?? [],
+    terminal: agent?.terminal,
   };
 }

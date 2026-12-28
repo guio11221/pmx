@@ -13,7 +13,7 @@ const GAP = 4;
 const MARGIN = 8;
 
 /** Um botão "⋯" com as ações que não cabem na linha. Fica preso à janela, então uma tabela com rolagem não o corta. */
-export function Menu({ label, items }: { label: string; items: Array<MenuItem | false | undefined> }): ReactNode {
+export function Menu({ label, icon = "more", items }: { label: string; icon?: IconName; items: Array<MenuItem | false | undefined> }): ReactNode {
   const [place, setPlace] = useState<{ top: number; right: number }>();
   const root = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -58,7 +58,7 @@ export function Menu({ label, items }: { label: string; items: Array<MenuItem | 
   };
   return (
     <div className="menu" ref={root} onKeyDown={onKey} onClick={(e) => e.stopPropagation()}>
-      <button ref={button} type="button" className="icon-button" aria-haspopup="menu" aria-expanded={open} aria-label={label} title={label} onClick={toggle}><Icon name="more" /></button>
+      <button ref={button} type="button" className="icon-button" aria-haspopup="menu" aria-expanded={open} aria-label={label} title={label} onClick={toggle}><Icon name={icon} /></button>
       {place && (
         <div ref={list} className="menu-list" role="menu" style={place}>
           {items.map((item) => item && (

@@ -1,4 +1,4 @@
-import type { LinkApp, LinkCommit, LinkIssue, LinkLogLine, LinkManage, LinkRepo, LinkSystem, RepoProblem, RepoQuestion, RepoRequest } from "../../../src/shared/link.ts";
+import type { LinkApp, LinkCommit, LinkIssue, LinkLogLine, LinkManage, LinkRepo, LinkSystem, LinkTerminal, RepoProblem, RepoQuestion, RepoRequest } from "../../../src/shared/link.ts";
 import type { AppEvent, AppInside, AppSettings, HttpUsage, InsideRequest } from "../../../src/shared/protocol.ts";
 
 /**
@@ -246,6 +246,12 @@ export function readIssues(value: unknown): LinkIssue[] {
 
 export function readLogLines(value: unknown): LinkLogLine[] {
   return list(value, 5000).map((line) => ({ source: line.source === "error" ? "error" : "out", text: clean(line.text, MAX_LOG_TEXT), at: optional(line.at, number) || undefined }));
+}
+
+export function readTerminal(value: unknown): LinkTerminal | undefined {
+  if (typeof value !== "object" || value === null) return undefined;
+  const { enabled, user } = value as Fields;
+  return { enabled: enabled === true, user: text(user) };
 }
 
 export function readKey(value: unknown): string | undefined {

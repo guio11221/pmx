@@ -143,7 +143,9 @@ Esvazia os logs e apaga as cópias antigas. Sem alvo, vale para todos.
 ## pmx link
 
 ```
-pmx link [<endereço> <token>] [--insecure]
+pmx link [<endereço> <token>] [--insecure] [--terminal]
+pmx link --terminal
+pmx link --no-terminal
 pmx link --restart
 ```
 
@@ -152,6 +154,8 @@ Conecta esta máquina a um [painel web](../guia/painel-web.md). O painel mostra 
 | Opção | O que faz |
 | --- | --- |
 | `--insecure` | Aceita um endereço sem https fora deste computador. O token passa aberto pela rede |
+| `--terminal` | Permite [abrir um terminal](../guia/painel-web.md#terminal) deste computador pelo painel |
+| `--no-terminal` | Tira essa permissão e fecha os terminais abertos |
 | `--restart` | Reinicia a conexão com o painel já configurado, sem mexer nos apps. Use depois de atualizar o PMX |
 
 Se o painel recusar o token, a conexão anterior é mantida.

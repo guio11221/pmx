@@ -139,6 +139,16 @@ export function authRoutes(app: FastifyInstance, db: Database, sessions: Session
     return {};
   });
 
+  /** Um terminal dá acesso ao servidor inteiro, então ter a página aberta não basta. */
+  app.post<{ Body: { password: string; code?: string } }>("/api/terminal/unlock", body({ password: typedPassword }, { code }), async (request) => {
+    const { id, user } = request.session!;
+    await confirmPassword(user, request.body.password);
+    if (user.twoFactorSecret && !(await twoFactor.check(user, request.body.code ?? ""))) throw new HttpError(400, "Código incorreto ou já usado. Espere o próximo e tente de novo.");
+    limiter.clear(user.id);
+    hub.terminals.unlock(id);
+    return {};
+  });
+
   app.post<{ Body: { current: string; next: string } }>(
     "/api/password",
     body({ current: typedPassword, next: password }),

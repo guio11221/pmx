@@ -199,17 +199,34 @@ export type RepoRequest =
   /** Responde assim que começa. O andamento vai no `sync` do repositório. */
   | { type: "sync"; options: SyncOptions };
 
+/** O terminal da máquina pelo painel. */
+export interface LinkTerminal {
+  /** Alguém liberou nela, com "pmx link --terminal". */
+  enabled: boolean;
+  /** Com que usuário ele abre. */
+  user: string;
+}
+
+export const MAX_TERMINAL_COLS = 500;
+export const MAX_TERMINAL_ROWS = 300;
+/** Quanto pode ir em uma mensagem só. Um texto colado maior vai em partes. */
+export const MAX_TERMINAL_INPUT = 32_000;
+
 export type LinkAction = "start" | "stop" | "restart";
 
 export type AgentMessage =
   /** Sempre a primeira. O token vai aqui, e não no endereço, para não parar no log de um proxy. */
   | { type: "hello"; protocol: number; token: string; hostname: string; version: string }
   /** `daemon`: se o PMX está no ar. `events`: só os que ainda não foram enviados. */
-  | { type: "state"; now: number; daemon: boolean; apps: LinkApp[]; events: AppEvent[]; system?: LinkSystem; issues?: LinkIssue[]; repos?: LinkRepo[] }
+  | { type: "state"; now: number; daemon: boolean; apps: LinkApp[]; events: AppEvent[]; system?: LinkSystem; issues?: LinkIssue[]; repos?: LinkRepo[]; terminal?: LinkTerminal }
   /** `reset`: são as linhas antigas, e não uma continuação. */
   | { type: "log"; key: string; reset: boolean; lines: LinkLogLine[] }
   /** `output`: o que uma ação do app devolveu, ou um perfil em JSON. */
-  | { type: "result"; id: string; errors: string[]; output?: string };
+  | { type: "result"; id: string; errors: string[]; output?: string }
+  /** `reset`: é tudo o que estava na tela, e não uma continuação. */
+  | { type: "terminal-data"; terminal: string; data: string; reset: boolean }
+  /** `problem`: ele nem chegou a abrir. */
+  | { type: "terminal-exit"; terminal: string; problem?: string };
 
 export type PanelMessage =
   | { type: "welcome"; machine: string }
@@ -221,7 +238,17 @@ export type PanelMessage =
   /** Só para um app que tem `settings`. */
   | { type: "manage"; id: string; key: string; manage: LinkManage }
   /** Só para um repositório que a máquina enviou em `repos`. */
-  | { type: "repo"; id: string; root: string; request: RepoRequest };
+  | { type: "repo"; id: string; root: string; request: RepoRequest }
+  /** Só para uma máquina que enviou `terminal`. `owner`: quem abriu, para só ele voltar a este terminal. */
+  | { type: "terminal-open"; id: string; terminal: string; owner: string; cols: number; rows: number; cwd?: string }
+  | { type: "terminal-attach"; id: string; terminal: string; owner: string }
+  /** Ninguém mais está olhando. */
+  | { type: "terminal-detach"; terminal: string }
+  | { type: "terminal-input"; terminal: string; data: string }
+  | { type: "terminal-size"; terminal: string; cols: number; rows: number }
+  /** Quanto a página já desenhou. */
+  | { type: "terminal-read"; terminal: string; count: number }
+  | { type: "terminal-close"; terminal: string };
 
 /** Situação do agente, para o "pmx link". */
 export interface AgentStatus {

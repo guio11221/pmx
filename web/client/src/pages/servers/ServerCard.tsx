@@ -4,6 +4,7 @@ import { Icon } from "@/components/Icon.tsx";
 import { Menu } from "@/components/Menu.tsx";
 import { offText } from "@/components/OffNotice.tsx";
 import { serverPath } from "@/lib/route.ts";
+import { usePanel } from "@/live/PanelContext.ts";
 import { useAppControls } from "@/live/useAppControls.ts";
 import { RemoveMachine, RenewToken } from "./ServerDialogs.tsx";
 import { ServerMeters, ServerStatus, specsOf } from "./ServerStatus.tsx";
@@ -12,6 +13,7 @@ import { ServerMeters, ServerStatus, specsOf } from "./ServerStatus.tsx";
 export function ServerCard({ machine, chosen, onChoose }: { machine: MachineInfo; chosen: boolean; onChoose: () => void }): ReactNode {
   const [dialog, setDialog] = useState<"token" | "remove">();
   const { start, stop, restart } = useAppControls();
+  const { openTerminal } = usePanel();
   const { apps } = machine;
   const placed = apps.map((app) => ({ machine, app }));
   // Sem apps, ou com o PMX desligado, não há em que mexer.
@@ -25,6 +27,7 @@ export function ServerCard({ machine, chosen, onChoose }: { machine: MachineInfo
         <ServerStatus machine={machine} />
         <Menu label={`Ações de ${machine.name}`} items={[
           { label: "Ver o histórico", icon: "events", onSelect: () => { location.hash = serverPath(machine.id); } },
+          machine.terminal?.enabled && { label: "Abrir terminal", icon: "terminal", onSelect: () => openTerminal(machine.id) },
           { label: "Iniciar os parados", icon: "start", disabled: idle, onSelect: () => start(placed) },
           { label: "Reiniciar todos os apps", icon: "restart", disabled: idle, onSelect: () => restart(placed) },
           { label: "Parar todos os apps", icon: "stop", disabled: idle, onSelect: () => stop(placed) },

@@ -51,6 +51,7 @@ Os apps aparecem no painel na mesma hora. Gere um token para cada computador: do
 | **Problemas** | Erros e quedas, com os iguais agrupados |
 | **Logs** | O log de todos os apps juntos, ao vivo ou nos arquivos |
 | **Eventos** | O que iniciou, parou, caiu ou travou, e o que cada pessoa fez pelo painel |
+| **Terminal** | O [terminal](#terminal) dos servidores, em abas |
 | **Avisos** | O que avisar, para onde, e os limites de consumo |
 
 Se o PMX de um servidor estiver desligado ou sem contato, os apps dele continuam no menu e na tabela, como **desligado**, e os botões de iniciar e parar ficam desativados. O painel não consegue abrir o PMX à distância: rode `pmx list` no servidor, e ele se reconecta sozinho.
@@ -95,6 +96,29 @@ O painel ao lado tem quatro abas:
 O que você muda em **Configurar** fica gravado no `pmx.json` do projeto, no servidor. Vale na hora, menos a porta e as métricas, que esperam o app reiniciar. O arquivo é regravado com recuo de 2 espaços, então pode aparecer no Git. O comando, a pasta e o `env` só mudam na própria máquina.
 
 Limpar logs, encerrar um processo e parar vários apps pedem confirmação. Tudo o que se faz pelo painel fica em **Eventos › Feito pelo painel**, com o nome de quem fez.
+
+## Terminal
+
+Um terminal de verdade do servidor, no navegador: cores, Ctrl+C e programas de tela cheia, como `htop` e `vim`. Ele vem desligado. Para liberar, rode no servidor:
+
+```powershell
+pmx link --terminal
+```
+
+Depois, abra a tela **Terminal**. O **⋯** de um servidor também abre um, e o de um app abre direto na pasta dele.
+
+O shell roda com o usuário que iniciou o PMX. Se foi o `root`, **quem abre o terminal pode fazer qualquer coisa no servidor**. Por isso:
+
+- Só dá para liberar no próprio servidor. Ninguém liga isso pelo painel. `pmx link --no-terminal` desliga e fecha os que estiverem abertos.
+- Abrir pede a senha da conta de novo e, com a [verificação em duas etapas](#verificação-em-duas-etapas), o código. Depois de 30 minutos sem digitar, pede outra vez.
+- Quem abriu, e quando, fica em **Eventos › Feito pelo painel**. O que foi digitado e o que apareceu não são guardados pelo painel.
+- Sair da conta fecha os terminais.
+
+Trocar de tela, recarregar a página ou reiniciar o painel não interrompe nada: o terminal volta como estava. Se ninguém voltar em 5 minutos, ele é encerrado. Reiniciar a conexão, com `pmx link --restart` ou `pmx kill`, também fecha os terminais. Para algo demorado, use o `tmux` ou o próprio PMX.
+
+Com texto selecionado, Ctrl+C copia. Sem seleção, interrompe o programa. Ctrl+V cola. São até 12 terminais por servidor.
+
+No Linux, o PMX usa o comando `script`, que vem no pacote `util-linux`. No Windows, é preciso o Windows 10 1809 ou mais novo.
 
 ## Sincronizar com o GitHub
 
@@ -218,13 +242,14 @@ A conta é feita a cada minuto e recomeça se o painel reiniciar.
 | Configurações do app, como porta e limite de memória | Sim | Não |
 | Pasta, ramo, endereço do repositório e os últimos commits de cada projeto | Sim | Não |
 | Senha ou token do Git | Só passa por ele | Não |
+| O que se digita e aparece no terminal | Só passa por ele | Não |
 | O que cada pessoa fez pelo painel | – | 30 dias |
 | Navegador e IP de cada login aberto | – | Enquanto ele valer. Os vencidos são apagados no login seguinte |
 | `env` do `pmx.json` | Não | Não |
 
 Se os seus apps escrevem senhas ou dados de clientes nas mensagens de erro, eles vão junto para o banco e para o webhook.
 
-O painel só age sobre apps já cadastrados na máquina. Ele só executa as ações que o próprio app criou e os comandos da [sincronização](#sincronizar-com-o-github). Não há como enviar um comando novo por ele, nem encerrar um processo que não seja do app, nem ler um arquivo que não seja do log dele.
+Sem o [terminal](#terminal) liberado, o painel só age sobre apps já cadastrados na máquina. Ele só executa as ações que o próprio app criou e os comandos da [sincronização](#sincronizar-com-o-github). Não há como enviar um comando novo por ele, nem encerrar um processo que não seja do app, nem ler um arquivo que não seja do log dele.
 
 ## Deixar na internet
 
@@ -234,6 +259,8 @@ O painel só age sobre apps já cadastrados na máquina. Ele só executa as aç�
 4. Ligue a [verificação em duas etapas](#verificação-em-duas-etapas).
 
 O painel só acredita no IP informado pelo seu proxy. Sem o `TRUST_PROXY` certo, todos os visitantes parecem vir do mesmo lugar e dividem o limite de tentativas de login.
+
+Só libere o [terminal](#terminal) com https e com a verificação em duas etapas ligada: quem entrar na sua conta entra também no servidor.
 
 Sem https, o `pmx link` recusa endereços de fora do próprio computador, porque o token passaria aberto pela rede. Em uma rede de confiança, `--insecure` permite.
 

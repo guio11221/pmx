@@ -8,6 +8,7 @@ const PATHS = {
   apps: "M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5l8-4.5M12 12v9",
   issues: "M12 4l9 16H3zM12 10v4M12 17h.01",
   logs: "M4 6h16M4 10h10M4 14h16M4 18h8",
+  terminal: "M4 5h16v14H4zM7.5 9.5L10 12l-2.5 2.5M12 15h4",
   events: "M12 7v5l3 2M21 12a9 9 0 1 1-18 0a9 9 0 0 1 18 0",
   alerts: "M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4",
   user: "M16 8a4 4 0 1 1-8 0a4 4 0 0 1 8 0M4 21a8 8 0 0 1 16 0",

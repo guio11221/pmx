@@ -87,12 +87,12 @@ export function PasswordField({ label, hint, known, ...input }: FieldProps & {
 }
 
 /** O código do celular. Com os 6 dígitos, o formulário segue sozinho. */
-export function CodeField({ recovery }: { recovery?: boolean }): ReactNode {
+export function CodeField({ recovery, waits }: { recovery?: boolean; /** Há outro campo antes dele. */ waits?: boolean }): ReactNode {
   return recovery ? <Field key="recovery" label="Código de recuperação" name="code" autoComplete="off" maxLength={20} autoFocus />
     : (
       <label key="app" className="field code-field">
         <span>Código do aplicativo</span>
-        <input required name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" title="Os 6 números do aplicativo" maxLength={6} autoFocus
+        <input required name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" title="Os 6 números do aplicativo" maxLength={6} autoFocus={!waits}
           onChange={({ target }) => /^\d{6}$/.test(target.value) && target.form!.requestSubmit()} />
       </label>
     );
