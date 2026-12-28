@@ -7,11 +7,11 @@ import { EventTable } from "@/components/EventTable.tsx";
 import { OffNotice } from "@/components/OffNotice.tsx";
 import { Menu } from "@/components/Menu.tsx";
 import { PageHead } from "@/components/PageHead.tsx";
-import { Empty, Panel } from "@/components/Panel.tsx";
+import { Empty, Panel, Section } from "@/components/Panel.tsx";
 import { ProcessList } from "@/components/ProcessList.tsx";
 import { Status } from "@/components/Status.tsx";
 import { splitKey } from "@/lib/format.ts";
-import { APP_PAGES, appPath, type AppPage as Tab } from "@/lib/route.ts";
+import { APP_PAGES, appPath, projectPath, serverPath, type AppPage as Tab } from "@/lib/route.ts";
 import { targetId } from "@/lib/target.ts";
 import { issuesOf, usePanel } from "@/live/PanelContext.ts";
 import { useAppControls } from "@/live/useAppControls.ts";
@@ -34,7 +34,7 @@ export function AppPage({ target, tab, log, targets }: { target: LogTarget; tab:
   const { project, name } = splitKey(target.key);
   return (
     <>
-      <PageHead icon="apps" title={name} state={app && <Status app={app} busy={busy.get(id)} />} note={machine ? `${project}, em ${machine.name}` : project}>
+      <PageHead trail={[...(machine ? [{ label: machine.name, href: serverPath(machine.id) }] : []), ...(project !== name ? [{ label: project, href: projectPath(project) }] : [])]} title={name} state={app && <Status app={app} busy={busy.get(id)} />}>
         {machine && app && <><AppActions machine={machine} app={app} /><Menu label="Mais ações" items={menu({ machine, app }).filter((item) => item && /^(Zerar|Limpar|Abrir terminal)/.test(item.label))} /></>}
       </PageHead>
       <nav className="tabs" aria-label={`Telas de ${name}`}>
@@ -53,9 +53,9 @@ export function AppPage({ target, tab, log, targets }: { target: LogTarget; tab:
     if (!machine || !app) return <Panel><Empty>Este app não existe mais. <a href="#/servers">Ver servidores</a></Empty></Panel>;
     if (tab === "logs") return <LogExplorer key={id} log={log} targets={targets} online={!app.off} />;
     if (tab === "actions") return <ActionsTab key={id} machine={machine} app={app} />;
-    if (tab === "processes") return <Panel><ProcessList machine={machine} app={app} /></Panel>;
-    if (tab === "settings") return <Panel title="Configurações"><AppSettingsForm key={id} machine={machine} app={app} /></Panel>;
-    if (tab === "events") return <><Panel title="O que aconteceu"><EventTable target={target} /></Panel><Panel title="Feito pelo painel"><ActivityTable target={target} /></Panel></>;
+    if (tab === "processes") return <Panel flush><ProcessList machine={machine} app={app} /></Panel>;
+    if (tab === "settings") return <Section title="Configurações" note="Vale para este app, neste servidor. O comando, a pasta e as variáveis só mudam na própria máquina."><AppSettingsForm key={id} machine={machine} app={app} /></Section>;
+    if (tab === "events") return <><Panel title="O que aconteceu" flush><EventTable target={target} /></Panel><Panel title="Feito pelo painel" flush><ActivityTable target={target} /></Panel></>;
     return <AppDashboard key={id} machine={machine} app={app} />;
   }
 }

@@ -1,10 +1,9 @@
 import type { ReactNode } from "react";
-import { Icon, type IconName } from "./Icon.tsx";
+import { Icon } from "./Icon.tsx";
 
 interface Props {
   label: string;
   value: string;
-  icon?: IconName;
   note?: string;
   bad?: boolean;
   href?: string;
@@ -13,10 +12,10 @@ interface Props {
 }
 
 /** Um indicador. */
-export function Stat({ label, value, icon, note, bad, href, children }: Props): ReactNode {
+export function Stat({ label, value, note, bad, href, children }: Props): ReactNode {
   const content = (
     <>
-      <span className="stat-label">{label}{icon && <span className="tile" data-bad={bad || undefined}><Icon name={icon} /></span>}</span>
+      <span className="stat-label">{label}</span>
       <p><strong className={bad ? "bad" : undefined}>{value}</strong>{note && <span className="muted"> {note}</span>}</p>
       {children && <div className="stat-more">{children}</div>}
     </>

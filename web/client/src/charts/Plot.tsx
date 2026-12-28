@@ -52,7 +52,7 @@ export function Plot({ points, span, max, events = [] }: { points: Point[]; span
         .filter((e) => e.at > span.from && e.type !== "healthy")
         .map((e) => {
           const x = xOf(e.at, span);
-          return <line key={`${e.at} ${e.type}`} x1={x} x2={x} y1={0} y2={HEIGHT} className={EVENTS[e.type]?.bad ? "mark mark-bad" : "mark"} />;
+          return <line key={`${e.at} ${e.type}`} x1={x} x2={x} y1={0} y2={HEIGHT} className={EVENTS[e.type]?.kind === "bad" ? "mark mark-bad" : "mark"} />;
         })}
     </svg>
   );

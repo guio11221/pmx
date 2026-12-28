@@ -5,7 +5,7 @@ import { IssueList } from "./IssueList.tsx";
 export function IssuesPage(): ReactNode {
   return (
     <>
-      <PageHead icon="issues" title="Problemas" note="Erros dos logs e quedas dos apps, com os iguais agrupados" />
+      <PageHead title="Problemas" note="Erros dos logs e quedas dos apps, com os iguais agrupados" />
       <IssueList />
     </>
   );

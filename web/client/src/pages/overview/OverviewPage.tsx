@@ -8,7 +8,7 @@ import { Empty, Panel, Waiting } from "@/components/Panel.tsx";
 import { Segmented } from "@/components/Segmented.tsx";
 import { Delta, Stat } from "@/components/Stat.tsx";
 import { StatusLabel } from "@/components/Status.tsx";
-import { count, duration, megabytes, percent, plural } from "@/lib/format.ts";
+import { count, duration, megabytes, percent, plural, shortKey } from "@/lib/format.ts";
 import { serverPath } from "@/lib/route.ts";
 import { useSaved } from "@/lib/saved.ts";
 import { shareOf, uptimeText } from "@/lib/uptime.ts";
@@ -42,7 +42,7 @@ export function OverviewPage(): ReactNode {
   return (
     <>
       <PageHead
-        icon="overview" title="Visão geral"
+        title="Visão geral"
         state={projects.length > 0 && <StatusLabel kind={troubled ? "bad" : attention.length ? "wait" : "ok"}>{troubled ? `${plural(troubled, "projeto", "projetos")} com problema agora` : attention.length ? "Projetos no ar, com pontos de atenção" : "Todos os projetos estão bem"}</StatusLabel>}
         note={`${plural(projects.length, "projeto", "projetos")} e ${plural(apps.length, "app", "apps")} em ${plural(machines.length, "servidor", "servidores")}`}>
         <Segmented label="Período" options={PERIODS} value={period} onChange={setPeriod} />
@@ -71,7 +71,7 @@ export function OverviewPage(): ReactNode {
         </Panel>
         {loaded ? <Consumers apps={apps} /> : <Panel title="Quem mais consome"><Waiting problem={problem} /></Panel>}
       </div>
-      <Panel title="Atividade recente" tools={<a href="#/events">Ver todos</a>}><EventTable limit={RECENT_EVENTS} /></Panel>
+      <Panel title="Atividade recente" tools={<a href="#/events">Ver todos</a>} flush><EventTable limit={RECENT_EVENTS} /></Panel>
     </>
   );
 }
@@ -95,19 +95,19 @@ function PeriodStats({ period, loaded, apps, openIssues }: StatsProps): ReactNod
   const past = period === "day" ? "as 24 horas anteriores" : `os ${PERIODS[period]} anteriores`;
   return (
     <div className="stats">
-      <Stat icon="check" label="Disponibilidade" value={uptimeText(share)}>
+      <Stat label="Disponibilidade" value={uptimeText(share)}>
         {cells && <UptimeTrack cells={cells} label={`Todos os apps: ${uptimeText(share)} do tempo no ar`} />}
         {before?.share !== undefined && share !== undefined && <Delta now={share} before={before.share} format={points} past={past} moreIsBetter />}
       </Stat>
-      <Stat icon="events" label="Tempo fora do ar" value={!cells ? "–" : down ? duration(down * 1000) : "Nenhum"}>
-        <p className="stat-foot">{worst ? <>A maior parte em <b>{worst.key}</b></> : "Somando todos os apps"}</p>
+      <Stat label="Tempo fora do ar" value={!cells ? "–" : down ? duration(down * 1000) : "Nenhum"}>
+        <p className="stat-foot">{worst ? <>A maior parte em <b>{shortKey(worst.key)}</b></> : "Somando todos os apps"}</p>
         {before && <Delta now={down} before={before.down} format={(s) => duration(s * 1000)} past={past} />}
       </Stat>
-      <Stat icon="logs" label="Erros nos logs" value={cells ? count(errors) : "–"}>
+      <Stat label="Erros nos logs" value={cells ? count(errors) : "–"}>
         <p className="stat-foot">{plural(apps.filter((a) => a.errors > 0).length, "app com erros", "apps com erros")}</p>
         {before && <Delta now={errors} before={before.errors} format={count} past={past} />}
       </Stat>
-      <Stat icon="issues" label="Problemas em aberto" value={count(openIssues)} bad={openIssues > 0} href="#/issues"><p className="stat-foot">{openIssues ? "Erros iguais contam como um" : "Nada para resolver"}</p></Stat>
+      <Stat label="Problemas em aberto" value={count(openIssues)} bad={openIssues > 0} href="#/issues"><p className="stat-foot">{openIssues ? "Erros iguais contam como um" : "Nada para resolver"}</p></Stat>
     </div>
   );
 }

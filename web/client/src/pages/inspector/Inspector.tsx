@@ -77,7 +77,7 @@ function Summary({ machine, app }: PlacedApp): ReactNode {
   const own = inside ? ownMetrics(inside) : [];
   const span = liveSpan(machine);
   const mini = (label: string, value: string, points: Point[], max: number, note?: string) => (
-    <div className="mini"><span className="muted">{label}</span><strong>{value}</strong>{note && <small>{note}</small>}<Plot points={points} span={span} max={max} /></div>
+    <div className="mini"><span className="muted">{label}</span><Plot points={points} span={span} max={max} /><strong>{value}{note && <small>{note}</small>}</strong></div>
   );
   return (
     <>

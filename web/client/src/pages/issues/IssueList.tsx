@@ -4,7 +4,7 @@ import { ErrorBars } from "@/charts/ErrorBars.tsx";
 import { countErrors, sumErrors } from "@/charts/hours.ts";
 import { Empty, Panel } from "@/components/Panel.tsx";
 import { Segmented } from "@/components/Segmented.tsx";
-import { ago, count } from "@/lib/format.ts";
+import { ago, count, shortKey } from "@/lib/format.ts";
 import { issuePath } from "@/lib/route.ts";
 import { useApi } from "@/lib/useApi.ts";
 import { issuesOf, usePanel } from "@/live/PanelContext.ts";
@@ -61,9 +61,9 @@ export function IssueList({ target }: { target?: LogTarget }): ReactNode {
               <input type="checkbox" aria-label={`Escolher ${issue.title}`} checked={picked.has(issue.id)} onChange={(e) => toggle([issue.id], e.target.checked)} />
               <div className="issue-text">
                 <a href={issuePath(issue.id)}>{issue.title}</a>
-                <p className="muted"><span className="tag" data-kind={issue.kind}>{KINDS[issue.kind]}</span>{ago(issue.lastSeenAt)}{!target && `, em ${issue.key} (${nameOf.get(issue.machineId) ?? "?"})`}</p>
-                {issue.source && <code>{issue.source}</code>}
+                <p className="muted"><span className="tag" data-kind={issue.kind}>{KINDS[issue.kind]}</span>{!target && <span>{shortKey(issue.key)}{machines.length > 1 && ` em ${nameOf.get(issue.machineId) ?? "?"}`}</span>}{issue.source && <code>{issue.source}</code>}</p>
               </div>
+              <small className="issue-when">{ago(issue.lastSeenAt)}</small>
               <ErrorBars points={issue.hours} />
               <p className="issue-count"><strong>{count(issue.count)}</strong><small>{issue.count === 1 ? "vez" : "vezes"}</small></p>
             </li>

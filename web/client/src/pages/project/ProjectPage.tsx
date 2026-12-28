@@ -59,7 +59,7 @@ export function ProjectPage({ project, tab, log, targets, opened }: { project: s
   const select = (ids: string[], on: boolean) => setMarked((old) => new Set(on ? [...old, ...ids] : [...old].filter((id) => !ids.includes(id))));
   const head = (
     <>
-      <PageHead icon="apps" title={project} state={<StatusLabel kind={off ? "off" : attention.length ? "bad" : running.length === rows.length ? "ok" : "off"}>{off ? "desligado" : attention.length ? "precisa de atenção" : running.length === rows.length ? "tudo rodando" : `${running.length} de ${rows.length} rodando`}</StatusLabel>} note={`${plural(rows.length, "app", "apps")} em ${[...places.values()].map((m) => m.name).join(", ")}`}>
+      <PageHead trail={[{ label: "Processos", href: "#/servers" }]} title={project} state={<StatusLabel kind={off ? "off" : attention.length ? "bad" : running.length === rows.length ? "ok" : "off"}>{off ? "desligado" : attention.length ? "precisa de atenção" : running.length === rows.length ? "tudo rodando" : `${running.length} de ${rows.length} rodando`}</StatusLabel>} note={`${plural(rows.length, "app", "apps")} em ${[...places.values()].map((m) => m.name).join(", ")}`}>
         {running.length < rows.length && <button type="button" disabled={off} onClick={() => start(rows)}><Icon name="start" />Iniciar os parados</button>}
         {running.length > 0 && <button type="button" onClick={() => restart(rows.filter((r) => isActive(r.app)))}><Icon name="restart" />Reiniciar</button>}
         {running.length > 0 && <button type="button" onClick={() => stop(rows)}><Icon name="stop" />Parar</button>}
@@ -76,12 +76,12 @@ export function ProjectPage({ project, tab, log, targets, opened }: { project: s
       {head}
       <SyncNotices project={project} />
       <div className="stats">
-        <Stat icon="apps" label="Apps rodando" value={count(running.length)} note={`de ${count(rows.length)}`} />
-        <Stat icon="cpu" label="CPU somada" value={percent(sum(running.map((r) => r.app.cpuPercent)))} />
-        <Stat icon="memory" label="Memória somada" value={megabytes(sum(running.map((r) => r.app.memoryBytes)))} />
-        {requests.length > 0 && <Stat icon="events" label="Pedidos por minuto" value={count(sum(requests))} />}
-        <Stat icon="issues" label="Problemas em aberto" value={count(own.length)} bad={own.length > 0} />
-        <Stat icon="logs" label="Erros em 24 horas" value={errors ? count(countErrors(lastHours(errors))) : "–"} />
+        <Stat label="Apps rodando" value={count(running.length)} note={`de ${count(rows.length)}`} />
+        <Stat label="CPU somada" value={percent(sum(running.map((r) => r.app.cpuPercent)))} />
+        <Stat label="Memória somada" value={megabytes(sum(running.map((r) => r.app.memoryBytes)))} />
+        {requests.length > 0 && <Stat label="Pedidos por minuto" value={count(sum(requests))} />}
+        <Stat label="Problemas em aberto" value={count(own.length)} bad={own.length > 0} />
+        <Stat label="Erros em 24 horas" value={errors ? count(countErrors(lastHours(errors))) : "–"} />
       </div>
       {attention.length > 0 && <Panel title="Precisa de atenção" flush><Attention items={attention} /></Panel>}
       <Panel title="Apps" amount={plural(rows.length, "registro", "registros")} flush><ProcessTable groups={[{ id: project, title: "", rows: shown }]} grouping="project" sorting={sorting} onSort={setSorting} selected={new Set(selected.map((r) => r.id))} onSelect={select} opened={opened} /></Panel>
@@ -104,7 +104,7 @@ export function ProjectPage({ project, tab, log, targets, opened }: { project: s
           )}
         </Panel>
       </div>
-      <Panel title="Atividade recente"><EventTable project={project} limit={RECENT_EVENTS} /></Panel>
+      <Panel title="Atividade recente" flush><EventTable project={project} limit={RECENT_EVENTS} /></Panel>
       {selected.length > 0 && <SelectionBar rows={selected} onClear={() => setMarked(new Set())} />}
     </>
   );

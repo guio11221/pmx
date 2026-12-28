@@ -6,20 +6,20 @@ import { targetId } from "@/lib/target.ts";
 import { uptimeText } from "@/lib/uptime.ts";
 import type { AppHealth, ProjectHealth } from "./health.ts";
 
+const TITLES = ["No ar", "Tempo fora", "Erros", "CPU média", "Memória, pico"];
+
 /** Um projeto por linha: como ele está, como esteve no período e quanto consumiu. */
 export function ProjectHealthList({ projects, startLabel }: { projects: ProjectHealth[]; startLabel: string }): ReactNode {
   return (
     <ul className="health">
+      <li className="health-titles" aria-hidden="true"><span>Projeto</span><span>De {startLabel} até agora</span><p>{TITLES.map((title) => <span key={title}>{title}</span>)}</p></li>
       {projects.map(({ project, apps, cells, share, down, errors, cpu, memory }) => (
         <li key={project}>
           <div className="health-name">
             <h3><a href={projectPath(project)}>{project}</a></h3>
             <ul>{apps.map((app) => <AppChip key={targetId(app)} app={app} />)}</ul>
           </div>
-          <div className="uptime-chart">
-            <UptimeTrack cells={cells} label={`${project}: ${uptimeText(share)} do tempo no ar, ${plural(errors, "erro", "erros")}`} />
-            <p className="chart-axis" aria-hidden="true"><span>{startLabel}</span><span>agora</span></p>
-          </div>
+          <UptimeTrack cells={cells} label={`${project}: ${uptimeText(share)} do tempo no ar, ${plural(errors, "erro", "erros")}`} />
           <dl>
             <div><dt>No ar</dt><dd>{uptimeText(share)}</dd></div>
             <div><dt>Tempo fora</dt><dd className={down ? "bad" : undefined}>{down ? duration(down * 1000) : "nenhum"}</dd></div>

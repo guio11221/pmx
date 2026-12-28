@@ -10,6 +10,7 @@ import { useRoute } from "@/lib/route.ts";
 import { plural, splitKey } from "@/lib/format.ts";
 import { isInProject, placedApps, targetId, targetOf } from "@/lib/target.ts";
 import { useApi } from "@/lib/useApi.ts";
+import { useMedia } from "@/lib/useMedia.ts";
 import { PanelContext, type InspectorTab, type PanelState, type Question } from "@/live/PanelContext.ts";
 import { useLive } from "@/live/useLive.ts";
 import { AccountPage } from "@/pages/account/AccountPage.tsx";
@@ -46,6 +47,7 @@ type Overlay = "menu" | "search" | "connect";
 /** Tudo o que aparece depois do login: a conexão ao vivo, a moldura e a tela aberta. */
 export function ControlPanel({ user, onSignedOut }: { user: UserInfo; onSignedOut: () => void }): ReactNode {
   const route = useRoute();
+  const wide = useMedia("(min-width: 861px)");
   const [overlay, setOverlay] = useState<Overlay>();
   const [failure, setFailure] = useState("");
   const [notice, setNotice] = useState("");
@@ -111,6 +113,7 @@ export function ControlPanel({ user, onSignedOut }: { user: UserInfo; onSignedOu
     askRepo: ({ machine, repo: { root } }, request) => repo(machine.id, root, request).then(({ errors, ...rest }) => ({ ...rest, errors: errors.map((e) => (e === "Pedido inválido." ? OLD_PANEL : e)) })).finally(changed),
     openSync: setSyncing,
     openTerminal: (machineId, key) => { terminals.open(machineId, key); location.hash = "#/terminal"; },
+    openConnect: () => setOverlay("connect"),
     inspect: (target, tab = inspected?.tab ?? "summary") => setInspected({ target, tab }),
     confirm: (asked) => new Promise((resolve) => setQuestion({ ...asked, answer: (yes) => { setQuestion(undefined); resolve(yes); } })),
     // Uma ação que deu certo não apaga a falha de outra, feita quase junto.
@@ -123,9 +126,9 @@ export function ControlPanel({ user, onSignedOut }: { user: UserInfo; onSignedOu
   return (
     <PanelContext value={state}>
       <div className={connected ? "shell" : "shell offline"} data-inspecting={inspected ? "" : undefined}>
-        <Sidebar route={route} open={overlay === "menu"} onClose={close} onConnect={() => setOverlay("connect")} />
+        <Sidebar route={route} open={overlay === "menu"} onClose={close} onSearch={() => setOverlay("search")} onConnect={() => setOverlay("connect")} onSignOut={signOut} />
         <div className="stage">
-          <Topbar route={route} onMenu={() => setOverlay("menu")} onSearch={() => setOverlay("search")} onConnect={() => setOverlay("connect")} onSignOut={signOut} />
+          {!wide && <Topbar onMenu={() => setOverlay("menu")} onSearch={() => setOverlay("search")} onSignOut={signOut} />}
           <main>
             {!connected && <p className="problem" role="status">Sem conexão com o painel. Os dados podem estar desatualizados. Tentando de novo…</p>}
             {content()}

@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
 import type { LogTarget } from "@web/api.ts";
 import { EVENTS } from "@/lib/appStatus.ts";
-import { dateTime } from "@/lib/format.ts";
+import { clock, dayName, shortKey } from "@/lib/format.ts";
 import { appPath } from "@/lib/route.ts";
 import { isInProject } from "@/lib/target.ts";
 import { usePanel } from "@/live/PanelContext.ts";
+import { StatusLabel } from "./Status.tsx";
 import { Table } from "./Table.tsx";
 
 /** O que aconteceu com os apps, do mais novo para o mais antigo. Com `target` ou `project`, só com ele. */
@@ -17,13 +18,14 @@ export function EventTable({ target, project, limit }: { target?: LogTarget; pro
     .slice(0, limit);
   return (
     <Table
-      titles={["Quando", ...(target ? [] : ["App", "Servidor"]), "O quê", "Detalhe"]}
+      titles={["Hora", "O quê", ...(target ? [] : ["App", "Servidor"]), "Detalhe"]}
+      groups={events.map(({ event }) => dayName(event.at))}
       empty="Nada aconteceu ainda, ou nenhum servidor está conectado."
       rows={events.map(({ machine, event }) => [
-        <time className="muted">{dateTime(event.at)}</time>,
-        ...(target ? [] : [<a href={appPath(machine.id, event.app)}>{event.app}</a>, machine.name]),
-        <span className={EVENTS[event.type]?.bad ? "bad" : ""}>{EVENTS[event.type]?.label ?? event.type}</span>,
-        event.detail ?? "",
+        <time className="muted">{clock(event.at)}</time>,
+        <StatusLabel kind={EVENTS[event.type]?.kind ?? "off"}>{EVENTS[event.type]?.label ?? event.type}</StatusLabel>,
+        ...(target ? [] : [<a href={appPath(machine.id, event.app)}>{shortKey(event.app)}</a>, machine.name]),
+        event.detail && <code className="muted">{event.detail}</code>,
       ])}
     />
   );

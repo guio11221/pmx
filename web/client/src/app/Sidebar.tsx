@@ -6,13 +6,23 @@ import type { Route } from "@/lib/route.ts";
 import { useSaved } from "@/lib/saved.ts";
 import { useMedia } from "@/lib/useMedia.ts";
 import { usePanel } from "@/live/PanelContext.ts";
+import { Pending, UserMenu } from "./AccountMenus.tsx";
 import { MENU } from "./menu.ts";
 import { ServerNav } from "./ServerNav.tsx";
 
 const isFolded = (value: unknown): value is boolean => typeof value === "boolean";
 
-/** O menu e os servidores, com os projetos deles. Pode ficar só com os ícones. No celular, abre inteiro por cima da página. */
-export function Sidebar({ route, open, onClose, onConnect }: { route: Route; open: boolean; onClose: () => void; onConnect: () => void }): ReactNode {
+interface Props {
+  route: Route;
+  open: boolean;
+  onClose: () => void;
+  onSearch: () => void;
+  onConnect: () => void;
+  onSignOut: () => void;
+}
+
+/** A busca, o menu, os servidores com os projetos deles e a conta. Pode ficar só com os ícones. No celular, abre inteiro por cima da página. */
+export function Sidebar({ route, open, onClose, onSearch, onConnect, onSignOut }: Props): ReactNode {
   const { issues } = usePanel();
   const [saved, setFolded] = useSaved("pmx-folded-menu", false, isFolded);
   const wide = useMedia("(min-width: 861px)");
@@ -43,7 +53,8 @@ export function Sidebar({ route, open, onClose, onConnect }: { route: Route; ope
     <>
       {open && <button type="button" className="sidebar-shade" aria-label="Fechar o menu" onClick={onClose} />}
       <nav className={open ? "sidebar open" : "sidebar"} data-folded={folded || undefined} aria-label="Menu" onPointerOver={showTip} onPointerLeave={hideTip} onFocus={showTip} onBlur={hideTip} onClick={hideTip}>
-        <header><a href="#/servers" className="home" aria-label="PMX, processos">{folded ? <LogoMark /> : <Logo />}</a></header>
+        <header><a href="#/servers" className="home" aria-label="PMX, processos">{folded ? <LogoMark /> : <Logo />}</a>{wide && !folded && <Pending />}</header>
+        {wide && <button type="button" className="search-button" data-name="Buscar (Ctrl K)" aria-label="Buscar app ou tela" onClick={onSearch}><Icon name="search" />{!folded && <><span>Buscar</span><kbd>Ctrl K</kbd></>}</button>}
         <div className="sidebar-scroll" onScroll={hideTip}>
           <ul>
             {MENU.map(({ page: id, icon, label }) => (
@@ -59,9 +70,9 @@ export function Sidebar({ route, open, onClose, onConnect }: { route: Route; ope
         </div>
         {wide && (
           <footer>
-            <button type="button" className="nav-link" data-name="Abrir o menu (Ctrl B)" aria-expanded={!folded} onClick={() => setFolded(!saved)}>
-              <Icon name="sidebar" /><span className={folded ? "sr-only" : undefined}>{folded ? "Abrir o menu" : "Recolher o menu"}</span>{!folded && <kbd>Ctrl B</kbd>}
-            </button>
+            {folded && <Pending />}
+            <UserMenu onSignOut={onSignOut} />
+            <button type="button" className="icon-button" data-name="Abrir o menu (Ctrl B)" title={folded ? undefined : "Recolher o menu (Ctrl B)"} aria-label={folded ? "Abrir o menu" : "Recolher o menu"} aria-expanded={!folded} onClick={() => setFolded(!saved)}><Icon name="sidebar" /></button>
           </footer>
         )}
         {folded && tip && <div className="nav-tip" style={{ top: tip.top }} aria-hidden="true">{tip.text}</div>}

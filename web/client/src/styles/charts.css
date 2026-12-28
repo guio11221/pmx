@@ -5,12 +5,12 @@
 .plot-lines .mark-bad { stroke: var(--bad); stroke-width: 1.5; }
 
 figcaption { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
-figcaption strong { font: 600 19px/1.3 var(--display); }
+figcaption strong { font: 600 18px/1.3 var(--display); }
 figcaption > :last-child { margin-left: auto; }
 .chart-wait { min-height: 216px; }
 .plot { position: relative; height: 160px; border-bottom: 1px solid var(--rule-strong); background: repeating-linear-gradient(to bottom, var(--rule) 0 1px, transparent 1px 25%); }
 .plot .plot-lines { position: absolute; inset: 0; height: 100%; }
-.chart-top { position: absolute; top: 3px; left: 0; padding-right: 6px; background: var(--panel); color: var(--ink-2); font-size: 11.5px; }
+.chart-top { position: absolute; top: 3px; left: 0; padding-right: 6px; background: var(--page); color: var(--ink-2); font-size: 11.5px; }
 .limit { position: absolute; left: 0; right: 0; border-top: 1.5px dashed var(--ink-2); }
 .cross { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--ink-2); }
 .tip { position: absolute; top: 6px; margin: 0 8px; padding: 4px 9px; border-radius: var(--radius-small); background: var(--ink); color: var(--page); font-size: 12px; white-space: nowrap; pointer-events: none; }
@@ -44,7 +44,7 @@ figcaption > :last-child { margin-left: auto; }
 .bars > span:hover { background: var(--raised); }
 .bars i { width: 100%; max-width: 28px; margin: 0 auto; border-radius: 3px 3px 0 0; background: var(--level-error); }
 .bars i[data-empty] { border-radius: 0; background: var(--rule-strong); }
-.bars-chart .bars { height: 116px; }
+.bars-chart .bars { height: 88px; }
 
 /* Disponibilidade */
 .uptime-bars { position: relative; display: flex; gap: 2px; height: 30px; }
@@ -60,22 +60,36 @@ figcaption > :last-child { margin-left: auto; }
 .uptime-list .uptime-bars { height: 18px; }
 .uptime-list li:not(:last-child) .chart-axis { display: none; }
 
-/* Tela Apps */
-.app-day > header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
-.app-day > header > :last-child { margin-left: auto; }
-.day-grid { display: grid; grid-template-columns: 1.3fr 1.3fr 1fr 1fr; gap: 16px 32px; }
-.day-grid section { min-width: 0; }
-.day-grid h3 { margin-bottom: 8px; color: var(--ink-2); font-size: 12px; font-weight: 400; }
-.day-line .plot-lines { height: 30px; border-bottom: 1px solid var(--rule); }
-.day-line span { font-size: 11.5px; }
-
-@media (max-width: 1100px) {
-  .day-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* Tela Apps: o dia de cada app em uma linha. */
+.apps-table :is(th, td) { padding: 9px 28px 9px 0; vertical-align: middle; }
+.apps-table :is(th, td):first-child { padding-left: var(--gutter); }
+.apps-table :is(th, td):last-child { padding-right: var(--gutter); }
+.apps-table tbody tr:last-child td { padding-bottom: 9px; border-bottom: 1px solid var(--rule); }
+.apps-table tbody tr:hover { background: var(--well); }
+.apps-table tbody th { width: 17%; color: var(--ink); font-size: 14px; }
+.apps-table tbody th a { color: inherit; }
+.apps-table tbody th small { display: block; }
+.apps-table td:nth-child(2) { width: 1%; }
+.apps-table td:nth-child(3) { width: 27%; }
+.apps-table .hour-map { grid-template-columns: repeat(24, minmax(0, 1fr)); }
+.apps-table .hour-map > span { height: 20px; border-radius: 2px; }
+.day-line { display: grid; grid-template-columns: minmax(60px, 1fr) minmax(48px, auto); align-items: center; gap: 12px; }
+.day-line > span { font-weight: 600; text-align: right; white-space: nowrap; }
+.day-line .plot-lines, .day-line .bars { height: 26px; }
+.day-line .bars { gap: 1px; }
+.day-line .bars i { border-radius: 1px 1px 0 0; }
+@container stage (max-width: 900px) {
+  /* Cada app vira um bloco, com o nome de cada medida ao lado dela. */
+  .apps-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .apps-table :is(table, tbody) { display: block; }
+  .apps-table tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 24px; padding: 14px var(--gutter); border-bottom: 1px solid var(--rule); }
+  .apps-table tbody tr:nth-child(n) :is(th, td):nth-child(n) { width: auto; padding: 0; border: 0; }
+  .apps-table tbody tr td:nth-child(2) { justify-self: end; }
+  .apps-table tbody tr td:is(:nth-child(3), :nth-child(4)) { grid-column: 1 / 3; }
+  .apps-table td[data-title]::before { content: attr(data-title); display: block; margin-bottom: 3px; color: var(--ink-2); font-size: 12px; }
 }
+
 @media (max-width: 860px) {
   .week-day { grid-template-columns: 46px repeat(24, minmax(0, 1fr)); gap: 1px; }
   .week-day > span:not(:first-child) { border-radius: 1px; }
-}
-@media (max-width: 520px) {
-  .day-grid { grid-template-columns: minmax(0, 1fr); }
 }

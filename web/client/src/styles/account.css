@@ -1,7 +1,7 @@
 .sign-in { flex: none; display: grid; align-content: center; gap: 24px; width: min(392px, 100% - 32px); min-height: 100vh; padding: 32px 0 12vh; }
 .sign-in .logo { justify-self: center; height: 32px; }
 .sign-in > button { justify-self: center; }
-.welcome { max-width: 640px; padding: 28px; }
+.welcome { max-width: 680px; padding: 40px var(--gutter); border: 0; }
 .token { display: grid; gap: 16px; }
 .command { padding: 14px 16px; border-radius: var(--radius-small); background: var(--well); font-size: 13px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; }
 
@@ -10,13 +10,13 @@
 .secret { display: block; margin-top: 4px; color: var(--ink); font-size: 14px; user-select: all; }
 .recovery { display: grid; grid-template-columns: repeat(2, auto); gap: 6px 28px; padding: 14px 18px; border-radius: var(--radius-small); background: var(--well); }
 .recovery code { font-size: 14px; }
-.accesses li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding: 11px 20px; border-bottom: 1px solid var(--rule); }
-.accesses li:last-child { border-bottom: 0; }
+.accesses li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding: 10px 0; border-bottom: 1px solid var(--rule); }
+.accesses li:first-child { padding-top: 0; }
 .accesses li > span:first-child { flex: 1; min-width: 200px; }
 .accesses b { display: block; font-weight: 600; }
 
 /* A entrada: a marca de um lado, com o X do logo cortado pela borda, e o formulário do outro. */
-.entry { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 100vh; background: var(--panel); }
+.entry { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 100vh; background: var(--page); }
 .entry-brand { color-scheme: dark; position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; gap: 28px; padding: clamp(28px, 4vw, 56px); background: var(--side); color: var(--ink); }
 .entry-brand .logo { align-self: flex-start; height: 30px; }
 .entry-title { position: relative; z-index: 1; order: 1; max-width: 9em; font: 600 clamp(30px, 3.6vw, 52px)/1.1 var(--display); letter-spacing: -0.025em; text-wrap: balance; }

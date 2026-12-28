@@ -2,11 +2,13 @@
 :root { color-scheme: light dark; }
 /* O menu, o log e o terminal são escuros nos dois temas, então declaram as cores de novo: na versão compilada, cada uma é resolvida onde é declarada. */
 :root, .sidebar, .entry-brand, .log, .term-page {
-  --page: light-dark(#eff2f6, #131a22);
-  --panel: light-dark(#ffffff, #1c2530);
-  --raised: light-dark(#e4e9ef, #2b3744);
-  --well: light-dark(#f6f8fa, #18202a);
-  --rule: light-dark(#d9e0e8, #2c3846);
+  /* A superfície de tudo. As telas se dividem por linhas, e não por quadros. */
+  --page: light-dark(#ffffff, #141c25);
+  /* O que fica por cima dela: menus, janelas e campos. */
+  --panel: light-dark(#ffffff, #1b2530);
+  --raised: light-dark(#e9edf2, #293542);
+  --well: light-dark(#f5f7fa, #19232e);
+  --rule: light-dark(#dfe5ec, #283441);
   --rule-strong: light-dark(#b9c4d0, #44525f);
   --ink: light-dark(#16202b, #eef3f7);
   --ink-2: light-dark(#53616f, #9fb0c0);
@@ -30,13 +32,14 @@
   --app-3: light-dark(#008a17, #0aac23);
   --app-4: light-dark(#6a4ce2, #9887ef);
   --app-5: light-dark(#00b894, #00a888);
-  /* Solta de leve os quadros do fundo. */
-  --lift: 0 1px 2px light-dark(rgb(18 38 58 / 0.07), rgb(0 0 0 / 0.25));
   --shadow: 0 12px 32px rgb(8 14 22 / 0.24);
   --radius: 8px;
   --radius-small: 6px;
   /* O fundo do menu. */
-  --side: #121c28;
+  --side: #0e151d;
+  /* O recuo das bordas da tela, e a altura da barra no topo dela. */
+  --gutter: 24px;
+  --bar: 52px;
   --sans: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
   --mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
