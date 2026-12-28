@@ -49,9 +49,9 @@ figcaption > :last-child { margin-left: auto; }
 /* Disponibilidade */
 .uptime-bars { position: relative; display: flex; gap: 2px; height: 30px; }
 .uptime-bars > span { flex: 1; border-radius: 2px; }
-.uptime-bars [data-level="up"] { background: var(--good); }
-.uptime-bars [data-level="shaky"] { background: var(--wait); }
-.uptime-bars [data-level="error"] { background: var(--bad); }
+:is(.uptime-bars, .track-legend) [data-level="up"] { background: var(--good); }
+:is(.uptime-bars, .track-legend) [data-level="shaky"] { background: var(--wait); }
+:is(.uptime-bars, .track-legend) [data-level="error"] { background: var(--bad); }
 .uptime-periods { display: flex; flex-wrap: wrap; gap: 8px 40px; }
 .uptime-periods dd { font: 600 22px/1.3 var(--display); }
 .uptime-list { display: grid; gap: 14px; }
