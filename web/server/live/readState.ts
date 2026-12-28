@@ -16,6 +16,7 @@ const MAX_LOG_TEXT = 20_000;
 /** Métricas e ações que um app pode publicar. */
 const MAX_CUSTOM = 60;
 const MAX_NAME = 80;
+const MAX_DISKS = 20;
 const MAX_OUTPUT = 16 * 1024 * 1024;
 
 type Fields = Record<string, unknown>;
@@ -153,6 +154,7 @@ export function readSystem(value: unknown): LinkSystem | undefined {
     os: text(system.os),
     node: text(system.node),
     uptimeMs: number(system.uptimeMs),
+    disks: optional(system.disks, (disks) => list(disks, MAX_DISKS).map((d) => ({ name: text(d.name), usedBytes: number(d.usedBytes), totalBytes: number(d.totalBytes) }))),
   };
 }
 

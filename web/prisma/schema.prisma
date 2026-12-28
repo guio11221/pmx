@@ -12,15 +12,16 @@ datasource db {
 }
 
 model User {
-  id           String    @id @default(uuid()) @db.Uuid
-  email        String    @unique
+  id           String      @id @default(uuid()) @db.Uuid
+  email        String      @unique
   name         String
   /// scrypt, com o sal junto. A senha nunca é guardada.
   passwordHash String
-  createdAt    DateTime  @default(now()) @db.Timestamptz
+  createdAt    DateTime    @default(now()) @db.Timestamptz
   sessions     Session[]
   machines     Machine[]
   alerts       Alerts?
+  limits       LimitRule[]
 }
 
 /// Um login aberto em um navegador.
@@ -36,20 +37,38 @@ model Session {
 
 /// Um computador com o PMX, conectado pelo "pmx link".
 model Machine {
-  id         String    @id @default(uuid()) @db.Uuid
-  userId     String    @db.Uuid
-  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id         String          @id @default(uuid()) @db.Uuid
+  userId     String          @db.Uuid
+  user       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   name       String
   /// SHA-256 do token. O token em si só aparece uma vez, ao ser criado.
-  tokenHash  String    @unique
+  tokenHash  String          @unique
   hostname   String?
   version    String?
-  createdAt  DateTime  @default(now()) @db.Timestamptz
-  lastSeenAt DateTime? @db.Timestamptz
+  createdAt  DateTime        @default(now()) @db.Timestamptz
+  lastSeenAt DateTime?       @db.Timestamptz
   apps       App[]
   activity   Activity[]
+  usage      MachineMetric[]
+  limits     LimitRule[]
 
   @@index([userId])
+}
+
+/// Consumo de um computador em um minuto.
+model MachineMetric {
+  machineId   String   @db.Uuid
+  machine     Machine  @relation(fields: [machineId], references: [id], onDelete: Cascade)
+  at          DateTime @db.Timestamptz
+  cpuAverage  Float
+  cpuMax      Float
+  memoryMax   BigInt
+  memoryTotal BigInt
+  /// Ocupação do disco mais cheio, de 0 a 100. Vazia em um PMX antigo.
+  diskMax     Float?
+
+  @@id([machineId, at])
+  @@index([at])
 }
 
 /// O que alguém fez pelo painel.
@@ -79,8 +98,21 @@ model App {
   metrics   Metric[]
   events    Event[]
   issues    Issue[]
+  uptime    Uptime[]
 
   @@unique([machineId, key])
+}
+
+/// Quanto tempo um app ficou no ar e fora dele em uma hora. Parado de propósito não conta em nenhum dos dois.
+model Uptime {
+  appId       String   @db.Uuid
+  app         App      @relation(fields: [appId], references: [id], onDelete: Cascade)
+  at          DateTime @db.Timestamptz
+  upSeconds   Float
+  downSeconds Float
+
+  @@id([appId, at])
+  @@index([at])
 }
 
 /// Consumo de um app em um minuto.
@@ -167,4 +199,22 @@ model Alerts {
   issue          Boolean @default(true)
   offline        Boolean @default(true)
   offlineSeconds Int     @default(120)
+}
+
+/// Um limite de consumo que, passado, gera um aviso.
+model LimitRule {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// "cpu", "memory", "latency" ou "errors".
+  metric    String
+  /// Em %, MB, ms ou quantidade de erros, conforme a medida.
+  max       Float
+  minutes   Int
+  /// Vazios: vale para todos os apps que não têm um limite próprio desta medida.
+  machineId String?  @db.Uuid
+  machine   Machine? @relation(fields: [machineId], references: [id], onDelete: Cascade)
+  key       String?
+
+  @@index([userId])
 }

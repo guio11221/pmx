@@ -3,15 +3,17 @@ import type { FastifyBaseLogger } from "fastify";
 import type { WebSocket } from "ws";
 import { CLOSE_CODES, HEARTBEAT_MS, LINK_PROTOCOL, type AgentMessage, type LinkAction, type LinkApp, type LinkIssue, type LinkManage, type LinkSystem, type PanelMessage } from "../../../src/shared/link.ts";
 import type { AppEvent, AppSettings } from "../../../src/shared/protocol.ts";
-import { MAX_LOGS, type LiveMessage, type LogTarget, type MachineInfo, type PageMessage } from "../../shared/api.ts";
+import { MAX_LOGS, type LiveMessage, type LogTarget, type MachineInfo, type OverLimit, type PageMessage } from "../../shared/api.ts";
 import { hashSecret } from "../auth/secrets.ts";
 import type { OpenSession, Sessions } from "../auth/Sessions.ts";
 import type { Database } from "../database.ts";
 import type { Machine } from "../generated/client.ts";
 import type { IssueStore } from "./IssueStore.ts";
+import type { LimitWatcher } from "./LimitWatcher.ts";
 import type { Notifier } from "./Notifier.ts";
 import { number, readApps, readEvents, readIssues, readKey, readLogLines, readManage, readOutput, readRun, readSystem, text } from "./readState.ts";
 import type { Recorder } from "./Recorder.ts";
+import type { UptimeStore } from "./UptimeStore.ts";
 
 const HELLO_TIMEOUT_MS = 10_000;
 /** Iniciar e parar um app pode demorar, mas não tanto. */
@@ -45,6 +47,15 @@ interface Page {
   alive: boolean;
 }
 
+/** Para onde vai o que as máquinas enviam. */
+export interface Stores {
+  recorder: Recorder;
+  issues: IssueStore;
+  uptime: UptimeStore;
+  limits: LimitWatcher;
+  notifier: Notifier;
+}
+
 /** Liga as máquinas às páginas abertas: repassa a situação, os logs e as ações entre elas. */
 export class Hub {
   private readonly db: Database;
@@ -52,18 +63,22 @@ export class Hub {
   private readonly recorder: Recorder;
   private readonly issues: IssueStore;
   private readonly notifier: Notifier;
+  private readonly uptime: UptimeStore;
+  private readonly limits: LimitWatcher;
   private readonly log: FastifyBaseLogger;
   private closing = false;
   private readonly agents = new Map<string, Agent>();
   private readonly pages = new Set<Page>();
   private readonly timer: NodeJS.Timeout;
 
-  constructor(db: Database, sessions: Sessions, recorder: Recorder, issues: IssueStore, notifier: Notifier, log: FastifyBaseLogger) {
+  constructor(db: Database, sessions: Sessions, { recorder, issues, uptime, limits, notifier }: Stores, log: FastifyBaseLogger) {
     this.db = db;
     this.sessions = sessions;
     this.recorder = recorder;
     this.issues = issues;
     this.notifier = notifier;
+    this.uptime = uptime;
+    this.limits = limits;
     this.log = log;
     this.timer = setInterval(() => void this.beat().catch((e) => log.error(e)), HEARTBEAT_MS);
   }
@@ -172,10 +187,15 @@ export class Hub {
         agent.apps = readApps(message.apps);
         const events = readEvents(message.events);
         agent.events = mergeEvents(agent.events, events);
+        const issues = readIssues(message.issues);
         this.broadcast(agent);
         this.recorder.addUsage(agent.machine.id, agent.apps);
+        if (agent.system) this.recorder.addSystem(agent.machine.id, agent.system);
+        this.uptime.add(agent.machine.id, agent.apps);
+        this.limits.add(agent.machine.id, agent.apps, issues);
         // Um problema no banco não pode parar o painel ao vivo.
-        await this.record(agent, events, readIssues(message.issues)).catch((e) => this.log.error(e));
+        await this.checkLimits(agent).catch((e) => this.log.error(e));
+        await this.record(agent, events, issues).catch((e) => this.log.error(e));
         return;
       }
       case "log": {
@@ -279,6 +299,8 @@ export class Hub {
     const { id, userId } = agent.machine;
     if (this.agents.get(id) !== agent) return; // Outra conexão já assumiu.
     this.agents.delete(id);
+    this.uptime.disconnected(id);
+    this.limits.forget(id);
     if (!this.closing) this.notifier.offline(agent.machine).catch((e) => this.log.error(e));
     this.db.machine
       .updateMany({ where: { id }, data: { lastSeenAt: new Date() } })
@@ -287,7 +309,20 @@ export class Hub {
   }
 
   private broadcast(agent: Agent): void {
-    this.sendToPages(agent.machine.userId, { type: "machine", machine: toInfo(agent.machine, agent) });
+    this.sendToPages(agent.machine.userId, { type: "machine", machine: this.infoOf(agent.machine, agent) });
+  }
+
+  private infoOf(machine: Machine, agent: Agent | undefined): MachineInfo {
+    return toInfo(machine, agent, agent ? this.limits.current(machine.id) : []);
+  }
+
+  /** Avisa de quem passou de um limite de consumo, e de quem voltou ao normal. */
+  private async checkLimits(agent: Agent): Promise<void> {
+    const { machine } = agent;
+    const changes = await this.limits.check(machine.id, machine.userId);
+    if (!changes.passed.length && !changes.cleared.length) return;
+    this.broadcast(agent);
+    this.notifier.limits(machine, changes);
   }
 
   private sendToPages(userId: string, message: LiveMessage): void {
@@ -307,7 +342,7 @@ export class Hub {
 
   private async sendMachines(page: Page): Promise<void> {
     const machines = await this.db.machine.findMany({ where: { userId: page.session.user.id }, orderBy: { createdAt: "asc" } });
-    send<LiveMessage>(page.socket, { type: "machines", machines: machines.map((m) => toInfo(m, this.agents.get(m.id))) });
+    send<LiveMessage>(page.socket, { type: "machines", machines: machines.map((m) => this.infoOf(m, this.agents.get(m.id))) });
   }
 
   /** Diz a cada máquina o que alguém está olhando, para ela não enviar nada à toa. */
@@ -357,7 +392,7 @@ function mergeEvents(old: AppEvent[], added: AppEvent[]): AppEvent[] {
   return [...byId.values()].sort((a, b) => a.at - b.at).slice(-RECENT_EVENTS);
 }
 
-function toInfo(machine: Machine, agent: Agent | undefined): MachineInfo {
+function toInfo(machine: Machine, agent: Agent | undefined, overLimits: OverLimit[]): MachineInfo {
   return {
     id: machine.id,
     name: machine.name,
@@ -371,5 +406,6 @@ function toInfo(machine: Machine, agent: Agent | undefined): MachineInfo {
     system: agent?.system,
     apps: agent?.apps ?? [],
     events: agent?.events ?? [],
+    overLimits,
   };
 }

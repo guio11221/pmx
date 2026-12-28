@@ -1,4 +1,4 @@
-import type { LinkApp } from "../../../src/shared/link.ts";
+import type { LinkApp, LinkSystem } from "../../../src/shared/link.ts";
 import type { AppEvent } from "../../../src/shared/protocol.ts";
 import type { Database } from "../database.ts";
 
@@ -22,13 +22,25 @@ interface Minute {
   p95Max?: number;
 }
 
+interface MachineMinute {
+  machineId: string;
+  at: number;
+  cpuSum: number;
+  cpuMax: number;
+  memoryMax: number;
+  memoryTotal: number;
+  diskMax?: number;
+  count: number;
+}
+
 const larger = (a: number | undefined, b: number | undefined): number | undefined => (a === undefined || b === undefined ? (a ?? b) : Math.max(a, b));
 
 /** Grava no banco o consumo, resumido por minuto, e os eventos dos apps. */
 export class Recorder {
   private readonly db: Database;
   private readonly onError: (error: unknown) => void;
-  private minutes = new Map<string, Minute>();
+  private readonly minutes = new Map<string, Minute>();
+  private readonly machineMinutes = new Map<string, MachineMinute>();
   /** Id no banco de cada app já visto. */
   private readonly appIds = new Map<string, Promise<string>>();
   private readonly timers: NodeJS.Timeout[];
@@ -62,6 +74,20 @@ export class Recorder {
     }
   }
 
+  /** O mesmo, do computador inteiro. */
+  addSystem(machineId: string, system: LinkSystem, now = Date.now()): void {
+    const at = Math.floor(now / MINUTE_MS) * MINUTE_MS;
+    const id = `${machineId} ${at}`;
+    const minute: MachineMinute = this.machineMinutes.get(id) ?? { machineId, at, cpuSum: 0, cpuMax: 0, memoryMax: 0, memoryTotal: 0, count: 0 };
+    minute.cpuSum += system.cpuPercent;
+    minute.cpuMax = Math.max(minute.cpuMax, system.cpuPercent);
+    minute.memoryMax = Math.max(minute.memoryMax, system.memoryBytes);
+    minute.memoryTotal = system.totalMemoryBytes;
+    minute.count++;
+    for (const { usedBytes, totalBytes } of system.disks ?? []) if (totalBytes > 0) minute.diskMax = larger(minute.diskMax, Math.min(100, (usedBytes / totalBytes) * 100));
+    this.machineMinutes.set(id, minute);
+  }
+
   /** O agente reenvia os eventos antigos ao reconectar. Devolve só os que ainda não estavam no banco. */
   async addEvents(machineId: string, events: AppEvent[]): Promise<AppEvent[]> {
     const oldest = Date.now() - KEEP_DAYS * DAY_MS;
@@ -76,6 +102,10 @@ export class Recorder {
 
   /** Grava os minutos que já terminaram ou, ao encerrar, todos. */
   async flush(all = false): Promise<void> {
+    await Promise.all([this.flushApps(all), this.flushMachines(all)]);
+  }
+
+  private async flushApps(all: boolean): Promise<void> {
     const current = Math.floor(Date.now() / MINUTE_MS) * MINUTE_MS;
     const done = [...this.minutes].filter(([, minute]) => all || minute.at < current);
     if (!done.length) return;
@@ -96,8 +126,21 @@ export class Recorder {
     await this.db.metric.createMany({ data, skipDuplicates: true });
   }
 
+  private async flushMachines(all: boolean): Promise<void> {
+    const current = Math.floor(Date.now() / MINUTE_MS) * MINUTE_MS;
+    const done = [...this.machineMinutes].filter(([, minute]) => all || minute.at < current);
+    if (!done.length) return;
+    for (const [id] of done) this.machineMinutes.delete(id);
+    const data = done.map(([, m]) => ({
+      machineId: m.machineId, at: new Date(m.at), cpuAverage: m.cpuSum / m.count, cpuMax: m.cpuMax,
+      memoryMax: BigInt(Math.round(m.memoryMax)), memoryTotal: BigInt(Math.round(m.memoryTotal)), diskMax: m.diskMax,
+    }));
+    await this.db.machineMetric.createMany({ data, skipDuplicates: true });
+  }
+
   /** Uma máquina removida leva os dados dela junto. */
   forget(machineId: string): void {
+    for (const [id, minute] of this.machineMinutes) if (minute.machineId === machineId) this.machineMinutes.delete(id);
     for (const [id, minute] of this.minutes) if (minute.machineId === machineId) this.minutes.delete(id);
     for (const id of this.appIds.keys()) if (id.startsWith(`${machineId} `)) this.appIds.delete(id);
   }
@@ -124,6 +167,8 @@ export class Recorder {
   private async cleanUp(): Promise<void> {
     const at = { lt: new Date(Date.now() - KEEP_DAYS * DAY_MS) };
     await this.db.metric.deleteMany({ where: { at } });
+    await this.db.machineMetric.deleteMany({ where: { at } });
+    await this.db.uptime.deleteMany({ where: { at } });
     await this.db.event.deleteMany({ where: { at } });
     await this.db.activity.deleteMany({ where: { at } });
     await this.db.issueHour.deleteMany({ where: { at } });

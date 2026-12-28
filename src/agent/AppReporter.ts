@@ -7,6 +7,7 @@ import { parseMemory } from "../config/memory.ts";
 import type { AgentMessage, LinkAction, LinkApp, LinkLogLine, LinkManage, LogChunk, LogFileInfo, LogSearch } from "../shared/link.ts";
 import type { AppDetails, AppEvent, InsideRequest } from "../shared/protocol.ts";
 import { paths } from "../storage/paths.ts";
+import { DiskReader } from "./DiskReader.ts";
 import { ErrorCollector } from "./ErrorCollector.ts";
 import { LogArchive } from "./LogArchive.ts";
 import { SystemReader } from "./SystemReader.ts";
@@ -22,6 +23,7 @@ export class AppReporter {
   private keys = new Set<string>();
   private readonly errors = new ErrorCollector();
   private readonly system = new SystemReader();
+  private readonly disks = new DiskReader();
 
   constructor(client: DaemonClient) {
     this.client = client;
@@ -42,7 +44,7 @@ export class AppReporter {
       daemon: reply !== undefined,
       apps,
       events: reply ? this.newEvents() : [],
-      system: this.system.read(),
+      system: { ...this.system.read(), disks: this.disks.read([paths.home, ...apps.flatMap((app) => app.cwd ?? [])]) },
       issues: reply ? this.errors.collect(this.keys) : [],
     };
   }

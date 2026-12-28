@@ -19,6 +19,8 @@ main > form { display: grid; gap: 16px; }
 .sidebar-apps { display: flex; flex: 1; flex-direction: column; min-height: 0; margin-top: 20px; }
 .sidebar-apps h2 { padding: 0 10px 6px; color: var(--ink-2); font-size: 12px; font-weight: 400; }
 .sidebar-apps ul { align-content: start; overflow-y: auto; }
+.sidebar-apps .sidebar-project:not(:first-child) { margin-top: 8px; }
+.sidebar-project a { color: var(--ink); font-weight: 600; }
 .sidebar-apps .status { justify-content: center; width: 17px; }
 .sidebar-user { flex: none; margin-top: auto; }
 .sidebar-shade { display: none; }

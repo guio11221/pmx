@@ -4,10 +4,10 @@ import { Empty } from "@/components/Panel.tsx";
 import { Segmented } from "@/components/Segmented.tsx";
 import { count, plural } from "@/lib/format.ts";
 import { useSaved } from "@/lib/saved.ts";
-import { placedApps, targetId, targetOf } from "@/lib/target.ts";
-import { issuesOf, usePanel } from "@/live/PanelContext.ts";
+import { placedApps, targetOf } from "@/lib/target.ts";
+import { usePanel } from "@/live/PanelContext.ts";
 import { useAppControls } from "@/live/useAppControls.ts";
-import { groupRows, matchesStatus, matchesText, sortRows, type Grouping, type Row, type Sorting, type StatusFilter } from "./processes.ts";
+import { groupRows, matchesStatus, matchesText, sortRows, toRows, type Grouping, type Row, type Sorting, type StatusFilter } from "./processes.ts";
 import { ProcessTable } from "./ProcessTable.tsx";
 import { ServerCard } from "./ServerCard.tsx";
 
@@ -37,7 +37,7 @@ export function ServersPage({ opened }: { opened?: string }): ReactNode {
     return () => removeEventListener("keydown", onKey);
   }, []);
 
-  const rows: Row[] = placedApps(machines).map((placed) => ({ ...placed, id: targetId(targetOf(placed)), issues: issuesOf(issues, targetOf(placed)).length }));
+  const rows = toRows(placedApps(machines), issues);
   const chosen = machines.some((m) => m.id === server) ? server : undefined;
   const found = rows.filter((row) => (!chosen || row.machine.id === chosen) && matchesText(row, query));
   const shown = sortRows(found.filter((row) => matchesStatus(row, status)), sorting ?? undefined);
@@ -74,7 +74,7 @@ export function ServersPage({ opened }: { opened?: string }): ReactNode {
   );
 }
 
-function SelectionBar({ rows, onClear }: { rows: Row[]; onClear: () => void }): ReactNode {
+export function SelectionBar({ rows, onClear }: { rows: Row[]; onClear: () => void }): ReactNode {
   const { start, stop, restart, clearLogs } = useAppControls();
   const { showLogs } = usePanel();
   const old = rows.some((r) => !r.app.settings);

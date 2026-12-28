@@ -3,13 +3,11 @@ import type { NewToken } from "../../shared/api.ts";
 import { hashSecret, randomSecret } from "../auth/secrets.ts";
 import type { Database } from "../database.ts";
 import { HttpError } from "../http/HttpError.ts";
-import type { Hub } from "../live/Hub.ts";
-import type { Notifier } from "../live/Notifier.ts";
-import type { Recorder } from "../live/Recorder.ts";
+import type { Hub, Stores } from "../live/Hub.ts";
 
 const params = { type: "object", properties: { id: { type: "string", format: "uuid" } } };
 
-export function machineRoutes(app: FastifyInstance, db: Database, hub: Hub, recorder: Recorder, notifier: Notifier, publicUrl: string): void {
+export function machineRoutes(app: FastifyInstance, db: Database, hub: Hub, { recorder, uptime, limits, notifier }: Omit<Stores, "issues">, publicUrl: string): void {
   const newToken = (): { token: string; tokenHash: string } => {
     const token = `pmx_${randomSecret()}`;
     return { token, tokenHash: hashSecret(token) };
@@ -46,6 +44,9 @@ export function machineRoutes(app: FastifyInstance, db: Database, hub: Hub, reco
     if (!count) throw new HttpError(404, "Máquina não encontrada.");
     hub.disconnectMachine(id);
     recorder.forget(id);
+    uptime.forget(id);
+    limits.forget(id);
+    limits.rulesChanged(userId);
     notifier.forget(id);
     await hub.refreshPages(userId);
     hub.issuesChanged(userId);

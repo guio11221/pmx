@@ -11,15 +11,19 @@ import { handleErrors } from "./http/errors.ts";
 import { protect } from "./http/security.ts";
 import { Hub } from "./live/Hub.ts";
 import { IssueStore } from "./live/IssueStore.ts";
+import { LimitWatcher } from "./live/LimitWatcher.ts";
 import { Notifier } from "./live/Notifier.ts";
 import { Recorder } from "./live/Recorder.ts";
+import { UptimeStore } from "./live/UptimeStore.ts";
 import { activityRoutes } from "./routes/activity.ts";
 import { alertRoutes } from "./routes/alerts.ts";
 import { authRoutes } from "./routes/auth.ts";
 import { historyRoutes } from "./routes/history.ts";
 import { hourRoutes } from "./routes/hours.ts";
 import { issueRoutes } from "./routes/issues.ts";
+import { limitRoutes } from "./routes/limits.ts";
 import { machineRoutes } from "./routes/machines.ts";
+import { uptimeRoutes } from "./routes/uptime.ts";
 
 /** A página já compilada pelo Vite. */
 const PAGE_DIR = path.join(import.meta.dirname, "..", "dist");
@@ -32,9 +36,12 @@ export async function createServer(config: Config, logger: FastifyServerOptions[
   const sessions = new Sessions(db, config.publicUrl.startsWith("https:"));
   const recorder = new Recorder(db, (e) => app.log.error(e));
   const notifier = new Notifier(db, (e) => app.log.warn(e));
-  const hub = new Hub(db, sessions, recorder, new IssueStore(db, recorder), notifier, app.log);
+  const uptime = new UptimeStore(db, recorder, (e) => app.log.error(e));
+  const limits = new LimitWatcher(db);
+  const hub = new Hub(db, sessions, { recorder, issues: new IssueStore(db, recorder), uptime, limits, notifier }, app.log);
   app.addHook("preClose", async () => hub.close());
   app.addHook("onClose", async () => {
+    await uptime.close();
     await recorder.close();
     await db.$disconnect();
   });
@@ -46,12 +53,14 @@ export async function createServer(config: Config, logger: FastifyServerOptions[
   handleErrors(app);
 
   authRoutes(app, db, sessions, hub);
-  machineRoutes(app, db, hub, recorder, notifier, config.publicUrl);
+  machineRoutes(app, db, hub, { recorder, uptime, limits, notifier }, config.publicUrl);
   historyRoutes(app, db);
   hourRoutes(app, db);
+  uptimeRoutes(app, db);
   issueRoutes(app, db, hub);
   activityRoutes(app, db);
   alertRoutes(app, db, notifier);
+  limitRoutes(app, db, limits);
   app.get("/agent", { websocket: true }, (socket) => hub.addAgent(socket));
   app.get("/live", { websocket: true }, (socket, request) => hub.addPage(socket, request.session!));
   if (fs.existsSync(PAGE_DIR)) await app.register(fastifyStatic, { root: PAGE_DIR });

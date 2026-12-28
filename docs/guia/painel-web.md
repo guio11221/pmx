@@ -51,11 +51,16 @@ Os apps aparecem no painel na mesma hora. Gere um token para cada computador: do
 | **Problemas** | Erros e quedas, com os iguais agrupados |
 | **Logs** | O log de um projeto inteiro ou de até 20 apps, ao vivo ou nos arquivos |
 | **Eventos** | O que iniciou, parou, caiu ou travou, e o que cada pessoa fez pelo painel |
-| **Avisos** | O que avisar, e para onde |
+| **Avisos** | O que avisar, para onde, e os limites de consumo |
 
-Embaixo, em **Seus apps**, o menu tem todos os apps. Clique em um para ver só ele, com abas para o painel, os problemas, os logs, as ações, os processos, as configurações e os eventos. O **Painel** mostra o consumo ao vivo ou de até 30 dias e os últimos 7 dias hora a hora.
+Embaixo, em **Seus projetos**, o menu tem todos os projetos e os apps de cada um.
 
-`Ctrl K` abre a busca, que leva direto a um app ou a uma tela.
+- **Clique em um projeto** para ver os apps dele juntos, mesmo em servidores diferentes: a situação, o consumo somado, o que precisa de atenção, os erros e a disponibilidade. Os botões no topo iniciam, reiniciam ou param todos.
+- **Clique em um app** para ver só ele, com abas para o painel, os problemas, os logs, as ações, os processos, as configurações e os eventos. O **Painel** mostra o consumo ao vivo ou de até 30 dias, os últimos 7 dias hora a hora e a [disponibilidade](#disponibilidade).
+
+Para o histórico de um computador, use **⋯ › Ver o histórico** no quadro dele, ou clique no nome na **Visão geral**. A tela tem CPU, memória e disco de até 30 dias.
+
+`Ctrl K` abre a busca, que leva direto a um app, projeto, servidor ou tela.
 
 O painel segue o tema claro ou escuro do seu sistema. Para fixar um deles, clique no seu nome, embaixo no menu, e escolha em **Aparência**.
 
@@ -116,11 +121,39 @@ Os iguais são somados, mesmo que mude um número na mensagem. Marque como **res
 
 Só contam os erros que aparecerem depois de conectar, porque as linhas antigas do log não têm horário.
 
+## Disponibilidade
+
+É a parte do tempo em que o app esteve no ar, em 24 horas, 7 e 30 dias, com uma barra para cada dia e a lista das quedas.
+
+| Situação | Conta como |
+| --- | --- |
+| Rodando | No ar |
+| Erro, reiniciando ou sem resposta na checagem de saúde | Fora |
+| Parado ou concluído | Não conta |
+| Servidor desconectado do painel | Não conta |
+
+A medição começa quando o painel é atualizado para esta versão. Uma queda de poucos segundos pode não mudar a porcentagem, mas aparece na lista.
+
 ## Avisos
 
 Em **Avisos**, cole o endereço de um webhook do Slack ou do Discord e use **Salvar e testar**. Outros endereços recebem um JSON com a mensagem em `text` e `content`.
 
 O mesmo aviso não se repete em menos de 5 minutos.
+
+### Limites de consumo
+
+Em **Avisos › Limites de consumo**, escolha uma medida, um valor e um período, para todos os apps ou só para um. O limite de um app vale no lugar do geral.
+
+| Medida | O que é comparado |
+| --- | --- |
+| CPU | Média do período, em relação à máquina toda |
+| Memória | Média do período, em MB |
+| Tempo de resposta p95 | Média do período. Só em apps Node.js com [métricas](metricas-e-acoes.md), e com pedidos em pelo menos metade dele |
+| Erros | Soma dos erros achados no log |
+
+Quem passa do limite gera um aviso no webhook e aparece na **Visão geral** e na página do projeto, mesmo sem webhook. Outro aviso chega quando o valor volta a ficar pelo menos 10% abaixo do limite. Um app que para sai da lista sem esse segundo aviso.
+
+A conta é feita a cada minuto e recomeça se o painel reiniciar.
 
 ## O que sai do computador
 
@@ -130,7 +163,9 @@ O mesmo aviso não se repete em menos de 5 minutos.
 | CPU e memória | Sim | 30 dias, um ponto por minuto |
 | Heap, event loop e pedidos HTTP dos apps em Node.js | Sim | 30 dias, um ponto por minuto |
 | Métricas próprias, respostas de ações e perfis | Sim | Não |
-| CPU, memória, processador e versões do computador | Sim | Não |
+| CPU, memória e ocupação do disco do computador | Sim | 30 dias, um ponto por minuto |
+| Processador, versões e nome dos discos do computador | Sim | Não |
+| Tempo no ar de cada app | – | 30 dias, um total por hora |
 | Eventos, como quedas | Sim | 30 dias |
 | Erros achados no log, com a pilha e até 20 linhas anteriores | Sim | 30 dias desde a última vez |
 | O resto do log | Só o dos apps abertos na página, e o que você buscar ou baixar | Não |

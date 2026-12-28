@@ -21,8 +21,10 @@ import { IssuePage } from "@/pages/issues/IssuePage.tsx";
 import { IssuesPage } from "@/pages/issues/IssuesPage.tsx";
 import { LogsPage } from "@/pages/logs/LogsPage.tsx";
 import { useChosenLogs } from "@/pages/logs/useChosenLogs.ts";
+import { ProjectPage } from "@/pages/project/ProjectPage.tsx";
 import { OverviewPage } from "@/pages/overview/OverviewPage.tsx";
 import { ConnectSteps } from "@/pages/servers/ConnectSteps.tsx";
+import { ServerPage } from "@/pages/servers/ServerPage.tsx";
 import { ServersPage } from "@/pages/servers/ServersPage.tsx";
 import { WelcomeGate } from "@/pages/servers/WelcomeGate.tsx";
 import { CommandPalette } from "./CommandPalette.tsx";
@@ -48,6 +50,7 @@ export function ControlPanel({ user, onSignedOut }: { user: UserInfo; onSignedOu
   const [inspected, setInspected] = useState<{ target: LogTarget; tab: InspectorTab }>();
   const [question, setQuestion] = useState<Question & { answer: (yes: boolean) => void }>();
   const appRoute = route.page === "app" ? route : undefined;
+  const place = route.page === "project" ? route.project : route.page === "server" ? route.id : undefined;
   const targets = useMemo(
     () => (route.page === "logs" ? logs.chosen : appRoute?.tab === "logs" ? [{ machineId: appRoute.machineId, key: appRoute.key }] : inspected?.tab === "logs" ? [inspected.target] : NO_LOGS),
     [route.page, logs.chosen, inspected, appRoute?.tab, appRoute?.machineId, appRoute?.key],
@@ -71,7 +74,7 @@ export function ControlPanel({ user, onSignedOut }: { user: UserInfo; onSignedOu
     setInspected(undefined);
     scrollTo(0, 0);
     setOverlay((old) => (old === "menu" ? undefined : old));
-  }, [route.page, appRoute?.machineId, appRoute?.key, appRoute?.tab]);
+  }, [route.page, place, appRoute?.machineId, appRoute?.key, appRoute?.tab]);
   // Visível mesmo com a aba em segundo plano.
   useEffect(() => {
     document.title = bad ? `(${bad}) com problema · PMX` : "PMX";
@@ -143,6 +146,8 @@ export function ControlPanel({ user, onSignedOut }: { user: UserInfo; onSignedOu
     switch (route.page) {
       case "overview":
       case "servers": return <WelcomeGate>{route.page === "servers" ? <ServersPage opened={inspected && targetId(inspected.target)} /> : <OverviewPage />}</WelcomeGate>;
+      case "server": return <ServerPage key={route.id} id={route.id} />;
+      case "project": return <ProjectPage key={route.project} project={route.project} opened={inspected && targetId(inspected.target)} />;
       case "apps": return <AppsPage />;
       case "issues": return <IssuesPage />;
       case "issue": return <IssuePage id={route.id} />;
