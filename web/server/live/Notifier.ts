@@ -1,3 +1,4 @@
+import type { LinkRepo } from "../../../src/shared/link.ts";
 import type { AppEvent } from "../../../src/shared/protocol.ts";
 import type { AlertSettings, LimitMetric, OverLimit } from "../../shared/api.ts";
 import type { Database } from "../database.ts";
@@ -26,7 +27,7 @@ const LIMITS: Record<LimitMetric, { name: string; format: (value: number) => str
   errors: { name: "Erros", format: round },
 };
 
-export const DEFAULT_ALERTS: AlertSettings = { crashed: true, gaveUp: true, unhealthy: true, issue: true, offline: true, offlineSeconds: 120 };
+export const DEFAULT_ALERTS: AlertSettings = { crashed: true, gaveUp: true, unhealthy: true, issue: true, offline: true, outdated: true, offlineSeconds: 120 };
 
 type OwnedMachine = Pick<Machine, "id" | "name" | "userId">;
 
@@ -65,6 +66,18 @@ export class Notifier {
     // Quem não quer este aviso apaga o limite, então não há outra chave para desligá-lo.
     for (const over of passed) this.notify(machine, undefined, `limit ${over.key} ${over.metric}`, describe(over, "passou do limite"));
     for (const over of cleared) this.notify(machine, undefined, `normal ${over.key} ${over.metric}`, describe(over, "voltou ao normal"));
+  }
+
+  /** Só os commits que chegaram agora: os que já estavam lá aparecem no painel. */
+  repos(machine: OwnedMachine, old: LinkRepo[], now: LinkRepo[]): void {
+    for (const { root, apps, branch, behind, incoming } of now) {
+      const before = old.find((r) => r.root === root);
+      const newest = incoming[0];
+      // Sem `checkedAt`, o PMX ainda não tinha perguntado ao repositório.
+      if (!newest || !before?.checkedAt || before.incoming[0]?.id === newest.id || behind <= before.behind) continue;
+      const projects = [...new Set(apps.map((key) => key.split("/")[0]))].join(", ");
+      this.notify(machine, "outdated", `repo ${root} ${newest.id}`, `${projects}: ${behind === 1 ? "1 commit novo" : `${behind} commits novos`} em ${branch} para sincronizar. Último: ${newest.title} (${newest.author})`);
+    }
   }
 
   online(machine: OwnedMachine): void {

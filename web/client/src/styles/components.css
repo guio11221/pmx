@@ -127,3 +127,51 @@ dialog.bare { margin-top: 14vh; padding: 0; overflow: hidden; }
   .meters { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .facts div { grid-template-columns: 116px minmax(0, 1fr); }
 }
+
+/* Sincronização com o GitHub */
+.sync-notices { display: grid; overflow: hidden; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--panel); }
+.sync-notices li { display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 16px; }
+.sync-notices li + li { border-top: 1px solid var(--rule); }
+.sync-notices li[data-needs] { background: color-mix(in srgb, var(--wait) 8%, var(--panel)); }
+.sync-notices .icon { color: var(--ink-2); }
+.sync-notices [data-needs] > .icon { color: var(--wait); }
+.sync-notices button .icon { color: inherit; }
+.sync-notices p { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.sync-notices small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sync-notices b { font-weight: 600; }
+button.sync-tag { gap: 4px; min-height: 20px; margin-left: 8px; padding: 0 7px; border: 0; border-radius: 10px; background: color-mix(in srgb, var(--wait) 14%, transparent); color: var(--wait); font-size: 12px; vertical-align: 1px; }
+button.sync-tag:hover { background: color-mix(in srgb, var(--wait) 24%, transparent); }
+.sync-tag .icon { width: 12px; height: 12px; }
+.sync-mark { display: inline-flex; flex: none; color: var(--wait); }
+.sync-mark .icon { width: 14px; height: 14px; }
+
+dialog:has(.sync) { width: min(640px, 100vw - 32px); }
+.sync { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.sync .form { max-width: none; }
+.sync .form .field { max-width: 420px; }
+.sync-where { display: flex; flex-wrap: wrap; gap: 2px 16px; color: var(--ink-2); overflow-wrap: anywhere; }
+.sync-where b { color: var(--ink); font-weight: 600; }
+.sync-done { display: flex; align-items: center; gap: 8px; }
+.sync-done .icon { color: var(--good); }
+.commits { max-height: 210px; margin-top: 8px; overflow-y: auto; border: 1px solid var(--rule); border-radius: var(--radius-small); }
+.commits li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: baseline; gap: 12px; padding: 7px 12px; }
+.commits li + li { border-top: 1px solid var(--rule); }
+.commits span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.commits code { color: var(--ink-2); }
+.sync-options { display: grid; gap: 10px; }
+.sync-option { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+.sync-option input { flex: none; margin-top: 3px; }
+.sync-option b { font-weight: 600; }
+.sync-option small { display: block; }
+.sync-steps { display: grid; border: 1px solid var(--rule); border-radius: var(--radius-small); }
+.sync-steps li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; padding: 10px 14px; }
+.sync-steps li + li { border-top: 1px solid var(--rule); }
+.sync-steps p { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 12px; }
+.sync-steps b { font-weight: 600; }
+.sync-steps code { color: var(--ink-2); overflow-wrap: anywhere; }
+.sync-steps summary { cursor: pointer; }
+.sync-steps .output { max-height: 200px; margin-top: 8px; font-size: 12px; }
+@media (max-width: 860px) {
+  .commits li { grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; }
+  .commits small { grid-column: 2; }
+}

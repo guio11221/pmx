@@ -2,6 +2,7 @@ import type { LinkManage } from "@pmx/link.ts";
 import type { MenuItem } from "@/components/Menu.tsx";
 import { isActive } from "@/lib/appStatus.ts";
 import { plural, splitKey } from "@/lib/format.ts";
+import { siteOf } from "@/lib/repos.ts";
 import { appPath } from "@/lib/route.ts";
 import { targetId, targetOf, type PlacedApp } from "@/lib/target.ts";
 import { usePanel } from "./PanelContext.ts";
@@ -14,14 +15,14 @@ export interface AppControls {
   clearLogs: (apps: PlacedApp[]) => void;
   resetRestarts: (app: PlacedApp) => void;
   killProcess: (app: PlacedApp, pid: number, name: string) => void;
-  menu: (app: PlacedApp) => Array<MenuItem | false>;
+  menu: (app: PlacedApp) => Array<MenuItem | false | undefined>;
 }
 
 const nameOf = ({ app }: PlacedApp) => splitKey(app.key).name;
 const describe = (apps: PlacedApp[]) => (apps.length === 1 ? nameOf(apps[0]!) : plural(apps.length, "app", "apps"));
 
 export function useAppControls(): AppControls {
-  const { act, manage, confirm, notify, fail, inspect, busy } = usePanel();
+  const { act, manage, confirm, notify, fail, inspect, openSync, busy } = usePanel();
 
   const actAll = (method: "start" | "stop" | "restart", apps: PlacedApp[]) => {
     for (const [machineId, own] of Map.groupBy(apps, (a) => a.machine.id)) act(machineId, method, own.map((a) => a.app.key));
@@ -54,6 +55,7 @@ export function useAppControls(): AppControls {
       const { machine, app } = placed;
       const target = targetOf(placed);
       const blocked = !machine.online || busy.has(targetId(target));
+      const repo = machine.repos.find((r) => r.apps.includes(app.key));
       const old = blocked || !app.settings;
       return [
         !isActive(app) && { label: "Iniciar", icon: "start", disabled: blocked, onSelect: () => controls.start([placed]) },
@@ -62,6 +64,7 @@ export function useAppControls(): AppControls {
         { label: "Ver logs", icon: "logs", onSelect: () => inspect(target, "logs") },
         { label: "Ver processos", icon: "cpu", onSelect: () => inspect(target, "processes") },
         { label: "Configurar", icon: "settings", onSelect: () => inspect(target, "settings") },
+        repo && { label: `Sincronizar com o ${siteOf(repo)}`, icon: "sync", onSelect: () => openSync({ machine, repo }) },
         { label: "Abrir a página do app", icon: "overview", onSelect: () => { location.hash = appPath(machine.id, app.key); } },
         { label: "Zerar reinícios", icon: "check", disabled: old || !app.restarts, onSelect: () => controls.resetRestarts(placed) },
         { label: "Limpar logs", icon: "trash", danger: true, disabled: old, onSelect: () => controls.clearLogs([placed]) },

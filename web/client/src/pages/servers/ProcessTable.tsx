@@ -13,6 +13,7 @@ import { appPath, projectPath, serverPath } from "@/lib/route.ts";
 import { targetOf } from "@/lib/target.ts";
 import { usePanel } from "@/live/PanelContext.ts";
 import { useAppControls } from "@/live/useAppControls.ts";
+import { SyncTag } from "@/pages/sync/SyncNotices.tsx";
 import { emptyColumns, type Grouping, type Row, type SortColumn, type Sorting } from "./processes.ts";
 
 const COLUMNS: Array<{ id: SortColumn; label: string; title?: string }> = [
@@ -72,8 +73,8 @@ export function ProcessTable({ groups, grouping, sorting, onSort, selected, onSe
           const titled = group.title !== "" && !alone;
           return (
             <tbody key={group.id} data-titled={titled || undefined}>
-              {titled && <GroupRow title={group.title} href={grouping === "server" ? serverPath(group.id) : projectPath(group.id)} rows={group.rows} selected={selected} onSelect={onSelect} />}
-              {group.rows.map((row) => <AppRow key={row.id} row={row} place={grouping === "server" ? splitKey(row.app.key).project : machines.length > 1 ? row.machine.name : ""} project={grouping === "none" || (alone && group.title !== "")} selected={selected.has(row.id)} opened={opened === row.id} onSelect={onSelect} />)}
+              {titled && <GroupRow title={group.title} tagged={grouping === "project"} href={grouping === "server" ? serverPath(group.id) : projectPath(group.id)} rows={group.rows} selected={selected} onSelect={onSelect} />}
+              {group.rows.map((row) => <AppRow key={row.id} row={row} tagged={group.title !== "" && !(titled && grouping === "project")} place={grouping === "server" ? splitKey(row.app.key).project : machines.length > 1 ? row.machine.name : ""} project={grouping === "none" || (alone && group.title !== "")} selected={selected.has(row.id)} opened={opened === row.id} onSelect={onSelect} />)}
             </tbody>
           );
         })}
@@ -82,7 +83,7 @@ export function ProcessTable({ groups, grouping, sorting, onSort, selected, onSe
   );
 }
 
-function GroupRow({ title, href, rows, selected, onSelect }: { title: string; href: string; rows: Row[]; selected: ReadonlySet<string>; onSelect: Props["onSelect"] }): ReactNode {
+function GroupRow({ title, tagged, href, rows, selected, onSelect }: { title: string; tagged: boolean; href: string; rows: Row[]; selected: ReadonlySet<string>; onSelect: Props["onSelect"] }): ReactNode {
   const { start, stop, restart, clearLogs } = useAppControls();
   const { showLogs } = usePanel();
   const running = rows.filter((r) => r.app.status === "online");
@@ -90,7 +91,7 @@ function GroupRow({ title, href, rows, selected, onSelect }: { title: string; hr
   return (
     <tr className="group-row">
       <td className="check"><Check label={`Selecionar ${title}`} ids={rows.map((r) => r.id)} selected={selected} onSelect={onSelect} /></td>
-      <th scope="rowgroup" colSpan={2}><a href={href}>{title}</a><small>{running.length} de {rows.length} rodando</small></th>
+      <th scope="rowgroup" colSpan={2}><a href={href}>{title}</a><small>{running.length} de {rows.length} rodando</small>{tagged && <SyncTag apps={rows} />}</th>
       <td data-column="cpu">{percent(sum((r) => r.app.cpuPercent))}</td>
       <td data-column="memory">{megabytes(sum((r) => r.app.memoryBytes))}</td>
       {COLUMNS.slice(4).map(({ id }) => <td key={id} data-column={id} />)}
@@ -107,7 +108,7 @@ function GroupRow({ title, href, rows, selected, onSelect }: { title: string; hr
   );
 }
 
-function AppRow({ row, place, project, selected, opened, onSelect }: { row: Row; place: string; project: boolean; selected: boolean; opened: boolean; onSelect: Props["onSelect"] }): ReactNode {
+function AppRow({ row, tagged, place, project, selected, opened, onSelect }: { row: Row; tagged: boolean; place: string; project: boolean; selected: boolean; opened: boolean; onSelect: Props["onSelect"] }): ReactNode {
   const { busy, inspect } = usePanel();
   const { menu } = useAppControls();
   const { machine, app, id, issues } = row;
@@ -126,6 +127,7 @@ function AppRow({ row, place, project, selected, opened, onSelect }: { row: Row;
       <td className="check" onClick={(e) => e.stopPropagation()}><Check label={`Selecionar ${names.name}`} ids={[id]} selected={selected ? new Set([id]) : NONE} onSelect={onSelect} /></td>
       <td data-column="name">
         <button type="button" className="app-name" aria-expanded={opened} onClick={(e) => { e.stopPropagation(); open(); }}>{names.name}</button>
+        {tagged && <SyncTag apps={[row]} />}
         <small>{[project && names.project !== names.name && names.project, place, app.ports.length > 0 && `:${app.ports.join(", :")}`].filter(Boolean).join(" · ")}</small>
       </td>
       <td data-column="status"><Status app={app} busy={busy.get(id)} />{app.error && <small className="row-error" title={app.error}>{app.error}</small>}</td>

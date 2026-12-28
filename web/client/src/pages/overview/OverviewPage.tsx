@@ -14,6 +14,7 @@ import { shareOf, uptimeText } from "@/lib/uptime.ts";
 import { useApi } from "@/lib/useApi.ts";
 import { usePanel } from "@/live/PanelContext.ts";
 import { ServerMeters, ServerStatus } from "@/pages/servers/ServerStatus.tsx";
+import { SyncNotices } from "@/pages/sync/SyncNotices.tsx";
 import { Attention, findAttention } from "./Attention.tsx";
 import { appsHealth, cellsOf, daysToLoad, isBad, PERIODS, previousTotals, projectsHealth, slotsOf, totalTime, type AppHealth, type Period } from "./health.ts";
 import { ProjectHealthList } from "./ProjectHealthList.tsx";
@@ -44,6 +45,7 @@ export function OverviewPage(): ReactNode {
         note={`${plural(projects.length, "projeto", "projetos")} e ${plural(apps.length, "app", "apps")} em ${plural(machines.length, "servidor", "servidores")}`}>
         <Segmented label="Período" options={PERIODS} value={period} onChange={setPeriod} />
       </PageHead>
+      <SyncNotices />
       <PeriodStats period={period} loaded={loaded} apps={apps} openIssues={issues.length} />
       <Panel title="Saúde dos projetos" tools={<TrackLegend />} flush>
         {!loaded ? <Waiting problem={problem} /> : projects.length ? <ProjectHealthList projects={projects} startLabel={startLabel} /> : <Empty>Nenhum app ainda. Inicie um com <code>pmx start</code> em um servidor conectado.</Empty>}

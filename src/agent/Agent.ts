@@ -7,6 +7,8 @@ import type { AppReporter } from "./AppReporter.ts";
 const LIVE_MS = 2000;
 const IDLE_MS = 10_000;
 const LOG_MS = 250;
+/** Durante uma sincronização, para as etapas aparecerem na hora. */
+const PROGRESS_MS = 500;
 const MIN_RETRY_MS = 1000;
 const MAX_RETRY_MS = 30_000;
 /** O painel corta a conexão com mensagens maiores que 16 MB. */
@@ -34,6 +36,7 @@ export class Agent {
   private stateTimer: NodeJS.Timeout | undefined;
   private logTimer: NodeJS.Timeout | undefined;
   private silenceTimer: NodeJS.Timeout | undefined;
+  private progressTimer: NodeJS.Timeout | undefined;
 
   constructor(link: Link, version: string, reporter: AppReporter) {
     this.link = link;
@@ -87,9 +90,22 @@ export class Agent {
       case "manage": {
         const result = await this.reporter.manage(message.key, message.manage).catch((e: Error) => ({ errors: [e.message] }));
         if (!/log/.test(message.manage.type)) await this.report(); // O que mudou, antes da resposta.
+        return this.answer(message.id, result);
+      }
+      case "repo": {
+        const result = await this.reporter.repo(message.root, message.request).catch((e: Error) => ({ errors: [e.message] }));
+        await this.report();
         this.answer(message.id, result);
       }
     }
+  }
+
+  /** Algo mudou antes da próxima leitura. Vários avisos seguidos viram um envio só. */
+  progress(): void {
+    this.progressTimer ??= setTimeout(() => {
+      this.progressTimer = undefined;
+      if (this.status.state === "connected") void this.report();
+    }, PROGRESS_MS);
   }
 
   private answer(id: string, result: { errors: string[]; output?: string }): void {

@@ -16,6 +16,7 @@ const PATHS = {
   menu: "M4 7h16M4 12h16M4 17h16",
   check: "M5 12.5l4.5 4.5L19 7.5",
   restart: "M19 12a7 7 0 1 1-2-5M19 3v5h-5",
+  sync: "M20 11a8 8 0 0 0-14.5-3.5L4 9M4 4v5h5M4 13a8 8 0 0 0 14.5 3.5L20 15M20 20v-5h-5",
   stop: "M7 7h10v10H7z",
   start: "M8 5l11 7-11 7z",
   chevron: "M8 10l4 4 4-4",

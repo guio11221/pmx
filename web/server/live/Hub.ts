@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { FastifyBaseLogger } from "fastify";
 import type { WebSocket } from "ws";
-import { CLOSE_CODES, HEARTBEAT_MS, LINK_PROTOCOL, type AgentMessage, type LinkAction, type LinkApp, type LinkIssue, type LinkManage, type LinkSystem, type PanelMessage } from "../../../src/shared/link.ts";
+import { CLOSE_CODES, HEARTBEAT_MS, LINK_PROTOCOL, type AgentMessage, type LinkAction, type LinkApp, type LinkIssue, type LinkManage, type LinkRepo, type LinkSystem, type PanelMessage } from "../../../src/shared/link.ts";
 import type { AppEvent, AppSettings } from "../../../src/shared/protocol.ts";
 import { MAX_LOGS, type LiveMessage, type LogTarget, type MachineInfo, type OverLimit, type PageMessage } from "../../shared/api.ts";
 import { hashSecret } from "../auth/secrets.ts";
@@ -11,7 +11,7 @@ import type { Machine } from "../generated/client.ts";
 import type { IssueStore } from "./IssueStore.ts";
 import type { LimitWatcher } from "./LimitWatcher.ts";
 import type { Notifier } from "./Notifier.ts";
-import { number, readApps, readEvents, readIssues, readKey, readLogLines, readManage, readOutput, readRun, readSystem, text } from "./readState.ts";
+import { number, readApps, readEvents, readIssues, readKey, readLogLines, readManage, readOutput, readRepoRequest, readRepos, readRun, readSystem, text } from "./readState.ts";
 import type { Recorder } from "./Recorder.ts";
 import type { UptimeStore } from "./UptimeStore.ts";
 
@@ -29,6 +29,8 @@ interface Agent {
   system?: LinkSystem;
   apps: LinkApp[];
   events: AppEvent[];
+  /** Ausente até a primeira notícia. */
+  repos?: LinkRepo[];
   /** Quem espera a resposta de cada ação. */
   pending: Map<string, (result: Result) => void>;
   alive: boolean;
@@ -185,6 +187,9 @@ export class Hub {
         agent.now = number(message.now);
         agent.system = readSystem(message.system);
         agent.apps = readApps(message.apps);
+        const known = agent.repos;
+        agent.repos = readRepos(message.repos);
+        if (known) this.notifier.repos(agent.machine, known, agent.repos);
         const events = readEvents(message.events);
         agent.events = mergeEvents(agent.events, events);
         const issues = readIssues(message.issues);
@@ -227,6 +232,9 @@ export class Hub {
     } else if (message.type === "manage") {
       const id = String(message.id);
       send<LiveMessage>(page.socket, { type: "result", id, ...(await this.manage(page, message)) });
+    } else if (message.type === "repo") {
+      const id = String(message.id);
+      send<LiveMessage>(page.socket, { type: "result", id, ...(await this.repo(page, message)) });
     }
   }
 
@@ -264,6 +272,22 @@ export class Hub {
     if (!app?.settings) return failed(app ? "Atualize o PMX desta máquina para usar isto." : "App não encontrado.");
     const result = await this.ask(agent, (id) => ({ type: "manage", id, key, manage: request }));
     if (!READ_ONLY.includes(request.type)) await this.audit(page, machineId, [key], request.type, describeManage(request, app.settings), result);
+    return result;
+  }
+
+  /** O token de um login só passa por aqui: não vai para o banco nem para o log do painel. */
+  private async repo(page: Page, { machineId, root, request: asked }: PageMessage & { type: "repo" }): Promise<Result> {
+    const request = readRepoRequest(asked);
+    if (!request || typeof root !== "string") return failed("Pedido inválido.");
+    const agent = this.agentOf(page, machineId);
+    if (!agent) return failed("A máquina está desconectada.");
+    const repo = agent.repos?.find((r) => r.root === root);
+    if (!repo) return failed("Este projeto não está mais ligado a um repositório.");
+    const result = await this.ask(agent, (id) => ({ type: "repo", id, root, request }));
+    if (request.type === "sync") {
+      const detail = [repo.behind && `${repo.behind} para baixar`, request.options.push && repo.ahead && `${repo.ahead} para enviar`].filter(Boolean).join(", ");
+      await this.audit(page, machineId, repo.apps, "sync", detail ? `${repo.branch}: ${detail}` : repo.branch, result);
+    } else if (request.type !== "check") await this.audit(page, machineId, repo.apps, request.type, undefined, result);
     return result;
   }
 
@@ -407,5 +431,6 @@ function toInfo(machine: Machine, agent: Agent | undefined, overLimits: OverLimi
     apps: agent?.apps ?? [],
     events: agent?.events ?? [],
     overLimits,
+    repos: agent?.repos ?? [],
   };
 }

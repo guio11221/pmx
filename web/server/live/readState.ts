@@ -1,4 +1,4 @@
-import type { LinkApp, LinkIssue, LinkLogLine, LinkManage, LinkSystem } from "../../../src/shared/link.ts";
+import type { LinkApp, LinkCommit, LinkIssue, LinkLogLine, LinkManage, LinkRepo, LinkSystem, RepoProblem, RepoRequest } from "../../../src/shared/link.ts";
 import type { AppEvent, AppInside, AppSettings, HttpUsage, InsideRequest } from "../../../src/shared/protocol.ts";
 
 /**
@@ -17,6 +17,10 @@ const MAX_LOG_TEXT = 20_000;
 const MAX_CUSTOM = 60;
 const MAX_NAME = 80;
 const MAX_DISKS = 20;
+const MAX_COMMITS = 20;
+const MAX_STEPS = 40;
+const STEP_STATUSES = ["waiting", "running", "done", "skipped", "failed"] as const;
+const PROBLEMS = ["auth", "network", "other"] as const;
 const MAX_OUTPUT = 16 * 1024 * 1024;
 
 type Fields = Record<string, unknown>;
@@ -156,6 +160,64 @@ export function readSystem(value: unknown): LinkSystem | undefined {
     uptimeMs: number(system.uptimeMs),
     disks: optional(system.disks, (disks) => list(disks, MAX_DISKS).map((d) => ({ name: text(d.name), usedBytes: number(d.usedBytes), totalBytes: number(d.totalBytes) }))),
   };
+}
+
+export function readRepos(value: unknown): LinkRepo[] {
+  return list(value, MAX_APPS).flatMap((repo) => {
+    const root = text(repo.root);
+    if (!root) return [];
+    const [sync] = list([repo.sync], 1);
+    return [{
+      root,
+      apps: (Array.isArray(repo.apps) ? repo.apps : []).slice(0, MAX_APPS).flatMap((key) => readKey(key) ?? []),
+      branch: text(repo.branch),
+      url: text(repo.url),
+      ahead: number(repo.ahead),
+      behind: number(repo.behind),
+      changed: number(repo.changed),
+      incoming: readCommits(repo.incoming),
+      outgoing: readCommits(repo.outgoing),
+      checkedAt: optional(repo.checkedAt, number),
+      problem: readProblem(repo.problem),
+      canLogin: repo.canLogin === true,
+      savedLogin: repo.savedLogin === true,
+      canBuild: repo.canBuild === true,
+      unfinished: repo.unfinished === true,
+      sync: sync && {
+        startedAt: number(sync.startedAt),
+        finishedAt: optional(sync.finishedAt, number),
+        steps: list(sync.steps, MAX_STEPS).map((s) => ({ title: text(s.title), command: text(s.command), status: oneOf(STEP_STATUSES, s.status) ?? "waiting", output: clean(s.output, MAX_LOG_TEXT) })),
+        problem: readProblem(sync.problem),
+      },
+    }];
+  });
+}
+
+const readCommits = (value: unknown): LinkCommit[] =>
+  list(value, MAX_COMMITS).map((c) => ({ id: clean(c.id, 40), title: text(c.title), author: clean(c.author, 200), at: number(c.at) }));
+
+function readProblem(value: unknown): RepoProblem | undefined {
+  const [problem] = list([value], 1);
+  return problem && { kind: oneOf(PROBLEMS, problem.kind) ?? "other", text: text(problem.text) };
+}
+
+/** O que uma página pede sobre um repositório. */
+export function readRepoRequest(value: unknown): RepoRequest | undefined {
+  const [request] = list([value], 1);
+  switch (request?.type) {
+    case "check":
+    case "forget-login": return { type: request.type };
+    case "login": {
+      const [user, token] = [clean(request.user, 200).trim(), clean(request.token, MAX_TEXT).trim()];
+      // O Git recebe os dois em linhas: uma quebra no meio viraria outro campo.
+      return user && token && !/[\r\n]/.test(user + token) ? { type: "login", user, token, save: request.save === true } : undefined;
+    }
+    case "sync": {
+      const [options] = list([request.options], 1);
+      return options && { type: "sync", options: { stash: options.stash === true, push: options.push === true, install: options.install === true, build: options.build === true, restart: options.restart === true } };
+    }
+    default: return undefined;
+  }
 }
 
 export function readIssues(value: unknown): LinkIssue[] {

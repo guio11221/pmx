@@ -15,9 +15,9 @@ export function alertRoutes(app: FastifyInstance, db: Database, notifier: Notifi
     {
       schema: {
         body: {
-          type: "object", required: ["crashed", "gaveUp", "unhealthy", "issue", "offline", "offlineSeconds"], additionalProperties: false,
+          type: "object", required: ["crashed", "gaveUp", "unhealthy", "issue", "offline", "outdated", "offlineSeconds"], additionalProperties: false,
           properties: {
-            webhookUrl: { type: "string", maxLength: 2000 }, crashed: boolean, gaveUp: boolean, unhealthy: boolean, issue: boolean, offline: boolean,
+            webhookUrl: { type: "string", maxLength: 2000 }, crashed: boolean, gaveUp: boolean, unhealthy: boolean, issue: boolean, offline: boolean, outdated: boolean,
             offlineSeconds: { type: "integer", minimum: 30, maximum: 86_400 },
           },
         },

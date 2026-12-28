@@ -5,6 +5,7 @@ import { Dialog } from "@/components/Dialog.tsx";
 import { Icon } from "@/components/Icon.tsx";
 import { api } from "@/lib/api.ts";
 import { statusOf } from "@/lib/appStatus.ts";
+import type { PlacedRepo } from "@/lib/repos.ts";
 import { useRoute } from "@/lib/route.ts";
 import { plural, splitKey } from "@/lib/format.ts";
 import { placedApps, targetId } from "@/lib/target.ts";
@@ -26,6 +27,7 @@ import { OverviewPage } from "@/pages/overview/OverviewPage.tsx";
 import { ConnectSteps } from "@/pages/servers/ConnectSteps.tsx";
 import { ServerPage } from "@/pages/servers/ServerPage.tsx";
 import { ServersPage } from "@/pages/servers/ServersPage.tsx";
+import { SyncDialog } from "@/pages/sync/SyncDialog.tsx";
 import { WelcomeGate } from "@/pages/servers/WelcomeGate.tsx";
 import { CommandPalette } from "./CommandPalette.tsx";
 import { Sidebar } from "./Sidebar.tsx";
@@ -48,6 +50,7 @@ export function ControlPanel({ user, onSignedOut }: { user: UserInfo; onSignedOu
   const [notice, setNotice] = useState("");
   const [activityVersion, setActivityVersion] = useState(0);
   const [inspected, setInspected] = useState<{ target: LogTarget; tab: InspectorTab }>();
+  const [syncing, setSyncing] = useState<PlacedRepo>();
   const [question, setQuestion] = useState<Question & { answer: (yes: boolean) => void }>();
   const appRoute = route.page === "app" ? route : undefined;
   const place = route.page === "project" ? route.project : route.page === "server" ? route.id : undefined;
@@ -55,7 +58,7 @@ export function ControlPanel({ user, onSignedOut }: { user: UserInfo; onSignedOu
     () => (route.page === "logs" ? logs.chosen : appRoute?.tab === "logs" ? [{ machineId: appRoute.machineId, key: appRoute.key }] : inspected?.tab === "logs" ? [inspected.target] : NO_LOGS),
     [route.page, logs.chosen, inspected, appRoute?.tab, appRoute?.machineId, appRoute?.key],
   );
-  const { machines, connected, issuesVersion, log, busy, act, run, manage } = useLive(targets, onSignedOut);
+  const { machines, connected, issuesVersion, log, busy, act, run, manage, repo } = useLive(targets, onSignedOut);
   const issues = useApi<IssueInfo[]>("/api/issues?status=open", issuesVersion).data ?? NO_ISSUES;
   const bad = machines ? placedApps(machines).filter(({ app }) => statusOf(app).kind === "bad").length : 0;
 
@@ -98,6 +101,8 @@ export function ControlPanel({ user, onSignedOut }: { user: UserInfo; onSignedOu
     user, machines, issues, issuesVersion, activityVersion, busy, fail: setFailure, notify: setNotice,
     run: (...request) => run(...request).finally(changed),
     manage: (...request) => manage(...request).finally(changed),
+    askRepo: ({ machine, repo: { root } }, request) => repo(machine.id, root, request).finally(changed),
+    openSync: setSyncing,
     inspect: (target, tab = inspected?.tab ?? "summary") => setInspected({ target, tab }),
     showLogs: (chosen) => { logs.choose(chosen.slice(0, MAX_LOGS)); location.hash = "#/logs"; },
     confirm: (asked) => new Promise((resolve) => setQuestion({ ...asked, answer: (yes) => { setQuestion(undefined); resolve(yes); } })),
@@ -121,6 +126,7 @@ export function ControlPanel({ user, onSignedOut }: { user: UserInfo; onSignedOu
         </div>
         {inspected && <Inspector target={inspected.target} tab={inspected.tab} log={log} onClose={() => setInspected(undefined)} />}
         {notice && !failure && <div className="toast good" role="status"><Icon name="check" /><p>{notice}</p></div>}
+        {syncing && <SyncDialog opened={syncing} onClose={() => setSyncing(undefined)} />}
         {question && (
           <Dialog title={question.title} onClose={() => question.answer(false)}>
             <p className="question">{question.text}</p>

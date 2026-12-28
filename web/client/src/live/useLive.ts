@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { LinkAction, LinkLogLine, LinkManage } from "@pmx/link.ts";
+import type { LinkAction, LinkLogLine, LinkManage, RepoRequest } from "@pmx/link.ts";
 import type { InsideRequest } from "@pmx/protocol.ts";
 import { targetId } from "@/lib/target.ts";
 import type { LiveMessage, LogTarget, MachineInfo, PageMessage } from "@web/api.ts";
@@ -36,6 +36,8 @@ export interface Live {
   run: (machineId: string, key: string, run: InsideRequest) => Promise<RunResult>;
   /** Configurações, processos e arquivos de log. */
   manage: (machineId: string, key: string, manage: LinkManage) => Promise<RunResult>;
+  /** Confere ou sincroniza a pasta de um projeto. */
+  repo: (machineId: string, root: string, request: RepoRequest) => Promise<RunResult>;
 }
 
 /** Junta as linhas novas de um app e tira as mais antigas dele que passarem do limite. */
@@ -135,6 +137,8 @@ export function useLive(targets: LogTarget[], onSignedOut: () => void): Live {
 
   const manage = useCallback((machineId: string, key: string, request: LinkManage) => ask((id) => ({ type: "manage", id, machineId, key, manage: request })), [ask]);
 
+  const repo = useCallback((machineId: string, root: string, request: RepoRequest) => ask((id) => ({ type: "repo", id, machineId, root, request })), [ask]);
+
   const act = useCallback(
     async (machineId: string, method: LinkAction, keys: string[]) => {
       const ids = keys.map((key) => targetId({ machineId, key }));
@@ -148,5 +152,5 @@ export function useLive(targets: LogTarget[], onSignedOut: () => void): Live {
     [ask],
   );
 
-  return { machines, connected, issuesVersion, log, busy, act, run, manage };
+  return { machines, connected, issuesVersion, log, busy, act, run, manage, repo };
 }

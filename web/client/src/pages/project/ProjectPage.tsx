@@ -20,6 +20,7 @@ import { usePanel } from "@/live/PanelContext.ts";
 import { useAppControls } from "@/live/useAppControls.ts";
 import { Attention, findAttention } from "@/pages/overview/Attention.tsx";
 import { sortRows, toRows, type Sorting } from "@/pages/servers/processes.ts";
+import { SyncNotices } from "@/pages/sync/SyncNotices.tsx";
 import { ProcessTable } from "@/pages/servers/ProcessTable.tsx";
 import { SelectionBar } from "@/pages/servers/ServersPage.tsx";
 
@@ -58,6 +59,7 @@ export function ProjectPage({ project, opened }: { project: string; opened?: str
         {running.length > 0 && <button type="button" onClick={() => restart(rows.filter((r) => isActive(r.app)))}><Icon name="restart" />Reiniciar</button>}
         {running.length > 0 && <button type="button" onClick={() => stop(rows)}><Icon name="stop" />Parar</button>}
       </PageHead>
+      <SyncNotices project={project} />
       <div className="stats">
         <Stat label="Apps rodando" value={count(running.length)} note={`de ${count(rows.length)}`} />
         <Stat label="CPU somada" value={percent(sum(running.map((r) => r.app.cpuPercent)))} />

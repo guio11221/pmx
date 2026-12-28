@@ -1,4 +1,4 @@
-import type { LinkAction, LinkApp, LinkLogLine, LinkManage, LinkSystem } from "../../src/shared/link.ts";
+import type { LinkAction, LinkApp, LinkLogLine, LinkManage, LinkRepo, LinkSystem, RepoRequest } from "../../src/shared/link.ts";
 import type { AppEvent, EventType, InsideRequest } from "../../src/shared/protocol.ts";
 
 /** O contrato entre o servidor do painel e a página. */
@@ -43,6 +43,8 @@ export interface MachineInfo {
   events: AppEvent[];
   /** Apps que passaram de um limite de consumo e ainda não voltaram ao normal. */
   overLimits: OverLimit[];
+  /** As pastas dos apps que têm um repositório remoto. Vazia com um PMX antigo. */
+  repos: LinkRepo[];
 }
 
 /** "memory" em MB, "latency" é o p95 em ms, e "errors", os erros somados no período. */
@@ -197,6 +199,8 @@ export interface AlertSettings {
   unhealthy: boolean;
   issue: boolean;
   offline: boolean;
+  /** Há commits novos no repositório de um projeto. */
+  outdated: boolean;
   offlineSeconds: number;
 }
 
@@ -220,7 +224,9 @@ export type PageMessage =
   /** Uma ação do próprio app, ou um perfil dele. */
   | { type: "run"; id: string; machineId: string; key: string; run: InsideRequest }
   /** Configurações, processos e arquivos de log de um app. */
-  | { type: "manage"; id: string; machineId: string; key: string; manage: LinkManage };
+  | { type: "manage"; id: string; machineId: string; key: string; manage: LinkManage }
+  /** Confere ou sincroniza a pasta de um projeto. */
+  | { type: "repo"; id: string; machineId: string; root: string; request: RepoRequest };
 
 /** Do servidor para a página, em /live. */
 export type LiveMessage =

@@ -1,8 +1,9 @@
 import { createContext, useContext } from "react";
-import type { LinkAction } from "@pmx/link.ts";
+import type { LinkAction, RepoRequest } from "@pmx/link.ts";
 import type { IssueInfo, LogTarget, MachineInfo, UserInfo } from "@web/api.ts";
+import type { PlacedRepo } from "@/lib/repos.ts";
 import { targetId } from "@/lib/target.ts";
-import type { Live } from "./useLive.ts";
+import type { Live, RunResult } from "./useLive.ts";
 
 export type InspectorTab = "summary" | "logs" | "processes" | "settings";
 
@@ -26,6 +27,10 @@ export interface PanelState {
   act: (machineId: string, method: LinkAction, keys: string[]) => void;
   run: Live["run"];
   manage: Live["manage"];
+  /** Um pedido sobre o repositório de um projeto. */
+  askRepo: (repo: PlacedRepo, request: RepoRequest) => Promise<RunResult>;
+  /** Abre a janela que compara e sincroniza um projeto com o GitHub. */
+  openSync: (repo: PlacedRepo) => void;
   /** Muda quando alguém faz algo por esta página. */
   activityVersion: number;
   /** Abre um app ao lado da tela. */

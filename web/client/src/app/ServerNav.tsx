@@ -6,6 +6,7 @@ import { splitKey } from "@/lib/format.ts";
 import { appPath, projectPath, serverPath, type Route } from "@/lib/route.ts";
 import { useSaved } from "@/lib/saved.ts";
 import { placedApps, targetId, targetOf, type PlacedApp } from "@/lib/target.ts";
+import { SyncMark } from "@/pages/sync/SyncNotices.tsx";
 import { issuesOf, usePanel } from "@/live/PanelContext.ts";
 
 const isList = (value: unknown): value is string[] => Array.isArray(value) && value.every((item) => typeof item === "string");
@@ -81,6 +82,7 @@ function ProjectItem({ project, apps, route, open, onToggle }: { project: string
         <a href={projectPath(project)} title={`${project}: ${runningIn(apps)} de ${apps.length} rodando`} aria-current={current ? "page" : !open && holdsCurrent ? "true" : undefined}>
           <span className="status" data-kind={worstOf(apps)}><i aria-hidden="true" /></span>
           <span>{project}</span>
+          <SyncMark apps={apps} />
           {!open && problems > 0 ? <span className="badge">{problems}</span> : <small>{runningIn(apps)}/{apps.length}</small>}
         </a>
         <Toggle open={open} label={`Apps de ${project}`} onToggle={onToggle} />

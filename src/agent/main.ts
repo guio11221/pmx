@@ -21,7 +21,7 @@ process.on("unhandledRejection", (e) => console.error(e));
 
 const manifest = path.join(import.meta.dirname, "..", "..", "package.json");
 const { version } = JSON.parse(fs.readFileSync(manifest, "utf8")) as { version: string };
-const agent = new Agent(link, version, new AppReporter(new DaemonClient()));
+const agent: Agent = new Agent(link, version, new AppReporter(new DaemonClient(), () => agent.progress()));
 
 // O canal responde ao "pmx link" e garante um único agente.
 const control = http.createServer((req, res) => {

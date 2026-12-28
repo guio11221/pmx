@@ -4,11 +4,12 @@ import { EventStream } from "../cli/logs/EventStream.ts";
 import { plain } from "../cli/ui/text.ts";
 import { controlsOf } from "../config/ProjectRepository.ts";
 import { parseMemory } from "../config/memory.ts";
-import type { AgentMessage, LinkAction, LinkApp, LinkLogLine, LinkManage, LogChunk, LogFileInfo, LogSearch } from "../shared/link.ts";
+import type { AgentMessage, LinkAction, LinkApp, LinkLogLine, LinkManage, LogChunk, LogFileInfo, LogSearch, RepoRequest } from "../shared/link.ts";
 import type { AppDetails, AppEvent, InsideRequest } from "../shared/protocol.ts";
 import { paths } from "../storage/paths.ts";
 import { DiskReader } from "./DiskReader.ts";
 import { ErrorCollector } from "./ErrorCollector.ts";
+import { RepoWatcher } from "./git/RepoWatcher.ts";
 import { LogArchive } from "./LogArchive.ts";
 import { SystemReader } from "./SystemReader.ts";
 
@@ -24,9 +25,12 @@ export class AppReporter {
   private readonly errors = new ErrorCollector();
   private readonly system = new SystemReader();
   private readonly disks = new DiskReader();
+  private readonly repos: RepoWatcher;
 
-  constructor(client: DaemonClient) {
+  /** `onProgress`: uma sincronização andou, e vale enviar a situação antes da hora. */
+  constructor(client: DaemonClient, onProgress: () => void = () => {}) {
     this.client = client;
+    this.repos = new RepoWatcher((keys) => this.act("restart", keys), onProgress);
   }
 
   /** Volta a enviar os eventos antigos, em uma conexão nova. */
@@ -46,6 +50,7 @@ export class AppReporter {
       events: reply ? this.newEvents() : [],
       system: { ...this.system.read(), disks: this.disks.read([paths.home, ...apps.flatMap((app) => app.cwd ?? [])]) },
       issues: reply ? this.errors.collect(this.keys) : [],
+      repos: this.repos.read(apps),
     };
   }
 
@@ -77,6 +82,11 @@ export class AppReporter {
     }
     const reply = await this.client.requestIfRunning(manage.type === "clear-logs" ? { method: "flush", cwd: paths.home, targets: [key] } : { method: "manage", key, manage });
     return { errors: reply ? reply.errors : ["O PMX não está rodando nesta máquina."] };
+  }
+
+  /** Confere ou sincroniza uma pasta com o repositório remoto dela. */
+  async repo(root: string, request: RepoRequest): Promise<{ errors: string[] }> {
+    return { errors: await this.repos.handle(root, request) };
   }
 
   /** Acompanha o log de um app, se ele existir. */

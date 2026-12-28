@@ -92,6 +92,37 @@ O que você muda em **Configurar** fica gravado no `pmx.json` do projeto, no ser
 
 Limpar logs, encerrar um processo e parar vários apps pedem confirmação. Tudo o que se faz pelo painel fica em **Eventos › Feito pelo painel**, com o nome de quem fez.
 
+## Sincronizar com o GitHub
+
+Se a pasta de um projeto for um clone do Git, o PMX a compara com o repositório a cada 5 minutos. Quando chegam commits novos, o projeto ganha um aviso no topo da tela **Processos**, na **Visão geral**, na tabela e no menu.
+
+Clique em **Sincronizar** para ver os commits e escolher o que fazer. O servidor roda uma etapa de cada vez, e a janela mostra cada comando ao vivo:
+
+| Etapa | Comando | Quando roda |
+| --- | --- | --- |
+| Buscar as novidades | `git fetch` | Sempre |
+| Guardar as alterações sem commit | `git stash push` | Se você marcar, e houver arquivos alterados no servidor |
+| Baixar os commits | `git merge --ff-only` | Se houver commits novos |
+| Enviar os commits daqui | `git push` | Se você marcar, e houver commits só no servidor |
+| Instalar as dependências | `npm install`, ou o do pnpm ou Yarn | Se elas mudaram |
+| Compilar | `npm run build` | Se o projeto tiver o script `build` |
+| Reiniciar os apps | `pmx restart` | Só os que estavam rodando |
+
+- **Se uma etapa falhar**, as seguintes não rodam. Quando o build falha, os apps não são reiniciados. O projeto fica com **Continuar**, para tentar de novo.
+- **Arquivos alterados no servidor** nunca são apagados. Se atrapalharem, a sincronização para e sugere guardá-los.
+- **Commits dos dois lados** precisam ser juntados por você, no terminal.
+- **Pode fechar a janela**: a sincronização continua no servidor.
+
+Se todos os apps rodarem em modo de desenvolvimento, como `npm run dev`, **Compilar** vem desmarcado.
+
+### Repositórios privados
+
+Se o servidor não tiver acesso, a janela pede um token. O GitHub não aceita a senha da conta para isso. [Crie um token](https://github.com/settings/personal-access-tokens/new) só para o repositório, com a permissão **Contents: Read-only**, ou **Read and write** para também enviar commits.
+
+O token passa pelo painel, que não o guarda, e vai para o servidor do projeto. Lá ele vale até o PMX reiniciar. Com **Guardar neste servidor**, fica em `~/.pmx/git.json`, sem criptografia. No Linux, só o dono lê o arquivo. Um token também serve para outros projetos do mesmo site que não tenham um.
+
+Um servidor que já usa uma chave SSH ou um login salvo no Git não precisa de token.
+
 ## Logs
 
 Clique no nome de um projeto para ver todos os apps dele juntos, ou marque os apps que quiser. A escolha fica guardada no navegador. A mesma tela, só com um app, está na aba **Logs** dele.
@@ -142,7 +173,7 @@ A medição começa quando o painel é atualizado para esta versão. Uma queda d
 
 Em **Avisos**, cole o endereço de um webhook do Slack ou do Discord e use **Salvar e testar**. Outros endereços recebem um JSON com a mensagem em `text` e `content`.
 
-O mesmo aviso não se repete em menos de 5 minutos.
+O mesmo aviso não se repete em menos de 5 minutos. **Projeto desatualizado** avisa de commits que chegam com o servidor conectado.
 
 ### Limites de consumo
 
@@ -174,12 +205,14 @@ A conta é feita a cada minuto e recomeça se o painel reiniciar.
 | Erros achados no log, com a pilha e até 20 linhas anteriores | Sim | 30 dias desde a última vez |
 | O resto do log | Só o dos apps abertos na página, e o que você buscar ou baixar | Não |
 | Configurações do app, como porta e limite de memória | Sim | Não |
+| Pasta, ramo, endereço do repositório e os últimos commits de cada projeto | Sim | Não |
+| Token de um repositório | Só passa por ele | Não |
 | O que cada pessoa fez pelo painel | – | 30 dias |
 | `env` do `pmx.json` | Não | Não |
 
 Se os seus apps escrevem senhas ou dados de clientes nas mensagens de erro, eles vão junto para o banco e para o webhook.
 
-O painel só age sobre apps já cadastrados na máquina, e só executa as ações que o próprio app criou. Não há como enviar um comando novo por ele, nem encerrar um processo que não seja do app, nem ler um arquivo que não seja do log dele.
+O painel só age sobre apps já cadastrados na máquina. Ele só executa as ações que o próprio app criou e os comandos da [sincronização](#sincronizar-com-o-github). Não há como enviar um comando novo por ele, nem encerrar um processo que não seja do app, nem ler um arquivo que não seja do log dele.
 
 ## Deixar na internet
 

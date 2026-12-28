@@ -99,6 +99,10 @@ main:has(.processes) { max-width: none; }
 @container stage (max-width: 760px) {
   .process-table :is([data-column="requests"], [data-column="uptime"], [data-column="issues"]) { display: none; }
 }
+@container stage (max-width: 760px) {
+  .process-table .sync-tag { padding: 0 4px; }
+  .process-table .sync-tag span { display: none; }
+}
 @container stage (max-width: 560px) {
   .process-table :is([data-column="memory"], .row-end > button) { display: none; }
   .process-table .check { padding-left: 10px; }

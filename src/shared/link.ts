@@ -98,13 +98,96 @@ export interface LinkIssue {
   before: string[];
 }
 
+/** Um commit que está só de um lado. */
+export interface LinkCommit {
+  id: string;
+  title: string;
+  author: string;
+  at: number;
+}
+
+/** "auth": falta entrar, ou o acesso não vale para este repositório. */
+export interface RepoProblem {
+  kind: "auth" | "network" | "other";
+  text: string;
+}
+
+export type SyncStepStatus = "waiting" | "running" | "done" | "skipped" | "failed";
+
+export interface SyncStep {
+  /** O que ela faz, para a pessoa. */
+  title: string;
+  /** O comando, como seria digitado. */
+  command: string;
+  status: SyncStepStatus;
+  /** O final do que o comando escreveu. */
+  output: string;
+}
+
+/** Uma sincronização em andamento, ou a última que terminou. */
+export interface RepoSync {
+  startedAt: number;
+  finishedAt?: number;
+  steps: SyncStep[];
+  problem?: RepoProblem;
+}
+
+/** Uma pasta com Git, ligada a um repositório remoto, onde roda pelo menos um app. */
+export interface LinkRepo {
+  root: string;
+  /** Os apps que rodam nela. */
+  apps: string[];
+  branch: string;
+  /** Endereço do repositório, sem usuário nem senha. */
+  url: string;
+  /** Commits só daqui, e só do repositório remoto. */
+  ahead: number;
+  behind: number;
+  /** Arquivos do repositório alterados e sem commit. */
+  changed: number;
+  /** Os mais novos de cada lado. */
+  incoming: LinkCommit[];
+  outgoing: LinkCommit[];
+  /** Quando o repositório remoto respondeu pela última vez. */
+  checkedAt?: number;
+  problem?: RepoProblem;
+  /** Dá para entrar com um token. */
+  canLogin: boolean;
+  /** Há um token guardado nesta máquina para ele. */
+  savedLogin: boolean;
+  /** Algum app tem o script "build". */
+  canBuild: boolean;
+  /** Os commits foram baixados, mas uma etapa depois disso falhou. */
+  unfinished: boolean;
+  sync?: RepoSync;
+}
+
+export interface SyncOptions {
+  /** Guarda antes as alterações sem commit, com git stash. */
+  stash: boolean;
+  /** Envia os commits que só existem aqui. */
+  push: boolean;
+  install: boolean;
+  build: boolean;
+  restart: boolean;
+}
+
+/** O que o painel pede sobre um repositório. São sempre os mesmos comandos: nada aqui escolhe o que executar. */
+export type RepoRequest =
+  | { type: "check" }
+  /** `save`: guarda em um arquivo desta máquina. Senão, vale até o agente reiniciar. */
+  | { type: "login"; user: string; token: string; save: boolean }
+  | { type: "forget-login" }
+  /** Responde assim que começa. O andamento vai no `sync` do repositório. */
+  | { type: "sync"; options: SyncOptions };
+
 export type LinkAction = "start" | "stop" | "restart";
 
 export type AgentMessage =
   /** Sempre a primeira. O token vai aqui, e não no endereço, para não parar no log de um proxy. */
   | { type: "hello"; protocol: number; token: string; hostname: string; version: string }
   /** `daemon`: se o PMX está no ar. `events`: só os que ainda não foram enviados. */
-  | { type: "state"; now: number; daemon: boolean; apps: LinkApp[]; events: AppEvent[]; system?: LinkSystem; issues?: LinkIssue[] }
+  | { type: "state"; now: number; daemon: boolean; apps: LinkApp[]; events: AppEvent[]; system?: LinkSystem; issues?: LinkIssue[]; repos?: LinkRepo[] }
   /** `reset`: são as linhas antigas, e não uma continuação. */
   | { type: "log"; key: string; reset: boolean; lines: LinkLogLine[] }
   /** `output`: o que uma ação do app devolveu, ou um perfil em JSON. */
@@ -118,7 +201,9 @@ export type PanelMessage =
   /** Só para um app que tem `inside`. Por isso não é preciso outra versão do contrato. */
   | { type: "run"; id: string; key: string; run: InsideRequest }
   /** Só para um app que tem `settings`. */
-  | { type: "manage"; id: string; key: string; manage: LinkManage };
+  | { type: "manage"; id: string; key: string; manage: LinkManage }
+  /** Só para um repositório que a máquina enviou em `repos`. */
+  | { type: "repo"; id: string; root: string; request: RepoRequest };
 
 /** Situação do agente, para o "pmx link". */
 export interface AgentStatus {

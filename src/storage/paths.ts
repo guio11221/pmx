@@ -36,6 +36,8 @@ export const paths = {
   events: path.join(home, "events.jsonl"),
   /** Endereço e token do painel web. */
   link: path.join(home, "link.json"),
+  /** Tokens dos repositórios, quando a pessoa pede para guardar. */
+  git: path.join(home, "git.json"),
   /** Log do agente que fala com o painel web. */
   agentLog: path.join(home, "agent.log"),
   /** Log do próprio daemon. */

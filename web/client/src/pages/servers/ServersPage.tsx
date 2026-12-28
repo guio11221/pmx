@@ -9,6 +9,7 @@ import { placedApps, targetOf } from "@/lib/target.ts";
 import { usePanel } from "@/live/PanelContext.ts";
 import { useAppControls } from "@/live/useAppControls.ts";
 import { findAttention } from "@/pages/overview/Attention.tsx";
+import { SyncNotices } from "@/pages/sync/SyncNotices.tsx";
 import { groupRows, matchesStatus, matchesText, sortRows, toRows, type Grouping, type Row, type Sorting, type StatusFilter } from "./processes.ts";
 import { ProcessTable } from "./ProcessTable.tsx";
 import { ServerCard } from "./ServerCard.tsx";
@@ -62,6 +63,7 @@ export function ServersPage({ opened }: { opened?: string }): ReactNode {
         note={`${count(running)} de ${plural(rows.length, "app", "apps")} rodando em ${plural(machines.length, "servidor", "servidores")}`}>
         <button type="button" aria-expanded={!brief} onClick={() => setBrief(!brief)}><Icon name={brief ? "down" : "up"} />{brief ? "Mostrar resumo" : "Ocultar resumo"}</button>
       </PageHead>
+      <SyncNotices />
       {!brief && rows.length > 0 && <Summary rows={rows} attention={attention} />}
       <div className="server-cards">
         {machines.map((m) => <ServerCard key={m.id} machine={m} chosen={chosen === m.id} onChoose={() => setServer(chosen === m.id ? undefined : m.id)} />)}

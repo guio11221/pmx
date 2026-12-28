@@ -198,6 +198,7 @@ model Alerts {
   unhealthy      Boolean @default(true)
   issue          Boolean @default(true)
   offline        Boolean @default(true)
+  outdated       Boolean @default(true)
   offlineSeconds Int     @default(120)
 }
 
