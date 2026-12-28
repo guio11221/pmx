@@ -35,13 +35,13 @@ main:has(.processes) { max-width: none; }
 /* Um servidor só ocupa a linha inteira, com os medidores lado a lado. */
 @container stage (min-width: 760px) {
   .server-cards:has(> :only-child) { grid-template-columns: minmax(0, 1fr); }
-  .server-cards > :only-child .meters { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
+  .server-cards > :only-child .meters { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 32px; }
   .server-cards > :only-child .meter:nth-child(3) { grid-column: auto; }
 }
 
 .process-table { border: 1px solid var(--rule); border-radius: var(--radius); background: var(--panel); }
-.process-table th, .process-table td { padding: 7px 8px; border-bottom: 1px solid var(--rule); vertical-align: middle; white-space: nowrap; }
-.process-table thead th { padding-block: 4px; background: var(--well); }
+.process-table th, .process-table td { height: 44px; padding: 6px 8px; border-bottom: 1px solid var(--rule); vertical-align: middle; white-space: nowrap; }
+.process-table thead th { height: 36px; padding-block: 4px; background: var(--well); }
 .process-table thead button { gap: 3px; min-height: 28px; padding: 0; border: 0; background: none; color: var(--ink-2); font-size: 12px; font-weight: 400; }
 .process-table thead button:hover, .process-table [aria-sort] button { color: var(--ink); }
 .process-table thead .icon { width: 14px; height: 14px; }
@@ -49,20 +49,26 @@ main:has(.processes) { max-width: none; }
 .process-table tbody:last-child tr:last-child td { border-bottom: 0; }
 .process-table .check { width: 1%; padding-left: 14px; }
 .process-table .check input { display: block; }
-.process-table [data-column="name"] { min-width: 130px; }
+.process-table [data-column="name"] { width: 22%; min-width: 150px; padding-left: 4px; }
+.process-table [data-column="status"] { width: 14%; }
+/* Números à direita, para as casas ficarem uma embaixo da outra. */
+.process-table [data-column]:not([data-column="name"], [data-column="status"]) { text-align: right; }
+/* Os apps de um projeto ficam recuados embaixo do título dele. */
+.process-table [data-titled] tr:not(.group-row) [data-column="name"] { padding-left: 22px; }
+.process-table[data-hidden~="loop"] [data-column="loop"], .process-table[data-hidden~="requests"] [data-column="requests"], .process-table[data-hidden~="latency"] [data-column="latency"] { display: none; }
 .process-table small { display: block; }
 .process-table tbody tr:not(.group-row) { cursor: pointer; }
 .process-table tbody tr:not(.group-row):hover { background: color-mix(in srgb, var(--raised) 45%, transparent); }
 .process-table tr[data-selected] { background: color-mix(in srgb, var(--link) 9%, transparent); }
 .process-table tr[data-opened] { background: var(--raised); box-shadow: inset 3px 0 var(--link); }
-.group-row td, .group-row th { padding-block: 3px; background: color-mix(in srgb, var(--well) 70%, var(--panel)); color: var(--ink-2); }
-.group-row th { color: var(--ink); font-size: 13.5px; font-weight: 600; }
+.process-table .group-row :is(td, th) { height: 38px; padding-block: 3px; background: color-mix(in srgb, var(--well) 70%, var(--panel)); color: var(--ink-2); }
+.process-table .group-row th { padding-left: 4px; color: var(--ink); font-size: 13.5px; font-weight: 600; }
 .group-row th a { color: inherit; }
 .group-row th small { display: inline; margin-left: 10px; }
-.app-name { min-height: 0; padding: 0; border: 0; background: none; font-size: 14px; }
+.app-name { min-height: 0; font-weight: 600; padding: 0; border: 0; background: none; font-size: 14px; }
 .app-name:hover { background: none; text-decoration: underline; }
 .row-error { max-width: 170px; overflow: hidden; color: var(--bad); text-overflow: ellipsis; }
-.spark { display: grid; grid-template-columns: 58px 52px; align-items: center; gap: 4px; }
+.spark { display: grid; grid-template-columns: 56px minmax(58px, auto); align-items: center; justify-content: end; gap: 10px; }
 .spark .plot-lines { height: 24px; }
 .row-end { text-align: right; }
 /* Os botões ficam sempre à vista, mesmo com a tabela mais larga que a tela. */
@@ -77,12 +83,18 @@ main:has(.processes) { max-width: none; }
 .selection-bar strong { margin-right: 10px; font-weight: 600; }
 
 /* Com menos espaço, ficam as colunas que mais importam. O resto está nos detalhes. */
-@container stage (max-width: 1180px) {
+@container stage (min-width: 1400px) {
+  .process-table th, .process-table td { padding-inline: 14px; }
+}
+@container stage (max-width: 1240px) {
+  .process-table [data-column="loop"] { display: none; }
+}
+@container stage (max-width: 1130px) {
   .process-table .spark { grid-template-columns: auto; }
   .process-table .spark svg { display: none; }
 }
 @container stage (max-width: 1000px) {
-  .process-table :is([data-column="loop"], [data-column="latency"], [data-column="restarts"]) { display: none; }
+  .process-table :is([data-column="latency"], [data-column="restarts"]) { display: none; }
 }
 @container stage (max-width: 760px) {
   .process-table :is([data-column="requests"], [data-column="uptime"], [data-column="issues"]) { display: none; }

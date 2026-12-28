@@ -71,6 +71,13 @@ export function sortRows(rows: Row[], sorting: Sorting | undefined): Row[] {
   });
 }
 
+/** As medidas que só existem em apps Node com o módulo do PMX. Sem nenhum valor, a coluna seria só traços. */
+const OPTIONAL: SortColumn[] = ["loop", "requests", "latency"];
+
+export function emptyColumns(rows: Row[]): SortColumn[] {
+  return OPTIONAL.filter((column) => rows.every((row) => row.app.status !== "online" || valueOf(row, column) === undefined));
+}
+
 export function groupRows(rows: Row[], grouping: Grouping): Array<{ id: string; title: string; rows: Row[] }> {
   if (grouping === "none") return [{ id: "all", title: "", rows }];
   const groups = Map.groupBy(rows, ({ machine, app }) => (grouping === "server" ? machine.id : splitKey(app.key).project));
