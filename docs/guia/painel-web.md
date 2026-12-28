@@ -130,12 +130,11 @@ A resposta passa pelo painel, que não a guarda, e vale no servidor até o PMX r
 
 ## Logs
 
-Clique no nome de um projeto para ver todos os apps dele juntos, ou marque os apps que quiser. A escolha fica guardada no navegador. A mesma tela, só com um app, está na aba **Logs** dele.
+Como no `pmx logs`, tudo aparece em um log só, na ordem em que foi escrito. Cada linha começa com o número e o nome do app, sempre na mesma cor. **Todos juntos** mostra até 20 apps. Clique no nome de um projeto para ver só ele, ou marque os apps que quiser. A escolha fica guardada no navegador. A mesma tela, só com um app, está na aba **Logs** dele.
 
-Há cinco formas de ver, e a escolhida fica guardada:
+Há quatro formas de ver, e a escolhida fica guardada:
 
-- **Corrido**: como no terminal. A hora e o app à esquerda, e o texto inteiro ao lado, com os erros em vermelho.
-- **Lado a lado**: um quadro para cada app, com a pausa e os botões dele.
+- **Corrido**: como no terminal. A hora e o app à esquerda, e o texto inteiro ao lado, com os erros em vermelho. O horário que o app escreve no começo da linha sai do texto, para não aparecer duas vezes.
 - **Detalhado**: uma linha para cada registro, com nível, status e duração em colunas.
 - **Rotas**: chamadas, falhas, média e p95 de cada rota. O p95 é o tempo que 95 de cada 100 chamadas não passaram.
 - **Histórico**: busca nos arquivos inteiros, inclusive nos antigos que não aparecem ao vivo. Abra um resultado para ver as linhas em volta. Também mostra os arquivos, para baixar ou limpar.
@@ -146,6 +145,7 @@ No **Detalhado**, o painel entende o que cada linha diz. Ele reconhece NestJS, J
 - **Botões no canto**: pausar, quebrar as linhas longas, baixar o que está na tela e tela cheia.
 - **Colunas do tempo**, no Detalhado e em Rotas: clique em uma para ver só aquele trecho.
 - **Clique em uma linha**, no Detalhado, para ver o texto inteiro e a pilha, copiar, mostrar só linhas como ela ou escondê-las. Serve para tirar da frente uma rota que se repete o tempo todo. O filtro fica visível no topo, e um clique o desfaz.
+- **Linhas antigas, sem horário**: foram escritas antes de o PMX começar a acompanhar o log, e o app não escreve a hora. Ficam no começo.
 - **Rolar para cima** pausa. **Voltar ao vivo** vai para o final.
 
 Quedas e reinícios do app aparecem no meio das linhas, no horário em que aconteceram. Fora do **Histórico**, tudo usa só o que o navegador recebeu: as últimas 1.000 linhas de cada arquivo e o que chegar depois.

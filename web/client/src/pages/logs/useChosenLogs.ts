@@ -1,6 +1,5 @@
 import { useEffect } from "react";
 import { MAX_LOGS, type LogTarget, type MachineInfo } from "@web/api.ts";
-import { splitKey } from "@/lib/format.ts";
 import { useSaved } from "@/lib/saved.ts";
 import { placedApps, targetOf } from "@/lib/target.ts";
 
@@ -14,7 +13,7 @@ export function useChosenLogs(): { chosen: LogTarget[]; choose: (targets: LogTar
   const [saved, save] = useSaved<LogTarget[] | null>("pmx-logs", null, isChoice);
   return { chosen: saved ?? NONE, choose: save, useDefaults };
 
-  /** Tira o que não existe mais. Sem sobrar nada, mostra o primeiro projeto. */
+  /** Tira o que não existe mais. Sem sobrar nada, mostra todos os apps juntos, como o `pmx logs`. */
   function useDefaults(machines: MachineInfo[] | undefined): void {
     useEffect(() => {
       if (!machines) return;
@@ -22,9 +21,7 @@ export function useChosenLogs(): { chosen: LogTarget[]; choose: (targets: LogTar
       if (saved && kept && kept.length === saved.length) return;
       if (kept?.length) return save(kept);
       const all = placedApps(machines.filter((m) => m.online)).map(targetOf);
-      if (!all.length) return;
-      const { project } = splitKey(all[0]!.key);
-      save(all.filter((t) => splitKey(t.key).project === project).slice(0, MAX_LOGS));
+      if (all.length) save(all.slice(0, MAX_LOGS));
     }, [machines]);
   }
 }

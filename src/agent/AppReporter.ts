@@ -11,6 +11,7 @@ import { DiskReader } from "./DiskReader.ts";
 import { ErrorCollector } from "./ErrorCollector.ts";
 import { RepoWatcher } from "./git/RepoWatcher.ts";
 import { LogArchive } from "./LogArchive.ts";
+import { LogClock } from "./LogClock.ts";
 import { SystemReader } from "./SystemReader.ts";
 
 /** Eventos antigos enviados ao conectar, para o que houve durante uma falha de rede não se perder. */
@@ -23,6 +24,7 @@ export class AppReporter {
   private events: { id: string; stream: EventStream } | undefined;
   private keys = new Set<string>();
   private readonly errors = new ErrorCollector();
+  private readonly clock = new LogClock();
   private readonly system = new SystemReader();
   private readonly disks = new DiskReader();
   private readonly repos: RepoWatcher;
@@ -31,6 +33,7 @@ export class AppReporter {
   constructor(client: DaemonClient, onProgress: () => void = () => {}) {
     this.client = client;
     this.repos = new RepoWatcher((keys) => this.act("restart", keys), onProgress);
+    this.clock.start(() => [...this.keys].flatMap((key) => Object.values(paths.appLogs(key))));
   }
 
   /** Volta a enviar os eventos antigos, em uma conexão nova. */
@@ -93,8 +96,11 @@ export class AppReporter {
   openLog(key: string): { old: LinkLogLine[]; readNew: () => LinkLogLine[] } | undefined {
     if (!this.keys.has(key)) return undefined;
     const stream = new AppLogStream(key);
-    const clean = (line: LinkLogLine): LinkLogLine => ({ source: line.source, text: plain(line.text) });
-    const old = stream.tail(LOG_LINES).flatMap(({ source, lines }) => lines.map((text) => clean({ source, text })));
+    const clean = (line: LinkLogLine): LinkLogLine => ({ ...line, text: plain(line.text) });
+    const old = stream.tail(LOG_LINES).flatMap(({ source, file, lines, end }) => {
+      const times = this.clock.timesOf(file, lines, end);
+      return lines.map((text, i) => clean({ source, text, at: times[i] }));
+    });
     return { old, readNew: () => stream.readNew().map(clean) };
   }
 

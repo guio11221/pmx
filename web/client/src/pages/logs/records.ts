@@ -47,7 +47,7 @@ export function buildRecords(log: LogEntry[], events: LogRecord[] = []): LogReco
     const own = parsed.at !== undefined && !(entry.at && Math.abs(entry.at - parsed.at) > CLOCK_DRIFT_MS) ? parsed.at : undefined;
     const at = own ?? entry.at;
     const record: LogRecord = {
-      ...parsed, at, id: String(entry.id), machineId: entry.machineId, key: entry.key, more: [], raw: entry.text,
+      ...parsed, at, cut: own === undefined ? undefined : parsed.cut, id: String(entry.id), machineId: entry.machineId, key: entry.key, more: [], raw: entry.text,
       signature: signatureOf(parsed), order: at ?? previous?.order ?? 0,
     };
     records.push(record);

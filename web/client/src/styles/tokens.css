@@ -1,7 +1,7 @@
 /* Azul-marinho e verde-água, como no painel do PM2. A cor diz como algo está ou o que dá para clicar. */
 :root { color-scheme: light dark; }
-/* O menu é escuro nos dois temas, então declara as cores de novo: na versão compilada, cada uma é resolvida onde é declarada. */
-:root, .sidebar, .entry-brand {
+/* O menu e o log são escuros nos dois temas, então declaram as cores de novo: na versão compilada, cada uma é resolvida onde é declarada. */
+:root, .sidebar, .entry-brand, .log {
   --page: light-dark(#eff2f6, #131a22);
   --panel: light-dark(#ffffff, #1c2530);
   --raised: light-dark(#e4e9ef, #2b3744);
@@ -23,6 +23,13 @@
   --level-medium: light-dark(#3fb592, #1fa383);
   --level-high: light-dark(#0a6d52, #6eecc9);
   --level-error: light-dark(#d62a58, #f0386b);
+  /* Um app em um log com vários. A ordem separa as vizinhas também para quem é daltônico. */
+  --app-0: light-dark(#257de0, #338ced);
+  --app-1: light-dark(#f2a600, #d28e05);
+  --app-2: light-dark(#ee7fac, #e24d8b);
+  --app-3: light-dark(#008a17, #0aac23);
+  --app-4: light-dark(#6a4ce2, #9887ef);
+  --app-5: light-dark(#00b894, #00a888);
   /* Solta de leve os quadros do fundo. */
   --lift: 0 1px 2px light-dark(rgb(18 38 58 / 0.07), rgb(0 0 0 / 0.25));
   --shadow: 0 12px 32px rgb(8 14 22 / 0.24);

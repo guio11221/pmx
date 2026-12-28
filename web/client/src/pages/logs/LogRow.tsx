@@ -1,6 +1,7 @@
 import { memo, type ReactNode } from "react";
 import { Icon } from "@/components/Icon.tsx";
 import { clock, milliseconds } from "@/lib/format.ts";
+import type { AppLabel } from "./appLabels.ts";
 import { LogDetail } from "./LogDetail.tsx";
 import type { HttpCall } from "./parseLine.ts";
 import type { LogRecord } from "./records.ts";
@@ -13,8 +14,8 @@ interface Props {
   record: LogRecord;
   /** Quantas linhas o registro tem além da primeira. Muda quando uma pilha continua chegando. */
   size: number;
-  /** O nome do app, se houver mais de um no log. */
-  app?: string;
+  /** Ausente se só há um app no log. */
+  app?: AppLabel;
   open: boolean;
   marked: boolean;
   filtering: boolean;
@@ -35,7 +36,7 @@ export const LogRow = memo(function LogRow({ record, size, app, open, marked, fi
       <div className="log-line" onClick={onClick}>
         <button type="button" className="log-toggle" aria-expanded={open} aria-label={`${LEVEL_NAMES[level]}: detalhes da linha`} title={LEVEL_NAMES[level]} onClick={(e) => { e.stopPropagation(); onToggle(record); }}><i /></button>
         <time>{at === undefined ? "" : clock(at)}</time>
-        {app && <span className="log-app" title={`${key}: ${app}`}>{app}</span>}
+        {app && <span className="log-app" data-app={app.tone} title={key}>{app.text}</span>}
         <span className="log-text">
           {event && <span className="log-context">PMX</span>}
           {context && <span className="log-context">{context}</span>}
@@ -53,7 +54,7 @@ export const LogRow = memo(function LogRow({ record, size, app, open, marked, fi
 
 /** Uma linha fechada só usa `onToggle`, que é sempre a mesma função. As outras são da linha aberta. */
 function same(a: Props, b: Props): boolean {
-  return !a.open && !b.open && a.record.id === b.record.id && a.size === b.size && a.app === b.app && a.marked === b.marked;
+  return !a.open && !b.open && a.record.id === b.record.id && a.size === b.size && a.app?.text === b.app?.text && a.app?.tone === b.app?.tone && a.marked === b.marked;
 }
 
 /** Método e rota em destaque. O status e a duração têm coluna própria, então saem do texto. */

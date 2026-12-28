@@ -9,11 +9,12 @@ const MAX_LOG_LINES = 10_000;
 const RETRY_MS = 2000;
 const BUSY: Record<LinkAction, string> = { start: "iniciando…", stop: "parando…", restart: "reiniciando…" };
 
-/** Uma linha de log com um número que não muda, para o React reaproveitar o que já desenhou. */
+/**
+ * Uma linha de log com um número que não muda, para o React reaproveitar o que já desenhou.
+ * `at`: quando chegou ou, em uma linha antiga, quando o PMX a viu ser escrita.
+ */
 export interface LogEntry extends LinkLogLine, LogTarget {
   id: number;
-  /** Quando chegou. As linhas antigas não têm horário. */
-  at?: number;
 }
 
 /** O que voltou de uma ação. `output` é o texto que o app devolveu, ou um perfil em JSON. */
@@ -86,7 +87,7 @@ export function useLive(targets: LogTarget[], onSignedOut: () => void): Live {
         else if (following.current.includes(targetId(message))) {
           const { machineId, key, reset } = message;
           const at = reset ? undefined : Date.now();
-          const added = message.lines.map((line) => ({ ...line, machineId, key, at, id: nextId.current++ }));
+          const added = message.lines.map((line) => ({ ...line, machineId, key, at: at ?? line.at, id: nextId.current++ }));
           const max = Math.floor(MAX_LOG_LINES / following.current.length);
           setLog((old) => addLines(reset ? old.filter((l) => targetId(l) !== targetId(message)) : old, added, max));
         }

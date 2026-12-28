@@ -13,6 +13,8 @@ export interface LogBlock {
   source: LogSource;
   file: string;
   lines: string[];
+  /** Em que byte do arquivo termina a última delas. */
+  end: number;
 }
 
 /** Junta os dois logs de um app, que ficam em arquivos separados. */
@@ -31,7 +33,7 @@ export class AppLogStream {
    * intercalar as antigas; como no pm2, o arquivo alterado por último vem no fim.
    */
   tail(count: number): LogBlock[] {
-    return this.oldestFirst().map(({ source, reader }) => ({ source, file: reader.file, lines: reader.tail(count) }));
+    return this.oldestFirst().map(({ source, reader }) => ({ source, file: reader.file, lines: reader.tail(count), end: reader.end }));
   }
 
   /** O que chegou nos dois arquivos desde a última leitura. */
