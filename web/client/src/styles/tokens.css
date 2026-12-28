@@ -1,6 +1,7 @@
 /* Azul-marinho e verde-água, como no painel do PM2. A cor diz como algo está ou o que dá para clicar. */
-:root {
-  color-scheme: light dark;
+:root { color-scheme: light dark; }
+/* O menu é escuro nos dois temas, então declara as cores de novo: na versão compilada, cada uma é resolvida onde é declarada. */
+:root, .sidebar {
   --page: light-dark(#eef1f5, #161d26);
   --panel: light-dark(#ffffff, #1f2934);
   --raised: light-dark(#e4e9ef, #2b3744);
@@ -25,7 +26,7 @@
   --shadow: 0 12px 32px rgb(8 14 22 / 0.24);
   --radius: 8px;
   --radius-small: 6px;
-  /* O menu é escuro nos dois temas. */
+  /* O fundo do menu. */
   --side: #121c28;
   --sans: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;

@@ -55,7 +55,7 @@ Os apps aparecem no painel na mesma hora. Gere um token para cada computador: do
 
 Para ir direto à tabela, use **Ocultar resumo**. A escolha fica guardada no navegador.
 
-O menu também tem todos os projetos e os apps de cada um, com a situação deles. A seta ao lado do projeto esconde os apps, e o botão no topo deixa o menu só com os ícones.
+O menu também tem os servidores. Cada um abre os projetos dele, e cada projeto, os apps. O ponto mostra a pior situação do que está dentro. O botão no topo deixa o menu só com os ícones.
 
 - **Clique em um projeto** para ver os apps dele juntos, mesmo em servidores diferentes: a situação, o consumo somado, o que precisa de atenção, os erros e a disponibilidade. Os botões no topo iniciam, reiniciam ou param todos.
 - **Clique em um app** para ver só ele, com abas para o painel, os problemas, os logs, as ações, os processos, as configurações e os eventos. O **Painel** mostra o consumo ao vivo ou de até 30 dias, os últimos 7 dias hora a hora e a [disponibilidade](#disponibilidade).

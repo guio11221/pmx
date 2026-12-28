@@ -19,25 +19,29 @@ main > form { display: grid; gap: 16px; }
 .sidebar h2 { padding: 0 10px 6px; color: var(--ink-2); font-size: 12px; font-weight: 400; }
 .sidebar ul { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
 .sidebar li a { position: relative; display: flex; align-items: center; gap: 11px; min-width: 0; min-height: 34px; padding: 5px 10px; border-radius: var(--radius-small); color: var(--ink-2); }
-.sidebar li a > span:not(.status, .badge, .project-mark), .sidebar-user > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sidebar li a > span:not(.status, .badge, .server-mark), .sidebar-user > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sidebar li a:hover, .sidebar-user:hover { color: var(--ink); text-decoration: none; background: rgb(255 255 255 / 0.05); }
 .sidebar a[aria-current] { background: color-mix(in srgb, var(--link) 17%, transparent); color: var(--ink); font-weight: 600; }
 .sidebar a[aria-current] > .icon { color: var(--link); }
 .sidebar a:focus-visible, .sidebar button:focus-visible { outline-offset: -2px; }
 
-.project-head { display: flex; align-items: center; }
-.project-head > a { flex: 1; padding-inline: 8px 4px; color: var(--ink); }
-.project-head small { flex: none; margin-left: auto; font-variant-numeric: tabular-nums; }
-.project-head .icon { width: 15px; height: 15px; transition: transform 0.12s; }
-.project-head [aria-expanded="false"] .icon { transform: rotate(-90deg); }
-/* O quadrado traz a pior situação entre os apps do projeto. */
-.project-mark { position: relative; display: grid; flex: none; place-items: center; width: 24px; height: 24px; border-radius: 6px; background: var(--raised); color: var(--ink); font-size: 11px; font-weight: 600; }
-.project-mark::after { content: ""; position: absolute; right: -3px; bottom: -3px; width: 9px; height: 9px; border: 2px solid var(--side); border-radius: 50%; box-sizing: content-box; background: var(--good); }
-.project-mark[data-kind="bad"]::after { background: var(--bad); }
-.project-mark[data-kind="wait"]::after { background: var(--wait); }
-.project-mark[data-kind="off"]::after { background: var(--ink-2); }
-.sidebar .project-apps { margin: 2px 0 6px 19px; padding-left: 8px; border-left: 1px solid var(--rule); }
-.project-apps li a { min-height: 30px; padding-block: 3px; }
+.nav-row { display: flex; align-items: center; }
+.nav-row > a { flex: 1; }
+.nav-row small { flex: none; margin-left: auto; font-variant-numeric: tabular-nums; }
+.nav-row .icon-button .icon { width: 15px; height: 15px; transition: transform 0.12s; }
+.nav-row [aria-expanded="false"] .icon { transform: rotate(-90deg); }
+.sidebar-servers > ul { gap: 8px; }
+.sidebar .server-link { padding-inline: 8px 10px; color: var(--ink); font-weight: 600; }
+/* O ponto traz a pior situação entre os apps do servidor. */
+.server-mark { position: relative; display: grid; flex: none; place-items: center; width: 26px; height: 26px; border-radius: 6px; background: var(--raised); color: var(--ink); }
+.server-mark .icon { width: 15px; height: 15px; }
+.server-mark::after { content: ""; position: absolute; right: -3px; bottom: -3px; width: 9px; height: 9px; border: 2px solid var(--side); border-radius: 50%; box-sizing: content-box; background: var(--good); }
+.server-mark[data-kind="bad"]::after { background: var(--bad); }
+.server-mark[data-kind="wait"]::after { background: var(--wait); }
+.server-mark[data-kind="off"]::after { background: var(--ink-2); }
+.sidebar .nav-branch { margin: 3px 0 4px 20px; padding-left: 7px; border-left: 1px solid var(--rule-strong); }
+.nav-branch li a { min-height: 32px; padding-block: 4px; }
+.nav-branch .nav-branch { margin-left: 13px; }
 
 .sidebar-user { display: flex; flex: none; align-items: center; gap: 11px; padding: 11px 18px; border-top: 1px solid var(--rule); color: var(--ink); }
 .sidebar-user b, .sidebar-user small { display: block; overflow: hidden; font-weight: 600; line-height: 1.35; text-overflow: ellipsis; }
@@ -47,12 +51,12 @@ main > form { display: grid; gap: 16px; }
 /* Só os ícones. No celular o menu já fica escondido, então continua inteiro. */
 @media (min-width: 861px) {
   .sidebar[data-folded] > header { flex-direction: column; justify-content: center; height: auto; gap: 8px; padding: 18px 0 4px; }
-  .sidebar[data-folded] .logo:not(.logo-short), .sidebar[data-folded] h2, .sidebar[data-folded] .project-apps, .sidebar[data-folded] .project-head > :is(button), .sidebar[data-folded] .project-head small { display: none; }
+  .sidebar[data-folded] .logo:not(.logo-short), .sidebar[data-folded] h2, .sidebar[data-folded] .nav-branch, .sidebar[data-folded] .nav-row > button, .sidebar[data-folded] .nav-row small { display: none; }
   .sidebar[data-folded] .logo-short { display: block; }
-  .sidebar[data-folded] li a > span:not(.badge, .project-mark), .sidebar[data-folded] .sidebar-user > span:last-child { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+  .sidebar[data-folded] li a > span:not(.badge, .server-mark), .sidebar[data-folded] .sidebar-user > span:last-child { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
   .sidebar[data-folded] li a { justify-content: center; min-height: 38px; padding-inline: 0; }
   .sidebar[data-folded] li .badge { position: absolute; top: 1px; right: 0; padding: 0 5px; font-size: 11px; }
-  .sidebar[data-folded] section + section, .sidebar[data-folded] .sidebar-projects { padding-top: 14px; border-top: 1px solid var(--rule); }
+  .sidebar[data-folded] section + section, .sidebar[data-folded] .sidebar-servers { padding-top: 14px; border-top: 1px solid var(--rule); }
   .sidebar[data-folded] .sidebar-scroll { gap: 14px; }
   .sidebar[data-folded] .sidebar-user { justify-content: center; padding-inline: 0; }
 }
