@@ -58,7 +58,7 @@ function ServerItem({ open, onToggle, ...props }: ServerProps & { open: boolean;
   const { machine, route } = props;
   const { apps } = describe(machine);
   return (
-    <li className="server-item">
+    <li>
       <div className="nav-row">
         <ServerLink machine={machine} current={route.page === "server" && route.id === machine.id} />
         {apps.length > 0 && <Toggle open={open} label={`Projetos de ${machine.name}`} onToggle={onToggle} />}
@@ -69,11 +69,12 @@ function ServerItem({ open, onToggle, ...props }: ServerProps & { open: boolean;
 }
 
 function ServerLink({ machine, current }: { machine: MachineInfo; current: boolean }): ReactNode {
-  const { kind, state } = describe(machine);
+  const { apps, kind, state } = describe(machine);
   return (
-    <a className="server-link" href={serverPath(machine.id)} title={`${machine.name}: ${state}`} aria-current={current ? "page" : undefined}>
+    <a className="nav-link" href={serverPath(machine.id)} title={`${machine.name}: ${state}`} aria-current={current ? "page" : undefined}>
       <span className="server-mark" data-kind={kind} aria-hidden="true"><Icon name="servers" /></span>
-      <span><b>{machine.name}</b><small>{state}</small></span>
+      <span>{machine.name}</span>
+      <small>{machine.online && machine.daemon ? `${runningIn(apps)}/${apps.length}` : state}</small>
     </a>
   );
 }
@@ -102,7 +103,7 @@ function ServerButton(props: ServerProps): ReactNode {
 
 function Projects({ machine, route, openProjects, onToggleProject }: ServerProps): ReactNode {
   return (
-    <ul className="nav-projects">
+    <ul className="nav-branch">
       {[...Map.groupBy(placedApps([machine]), ({ app }) => splitKey(app.key).project)].map(([project, own]) => {
         const id = `${machine.id} ${project}`;
         return <ProjectItem key={id} project={project} apps={own} route={route} open={openProjects.includes(id)} onToggle={() => onToggleProject(id)} />;
@@ -120,7 +121,7 @@ function ProjectItem({ project, apps, route, open, onToggle }: { project: string
   return (
     <li>
       <div className="nav-row">
-        <a href={projectPath(project)} title={`${project}: ${runningIn(apps)} de ${apps.length} rodando`} aria-current={current ? "page" : !open && holdsCurrent ? "true" : undefined}>
+        <a className="nav-link" href={projectPath(project)} title={`${project}: ${runningIn(apps)} de ${apps.length} rodando`} aria-current={current ? "page" : !open && holdsCurrent ? "true" : undefined}>
           <span className="status" data-kind={worstOf(apps)}><i aria-hidden="true" /></span>
           <span>{project}</span>
           <SyncMark apps={apps} />
@@ -146,7 +147,7 @@ function AppLink({ placed, route }: { placed: PlacedApp; route: Route }): ReactN
   return (
     <li>
       {/* Continua na mesma aba ao trocar de app. */}
-      <a href={appPath(target.machineId, target.key, route.page === "app" ? route.tab : undefined)} aria-current={current ? "page" : undefined} title={`${target.key}: ${label}`}>
+      <a className="nav-link" href={appPath(target.machineId, target.key, route.page === "app" ? route.tab : undefined)} aria-current={current ? "page" : undefined} title={`${target.key}: ${label}`}>
         <span className="status" data-kind={kind}><i aria-hidden="true" /></span>
         <span>{splitKey(target.key).name}</span>
         {problems > 0 && <span className="badge">{problems}</span>}
