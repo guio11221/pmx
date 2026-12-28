@@ -1,62 +1,53 @@
 import type { ReactNode } from "react";
 import { Icon } from "@/components/Icon.tsx";
-import { Logo } from "@/components/Logo.tsx";
-import { statusOf } from "@/lib/appStatus.ts";
-import { splitKey } from "@/lib/format.ts";
-import { appPath, projectPath, type Route } from "@/lib/route.ts";
-import { placedApps, targetId, targetOf } from "@/lib/target.ts";
-import { issuesOf, usePanel } from "@/live/PanelContext.ts";
-import { MENU } from "./menu.ts";
+import { Logo, LogoMark } from "@/components/Logo.tsx";
+import { plural } from "@/lib/format.ts";
+import type { Route } from "@/lib/route.ts";
+import { useSaved } from "@/lib/saved.ts";
+import { usePanel } from "@/live/PanelContext.ts";
+import { MENU_GROUPS } from "./menu.ts";
+import { ProjectNav } from "./ProjectNav.tsx";
 
-/** O menu e todos os apps. No celular, abre por cima da página. */
+const isFolded = (value: unknown): value is boolean => typeof value === "boolean";
+const initials = (name: string): string => name.trim().split(/\s+/).slice(0, 2).map((word) => word[0]).join("").toUpperCase();
+
+/** O menu e todos os projetos. Pode ficar só com os ícones. No celular, abre por cima da página. */
 export function Sidebar({ route, open, onClose }: { route: Route; open: boolean; onClose: () => void }): ReactNode {
   const { user, machines, issues } = usePanel();
-  const apps = placedApps(machines);
+  const [folded, setFolded] = useSaved("pmx-folded-menu", false, isFolded);
   const page = route.page === "issue" ? "issues" : route.page === "server" ? "servers" : route.page;
-  const current = route.page === "app" ? targetId(route) : undefined;
-  const tab = route.page === "app" ? route.tab : undefined;
+  const online = machines.filter((m) => m.online).length;
+  const foldLabel = folded ? "Abrir o menu" : "Recolher o menu";
   return (
     <>
       {open && <button type="button" className="sidebar-shade" aria-label="Fechar o menu" onClick={onClose} />}
-      <nav className={open ? "sidebar open" : "sidebar"} aria-label="Menu">
-        <a href="#/servers" className="home" aria-label="PMX, processos"><Logo /></a>
-        <ul>
-          {MENU.map(({ page: id, icon, label }) => (
-            <li key={id}>
-              <a href={`#/${id}`} aria-current={page === id ? "page" : undefined}>
-                <Icon name={icon} /><span>{label}</span>
-                {id === "issues" && issues.length > 0 && <span className="badge">{issues.length}</span>}
-              </a>
-            </li>
+      <nav className={open ? "sidebar open" : "sidebar"} data-folded={folded || undefined} aria-label="Menu">
+        <header>
+          <a href="#/servers" className="home" aria-label="PMX, processos"><Logo /><LogoMark /></a>
+          <button type="button" className="icon-button fold-button" aria-label={foldLabel} title={foldLabel} aria-expanded={!folded} onClick={() => setFolded(!folded)}><Icon name="sidebar" /></button>
+        </header>
+        <div className="sidebar-scroll">
+          {MENU_GROUPS.map(({ title, items }) => (
+            <section key={title}>
+              <h2>{title}</h2>
+              <ul>
+                {items.map(({ page: id, icon, label }) => (
+                  <li key={id}>
+                    <a href={`#/${id}`} title={folded ? label : undefined} aria-current={page === id ? "page" : undefined}>
+                      <Icon name={icon} /><span>{label}</span>
+                      {id === "issues" && issues.length > 0 && <span className="badge" aria-label={plural(issues.length, "em aberto", "em aberto")}>{issues.length}</span>}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
           ))}
-        </ul>
-        {apps.length > 0 && (
-          <div className="sidebar-apps">
-            <h2>Seus projetos</h2>
-            <ul>
-              {[...Map.groupBy(apps, ({ app }) => splitKey(app.key).project)].map(([project, own]) => [
-                <li key={project} className="sidebar-project"><a href={projectPath(project)} aria-current={route.page === "project" && route.project === project ? "page" : undefined}><Icon name="apps" /><span>{project}</span></a></li>,
-                ...own.map((placed) => {
-                  const target = targetOf(placed);
-                  const id = targetId(target);
-                  const problems = issuesOf(issues, target).length;
-                  const { kind, label } = statusOf(placed.app);
-                  return (
-                    <li key={id}>
-                      {/* Continua na mesma aba ao trocar de app. */}
-                      <a href={appPath(target.machineId, target.key, tab)} aria-current={current === id ? "page" : undefined} title={`${target.key} em ${placed.machine.name}: ${label}`}>
-                        <span className="status" data-kind={kind}><i aria-hidden="true" /></span>
-                        <span>{splitKey(target.key).name}{machines.length > 1 && <small> {placed.machine.name}</small>}</span>
-                        {problems > 0 && <span className="badge">{problems}</span>}
-                      </a>
-                    </li>
-                  );
-                }),
-              ])}
-            </ul>
-          </div>
-        )}
-        <a href="#/account" className="sidebar-user" aria-current={page === "account" ? "page" : undefined}><Icon name="user" /><span>{user.name}</span></a>
+          <ProjectNav route={route} />
+        </div>
+        <a href="#/account" className="sidebar-user" title={folded ? user.name : undefined} aria-current={page === "account" ? "page" : undefined}>
+          <span className="avatar" aria-hidden="true">{initials(user.name)}</span>
+          <span><b>{user.name}</b><small>{machines.length ? `${online} de ${plural(machines.length, "servidor", "servidores")} no ar` : "Sua conta"}</small></span>
+        </a>
       </nav>
     </>
   );

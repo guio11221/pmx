@@ -1,5 +1,5 @@
 /* A moldura: menu à esquerda, barra em cima e a tela. */
-.shell { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 100vh; }
+.shell { display: grid; --side-width: 252px; grid-template-columns: var(--side-width) minmax(0, 1fr); min-height: 100vh; }
 .stage { container: stage / inline-size; display: flex; flex-direction: column; min-width: 0; }
 main { display: flex; flex: 1; flex-direction: column; gap: 16px; width: 100%; max-width: 1400px; min-width: 0; margin: 0 auto; padding: 24px 28px 48px; }
 main > form { display: grid; gap: 16px; }
@@ -8,21 +8,54 @@ main > form { display: grid; gap: 16px; }
 .logo-mark { fill: var(--brand); }
 .offline .logo-mark { fill: var(--ink-2); }
 
-.sidebar { position: sticky; top: 0; display: flex; flex-direction: column; height: 100vh; padding: 0 12px 12px; border-right: 1px solid var(--rule); background: var(--panel); }
-.sidebar .home { display: flex; flex: none; align-items: center; height: 56px; padding: 0 10px; color: var(--ink); }
-.sidebar li a, .sidebar-user { display: flex; align-items: center; gap: 11px; min-height: 34px; padding: 5px 10px; border-radius: var(--radius-small); color: var(--ink-2); }
-.sidebar li a > span:not(.status, .badge), .sidebar-user span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sidebar li a:hover, .sidebar-user:hover { color: var(--ink); text-decoration: none; background: color-mix(in srgb, var(--raised) 55%, transparent); }
-.sidebar a[aria-current] { background: var(--raised); color: var(--ink); font-weight: 600; }
+.shell:has(.sidebar[data-folded]) { --side-width: 68px; }
+
+/* Escuro nos dois temas: as cores daqui para dentro são as do tema escuro. */
+.sidebar { color-scheme: dark; position: sticky; top: 0; display: flex; flex-direction: column; min-width: 0; height: 100vh; border-right: 1px solid var(--rule); background: var(--side); color: var(--ink); }
+.sidebar > header { display: flex; flex: none; align-items: center; justify-content: space-between; height: 56px; padding: 0 12px 0 22px; }
+.sidebar .home { display: flex; align-items: center; color: var(--ink); }
+.logo-short { display: none; }
+.sidebar-scroll { display: flex; flex: 1; flex-direction: column; gap: 18px; min-height: 0; overflow-y: auto; padding: 10px 12px 16px; scrollbar-width: thin; }
+.sidebar h2 { padding: 0 10px 6px; color: var(--ink-2); font-size: 12px; font-weight: 400; }
+.sidebar ul { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
+.sidebar li a { position: relative; display: flex; align-items: center; gap: 11px; min-width: 0; min-height: 34px; padding: 5px 10px; border-radius: var(--radius-small); color: var(--ink-2); }
+.sidebar li a > span:not(.status, .badge, .project-mark), .sidebar-user > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sidebar li a:hover, .sidebar-user:hover { color: var(--ink); text-decoration: none; background: rgb(255 255 255 / 0.05); }
+.sidebar a[aria-current] { background: color-mix(in srgb, var(--link) 17%, transparent); color: var(--ink); font-weight: 600; }
 .sidebar a[aria-current] > .icon { color: var(--link); }
-.sidebar ul { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; }
-.sidebar-apps { display: flex; flex: 1; flex-direction: column; min-height: 0; margin-top: 20px; }
-.sidebar-apps h2 { padding: 0 10px 6px; color: var(--ink-2); font-size: 12px; font-weight: 400; }
-.sidebar-apps ul { align-content: start; overflow-y: auto; }
-.sidebar-apps .sidebar-project:not(:first-child) { margin-top: 8px; }
-.sidebar-project a { color: var(--ink); font-weight: 600; }
-.sidebar-apps .status { justify-content: center; width: 17px; }
-.sidebar-user { flex: none; margin-top: auto; }
+.sidebar a:focus-visible, .sidebar button:focus-visible { outline-offset: -2px; }
+
+.project-head { display: flex; align-items: center; }
+.project-head > a { flex: 1; padding-inline: 8px 4px; color: var(--ink); }
+.project-head small { flex: none; margin-left: auto; font-variant-numeric: tabular-nums; }
+.project-head .icon { width: 15px; height: 15px; transition: transform 0.12s; }
+.project-head [aria-expanded="false"] .icon { transform: rotate(-90deg); }
+/* O quadrado traz a pior situação entre os apps do projeto. */
+.project-mark { position: relative; display: grid; flex: none; place-items: center; width: 24px; height: 24px; border-radius: 6px; background: var(--raised); color: var(--ink); font-size: 11px; font-weight: 600; }
+.project-mark::after { content: ""; position: absolute; right: -3px; bottom: -3px; width: 9px; height: 9px; border: 2px solid var(--side); border-radius: 50%; box-sizing: content-box; background: var(--good); }
+.project-mark[data-kind="bad"]::after { background: var(--bad); }
+.project-mark[data-kind="wait"]::after { background: var(--wait); }
+.project-mark[data-kind="off"]::after { background: var(--ink-2); }
+.sidebar .project-apps { margin: 2px 0 6px 19px; padding-left: 8px; border-left: 1px solid var(--rule); }
+.project-apps li a { min-height: 30px; padding-block: 3px; }
+
+.sidebar-user { display: flex; flex: none; align-items: center; gap: 11px; padding: 11px 18px; border-top: 1px solid var(--rule); color: var(--ink); }
+.sidebar-user b, .sidebar-user small { display: block; overflow: hidden; font-weight: 600; line-height: 1.35; text-overflow: ellipsis; }
+.sidebar-user small { font-weight: 400; }
+.avatar { display: grid; flex: none; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--action); color: #fff; font-size: 12px; font-weight: 600; }
+
+/* Só os ícones. No celular o menu já fica escondido, então continua inteiro. */
+@media (min-width: 861px) {
+  .sidebar[data-folded] > header { flex-direction: column; justify-content: center; height: auto; gap: 8px; padding: 18px 0 4px; }
+  .sidebar[data-folded] .logo:not(.logo-short), .sidebar[data-folded] h2, .sidebar[data-folded] .project-apps, .sidebar[data-folded] .project-head > :is(button), .sidebar[data-folded] .project-head small { display: none; }
+  .sidebar[data-folded] .logo-short { display: block; }
+  .sidebar[data-folded] li a > span:not(.badge, .project-mark), .sidebar[data-folded] .sidebar-user > span:last-child { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+  .sidebar[data-folded] li a { justify-content: center; min-height: 38px; padding-inline: 0; }
+  .sidebar[data-folded] li .badge { position: absolute; top: 1px; right: 0; padding: 0 5px; font-size: 11px; }
+  .sidebar[data-folded] section + section, .sidebar[data-folded] .sidebar-projects { padding-top: 14px; border-top: 1px solid var(--rule); }
+  .sidebar[data-folded] .sidebar-scroll { gap: 14px; }
+  .sidebar[data-folded] .sidebar-user { justify-content: center; padding-inline: 0; }
+}
 .sidebar-shade { display: none; }
 .badge { margin-left: auto; padding: 0 7px; border-radius: 9px; background: color-mix(in srgb, var(--bad) 15%, transparent); color: var(--bad); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
 
@@ -72,16 +105,17 @@ kbd { margin-left: auto; color: var(--ink-2); font: 11.5px var(--sans); }
 .mini strong { font: 400 21px/1.4 var(--display); font-variant-numeric: tabular-nums; }
 .mini .plot-lines { grid-column: 1 / 3; height: 34px; margin-top: 4px; }
 @media (min-width: 1500px) {
-  .shell[data-inspecting] { grid-template-columns: 232px minmax(0, 1fr) 540px; }
+  .shell[data-inspecting] { grid-template-columns: var(--side-width) minmax(0, 1fr) 540px; }
   .shell[data-inspecting] .inspector { position: sticky; top: 0; width: auto; height: 100vh; box-shadow: none; }
 }
 
 @media (max-width: 860px) {
   .shell { grid-template-columns: minmax(0, 1fr); }
-  .sidebar { position: fixed; inset: 0 auto 0 0; z-index: 11; width: 264px; visibility: hidden; transform: translateX(-100%); transition: transform 0.16s, visibility 0.16s; }
+  .sidebar { position: fixed; inset: 0 auto 0 0; z-index: 11; width: 272px; visibility: hidden; transform: translateX(-100%); transition: transform 0.16s, visibility 0.16s; }
   .sidebar.open { visibility: visible; transform: none; box-shadow: var(--shadow); }
   .sidebar-shade { position: fixed; inset: 0; z-index: 10; display: block; border: 0; border-radius: 0; background: rgb(8 11 15 / 0.5); }
   .sidebar-shade:hover { background: rgb(8 11 15 / 0.5); }
+  .fold-button { display: none; }
   .topbar { gap: 8px; padding: 0 16px; }
   .topbar .menu-button { display: inline-flex; margin-left: -8px; }
   .trail li:not(:first-child) { display: none; }

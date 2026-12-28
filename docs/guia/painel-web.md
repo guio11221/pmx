@@ -45,7 +45,7 @@ Os apps aparecem no painel na mesma hora. Gere um token para cada computador: do
 
 | Tela | O que mostra |
 | --- | --- |
-| **Processos** | A tela inicial, ao vivo. Os computadores no topo e, embaixo, todos os apps em uma tabela, com os controles |
+| **Processos** | A tela inicial, ao vivo. Em cima, o resumo: apps rodando, disponibilidade, erros, consumo somado e o que precisa de atenção. Depois, os computadores e todos os apps em uma tabela, com os controles |
 | **Visão geral** | O que precisa de atenção, os erros das últimas 24 horas, a situação dos computadores e o que aconteceu por último |
 | **Apps** | As últimas 24 horas de todos os apps: um quadrado por hora, erros, CPU e memória |
 | **Problemas** | Erros e quedas, com os iguais agrupados |
@@ -53,7 +53,9 @@ Os apps aparecem no painel na mesma hora. Gere um token para cada computador: do
 | **Eventos** | O que iniciou, parou, caiu ou travou, e o que cada pessoa fez pelo painel |
 | **Avisos** | O que avisar, para onde, e os limites de consumo |
 
-Embaixo, em **Seus projetos**, o menu tem todos os projetos e os apps de cada um.
+Para ir direto à tabela, use **Ocultar resumo**. A escolha fica guardada no navegador.
+
+O menu também tem todos os projetos e os apps de cada um, com a situação deles. A seta ao lado do projeto esconde os apps, e o botão no topo deixa o menu só com os ícones.
 
 - **Clique em um projeto** para ver os apps dele juntos, mesmo em servidores diferentes: a situação, o consumo somado, o que precisa de atenção, os erros e a disponibilidade. Os botões no topo iniciam, reiniciam ou param todos.
 - **Clique em um app** para ver só ele, com abas para o painel, os problemas, os logs, as ações, os processos, as configurações e os eventos. O **Painel** mostra o consumo ao vivo ou de até 30 dias, os últimos 7 dias hora a hora e a [disponibilidade](#disponibilidade).

@@ -12,6 +12,7 @@ const PATHS = {
   alerts: "M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4",
   user: "M16 8a4 4 0 1 1-8 0a4 4 0 0 1 8 0M4 21a8 8 0 0 1 16 0",
   search: "M17 11a6 6 0 1 1-12 0a6 6 0 0 1 12 0M15.5 15.5L20 20",
+  sidebar: "M4 5h16v14H4zM9.5 5v14",
   menu: "M4 7h16M4 12h16M4 17h16",
   check: "M5 12.5l4.5 4.5L19 7.5",
   restart: "M19 12a7 7 0 1 1-2-5M19 3v5h-5",

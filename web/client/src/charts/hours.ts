@@ -1,4 +1,5 @@
 import type { HourPoint } from "@web/api.ts";
+import type { Point, Span } from "./Plot.tsx";
 import { megabytes, percent, plural } from "@/lib/format.ts";
 
 export const HOUR_MS = 60 * 60_000;
@@ -43,6 +44,22 @@ export function sumErrors(lists: HourPoint[][]): HourPoint[] {
   const hours = new Map<number, number>();
   for (const { at, errors } of lists.flat()) hours.set(at, (hours.get(at) ?? 0) + errors);
   return [...hours].map(([at, errors]) => ({ at, errors }));
+}
+
+/** Uma medida somada em cada hora, entre vários apps. As horas sem ela ficam de fora. */
+export function sumHours(lists: HourPoint[][], read: (hour: HourPoint) => number | undefined): Point[] {
+  const sums = new Map<number, number>();
+  for (const hour of lists.flat()) {
+    const value = read(hour);
+    if (value !== undefined) sums.set(hour.at, (sums.get(hour.at) ?? 0) + value);
+  }
+  return [...sums].map(([at, value]) => ({ at, value })).sort((a, b) => a.at - b.at);
+}
+
+/** As últimas 24 horas, para um gráfico com um ponto por hora. */
+export function daySpan(): Span {
+  const to = startOfHour(Date.now());
+  return { from: to - (DAY_HOURS - 1) * HOUR_MS, to, gapMs: HOUR_MS * 1.5 };
 }
 
 export const countErrors = (points: HourPoint[]): number => points.reduce((sum, p) => sum + p.errors, 0);
