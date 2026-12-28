@@ -24,7 +24,7 @@ export function AppsPage(): ReactNode {
   const apps = placedApps(machines).filter(({ machine, app }) => `${app.key} ${machine.name}`.toLowerCase().includes(wanted));
   return (
     <>
-      <PageHead title="Apps" note="As últimas 24 horas de cada um">
+      <PageHead icon="apps" title="Apps" note="As últimas 24 horas de cada um">
         <input type="search" placeholder="Filtrar apps" aria-label="Filtrar apps" value={filter} onChange={(e) => setFilter(e.target.value)} />
       </PageHead>
       {!apps.length && <Panel><Empty>{wanted ? "Nenhum app com esse nome." : "Nenhum app conectado agora. Confira a tela Servidores."}</Empty></Panel>}

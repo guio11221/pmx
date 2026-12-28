@@ -1,8 +1,29 @@
 .sign-in { flex: none; display: grid; align-content: center; gap: 24px; width: min(392px, 100% - 32px); min-height: 100vh; padding: 32px 0 12vh; }
 .sign-in .logo { justify-self: center; height: 32px; }
-.sign-in .panel { padding: 28px; }
-.sign-in .form button { width: 100%; min-height: 38px; }
 .sign-in > button { justify-self: center; }
 .welcome { max-width: 640px; padding: 28px; }
 .token { display: grid; gap: 16px; }
 .command { padding: 14px 16px; border-radius: var(--radius-small); background: var(--well); font-size: 13px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; }
+
+/* A entrada: a marca de um lado e o formulário do outro. */
+.entry { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); min-height: 100vh; background: var(--panel); }
+.entry-brand { color-scheme: dark; display: flex; flex-direction: column; justify-content: center; gap: 28px; padding: 48px clamp(32px, 7vw, 110px); background: var(--side); color: var(--ink); }
+.entry-brand .logo { align-self: flex-start; height: 34px; }
+.entry-title { max-width: 14em; font: 600 clamp(26px, 2.6vw, 38px)/1.2 var(--display); letter-spacing: -0.015em; text-wrap: balance; }
+.entry-brand ul { display: grid; gap: 18px; padding-top: 28px; border-top: 1px solid var(--rule); }
+.entry-brand li { display: flex; align-items: center; gap: 14px; }
+.entry-brand li .tile { width: 38px; height: 38px; }
+.entry-brand li :is(b, small) { display: block; }
+.entry-brand li b { font-weight: 600; }
+.entry-brand small { font-size: 13px; }
+main.entry-form { align-self: center; gap: 24px; width: min(380px, 100% - 40px); margin: 0 auto; padding: 32px 0; }
+.entry-form header { display: grid; gap: 4px; }
+.entry-form .form button { width: 100%; min-height: 40px; }
+@media (max-width: 860px) {
+  .entry { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .entry-brand { gap: 12px; padding: 24px 20px; }
+  .entry-brand .logo { height: 24px; }
+  .entry-brand ul { display: none; }
+  .entry-title { font-size: 20px; }
+  main.entry-form { align-self: start; }
+}

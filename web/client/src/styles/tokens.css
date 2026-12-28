@@ -1,11 +1,11 @@
 /* Azul-marinho e verde-água, como no painel do PM2. A cor diz como algo está ou o que dá para clicar. */
 :root { color-scheme: light dark; }
 /* O menu é escuro nos dois temas, então declara as cores de novo: na versão compilada, cada uma é resolvida onde é declarada. */
-:root, .sidebar {
-  --page: light-dark(#eef1f5, #161d26);
-  --panel: light-dark(#ffffff, #1f2934);
+:root, .sidebar, .entry-brand {
+  --page: light-dark(#eff2f6, #131a22);
+  --panel: light-dark(#ffffff, #1c2530);
   --raised: light-dark(#e4e9ef, #2b3744);
-  --well: light-dark(#f5f7fa, #19212b);
+  --well: light-dark(#f6f8fa, #18202a);
   --rule: light-dark(#d9e0e8, #2c3846);
   --rule-strong: light-dark(#b9c4d0, #44525f);
   --ink: light-dark(#16202b, #eef3f7);
@@ -23,6 +23,8 @@
   --level-medium: light-dark(#3fb592, #1fa383);
   --level-high: light-dark(#0a6d52, #6eecc9);
   --level-error: light-dark(#d62a58, #f0386b);
+  /* Solta de leve os quadros do fundo. */
+  --lift: 0 1px 2px light-dark(rgb(18 38 58 / 0.07), rgb(0 0 0 / 0.25));
   --shadow: 0 12px 32px rgb(8 14 22 / 0.24);
   --radius: 8px;
   --radius-small: 6px;

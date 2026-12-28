@@ -35,11 +35,11 @@ export function Summary({ rows, attention }: { rows: Row[]; attention: Attention
   return (
     <section className="summary" aria-label="Resumo">
       <div className="stats">
-        <Stat label="Apps rodando" value={count(running.length)} note={`de ${count(rows.length)}`}><StatusBar rows={rows} /></Stat>
-        <Stat label="Disponibilidade em 24 horas" value={uptime ? uptimeText(shareOf(uptime.flatMap((a) => a.hours))) : "–"}><p className="stat-foot">Tempo no ar, somando todos os apps</p></Stat>
-        <Stat label="Erros em 24 horas" value={errors ? count(countErrors(lastHours(errors))) : "–"} href="#/issues">{errors && <ErrorBars points={errors} />}</Stat>
+        <Stat icon="apps" label="Apps rodando" value={count(running.length)} note={`de ${count(rows.length)}`}><StatusBar rows={rows} /></Stat>
+        <Stat icon="check" label="Disponibilidade em 24 horas" value={uptime ? uptimeText(shareOf(uptime.flatMap((a) => a.hours))) : "–"}><p className="stat-foot">Tempo no ar, somando todos os apps</p></Stat>
+        <Stat icon="issues" label="Erros em 24 horas" value={errors ? count(countErrors(lastHours(errors))) : "–"} href="#/issues">{errors && <ErrorBars points={errors} />}</Stat>
         {http.length > 0 && (
-          <Stat label="Pedidos por minuto" value={count(http.reduce((sum, h) => sum + h.perMinute, 0))}><p className={failures ? "stat-foot bad" : "stat-foot"}>{failures ? `${count(failures)} com falha` : "Nenhum com falha"}</p></Stat>
+          <Stat icon="events" label="Pedidos por minuto" value={count(http.reduce((sum, h) => sum + h.perMinute, 0))}><p className={failures ? "stat-foot bad" : "stat-foot"}>{failures ? `${count(failures)} com falha` : "Nenhum com falha"}</p></Stat>
         )}
       </div>
       <div className="summary-grid">

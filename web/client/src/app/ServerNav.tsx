@@ -83,7 +83,7 @@ function ProjectItem({ project, apps, route, open, onToggle }: { project: string
           <span className="status" data-kind={worstOf(apps)}><i aria-hidden="true" /></span>
           <span>{project}</span>
           <SyncMark apps={apps} />
-          {!open && problems > 0 ? <span className="badge">{problems}</span> : <small>{runningIn(apps)}/{apps.length}</small>}
+          {!open && problems > 0 ? <span className="badge">{problems}</span> : apps.length > 1 && <small>{runningIn(apps)}/{apps.length}</small>}
         </a>
         <Toggle open={open} label={`Apps de ${project}`} onToggle={onToggle} />
       </div>

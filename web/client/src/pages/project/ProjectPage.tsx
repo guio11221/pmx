@@ -10,6 +10,7 @@ import { Icon } from "@/components/Icon.tsx";
 import { PageHead } from "@/components/PageHead.tsx";
 import { Empty, Panel, Waiting } from "@/components/Panel.tsx";
 import { Stat } from "@/components/Stat.tsx";
+import { StatusLabel } from "@/components/Status.tsx";
 import { isActive } from "@/lib/appStatus.ts";
 import { count, megabytes, percent, plural, splitKey } from "@/lib/format.ts";
 import { appPath } from "@/lib/route.ts";
@@ -53,7 +54,7 @@ export function ProjectPage({ project, opened }: { project: string; opened?: str
   const select = (ids: string[], on: boolean) => setMarked((old) => new Set(on ? [...old, ...ids] : [...old].filter((id) => !ids.includes(id))));
   return (
     <>
-      <PageHead title={project} note={`${plural(rows.length, "app", "apps")} em ${[...places.values()].map((m) => m.name).join(", ")}`}>
+      <PageHead icon="apps" title={project} state={<StatusLabel kind={attention.length ? "bad" : running.length === rows.length ? "ok" : "off"}>{attention.length ? "precisa de atenção" : running.length === rows.length ? "tudo rodando" : `${running.length} de ${rows.length} rodando`}</StatusLabel>} note={`${plural(rows.length, "app", "apps")} em ${[...places.values()].map((m) => m.name).join(", ")}`}>
         <button type="button" onClick={() => showLogs(rows.map(targetOf))}><Icon name="logs" />Logs juntos</button>
         {running.length < rows.length && <button type="button" onClick={() => start(rows)}><Icon name="start" />Iniciar os parados</button>}
         {running.length > 0 && <button type="button" onClick={() => restart(rows.filter((r) => isActive(r.app)))}><Icon name="restart" />Reiniciar</button>}
@@ -61,15 +62,15 @@ export function ProjectPage({ project, opened }: { project: string; opened?: str
       </PageHead>
       <SyncNotices project={project} />
       <div className="stats">
-        <Stat label="Apps rodando" value={count(running.length)} note={`de ${count(rows.length)}`} />
-        <Stat label="CPU somada" value={percent(sum(running.map((r) => r.app.cpuPercent)))} />
-        <Stat label="Memória somada" value={megabytes(sum(running.map((r) => r.app.memoryBytes)))} />
-        {requests.length > 0 && <Stat label="Pedidos por minuto" value={count(sum(requests))} />}
-        <Stat label="Problemas em aberto" value={count(own.length)} bad={own.length > 0} />
-        <Stat label="Erros em 24 horas" value={errors ? count(countErrors(lastHours(errors))) : "–"} />
+        <Stat icon="apps" label="Apps rodando" value={count(running.length)} note={`de ${count(rows.length)}`} />
+        <Stat icon="cpu" label="CPU somada" value={percent(sum(running.map((r) => r.app.cpuPercent)))} />
+        <Stat icon="memory" label="Memória somada" value={megabytes(sum(running.map((r) => r.app.memoryBytes)))} />
+        {requests.length > 0 && <Stat icon="events" label="Pedidos por minuto" value={count(sum(requests))} />}
+        <Stat icon="issues" label="Problemas em aberto" value={count(own.length)} bad={own.length > 0} />
+        <Stat icon="logs" label="Erros em 24 horas" value={errors ? count(countErrors(lastHours(errors))) : "–"} />
       </div>
       {attention.length > 0 && <Panel title="Precisa de atenção" flush><Attention items={attention} /></Panel>}
-      <ProcessTable groups={[{ id: project, title: "", rows: shown }]} grouping="project" sorting={sorting} onSort={setSorting} selected={new Set(selected.map((r) => r.id))} onSelect={select} opened={opened} />
+      <Panel title="Apps" amount={plural(rows.length, "registro", "registros")} flush><ProcessTable groups={[{ id: project, title: "", rows: shown }]} grouping="project" sorting={sorting} onSort={setSorting} selected={new Set(selected.map((r) => r.id))} onSelect={select} opened={opened} /></Panel>
       <Panel title="Últimas 24 horas">{hours ? <DayCharts hours={hours} /> : <Waiting problem={usage.problem} />}</Panel>
       <div className="two">
         <Panel title="Erros por hora">{errors ? <ErrorBars points={errors} axis /> : <Waiting problem={usage.problem} />}</Panel>

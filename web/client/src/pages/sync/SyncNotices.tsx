@@ -33,7 +33,7 @@ function Notice({ placed, named, many }: { placed: PlacedRepo; named: boolean; m
   ].filter(Boolean).join(" · ");
   return (
     <li data-needs={needsSync(repo) || undefined}>
-      <Icon name="sync" />
+      <span className="tile"><Icon name="sync" /></span>
       <p>{named && <b>{repoName(repo)}: </b>}{describeRepo(repo)}<small>{details}</small></p>
       <button type="button" className={state === "behind" || state === "unfinished" ? "primary" : undefined} onClick={() => openSync(placed)}>{BUTTONS[state]}</button>
     </li>

@@ -18,7 +18,7 @@ export function ServerCard({ machine, chosen, onChoose }: { machine: MachineInfo
   return (
     <section className="server-card" data-chosen={chosen || undefined} aria-label={`Servidor ${machine.name}`}>
       <header>
-        <button type="button" className="server-name" aria-pressed={chosen} title={chosen ? "Mostrar todos os servidores" : `Mostrar só ${machine.name}`} onClick={onChoose}><Icon name="servers" /><span>{machine.name}</span></button>
+        <button type="button" className="server-name" aria-pressed={chosen} title={chosen ? "Mostrar todos os servidores" : `Mostrar só ${machine.name}`} onClick={onChoose}><span className="tile"><Icon name="servers" /></span><span>{machine.name}</span></button>
         <ServerStatus machine={machine} />
         <Menu label={`Ações de ${machine.name}`} items={[
           { label: "Ver o histórico", icon: "events", onSelect: () => { location.hash = serverPath(machine.id); } },

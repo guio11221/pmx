@@ -6,7 +6,8 @@ import { EventTable } from "@/components/EventTable.tsx";
 import { PageHead } from "@/components/PageHead.tsx";
 import { Empty, Panel, Waiting } from "@/components/Panel.tsx";
 import { Segmented } from "@/components/Segmented.tsx";
-import { Stat } from "@/components/Stat.tsx";
+import { Delta, Stat } from "@/components/Stat.tsx";
+import { StatusLabel } from "@/components/Status.tsx";
 import { count, duration, megabytes, percent, plural } from "@/lib/format.ts";
 import { serverPath } from "@/lib/route.ts";
 import { useSaved } from "@/lib/saved.ts";
@@ -41,7 +42,8 @@ export function OverviewPage(): ReactNode {
   return (
     <>
       <PageHead
-        title={!projects.length ? "Visão geral" : troubled ? `${plural(troubled, "projeto", "projetos")} com problema agora` : attention.length ? "Projetos no ar, com pontos de atenção" : "Todos os projetos estão bem"}
+        icon="overview" title="Visão geral"
+        state={projects.length > 0 && <StatusLabel kind={troubled ? "bad" : attention.length ? "wait" : "ok"}>{troubled ? `${plural(troubled, "projeto", "projetos")} com problema agora` : attention.length ? "Projetos no ar, com pontos de atenção" : "Todos os projetos estão bem"}</StatusLabel>}
         note={`${plural(projects.length, "projeto", "projetos")} e ${plural(apps.length, "app", "apps")} em ${plural(machines.length, "servidor", "servidores")}`}>
         <Segmented label="Período" options={PERIODS} value={period} onChange={setPeriod} />
       </PageHead>
@@ -90,26 +92,27 @@ function PeriodStats({ period, loaded, apps, openIssues }: StatsProps): ReactNod
   const down = cells ? totalTime(cells).down : 0;
   const errors = cells?.reduce((sum, c) => sum + c.errors, 0) ?? 0;
   const worst = apps.filter((a) => a.down > 0).sort((a, b) => b.down - a.down)[0];
-  const past = period === "day" ? "nas 24 horas anteriores" : `nos ${PERIODS[period]} anteriores`;
+  const past = period === "day" ? "as 24 horas anteriores" : `os ${PERIODS[period]} anteriores`;
   return (
     <div className="stats">
-      <Stat label="Disponibilidade" value={uptimeText(share)}>
+      <Stat icon="check" label="Disponibilidade" value={uptimeText(share)}>
         {cells && <UptimeTrack cells={cells} label={`Todos os apps: ${uptimeText(share)} do tempo no ar`} />}
-        {before && <p className="stat-foot">{uptimeText(before.share)} {past}</p>}
+        {before?.share !== undefined && share !== undefined && <Delta now={share} before={before.share} format={points} past={past} moreIsBetter />}
       </Stat>
-      <Stat label="Tempo fora do ar" value={!cells ? "–" : down ? duration(down * 1000) : "Nenhum"}>
+      <Stat icon="events" label="Tempo fora do ar" value={!cells ? "–" : down ? duration(down * 1000) : "Nenhum"}>
         <p className="stat-foot">{worst ? <>A maior parte em <b>{worst.key}</b></> : "Somando todos os apps"}</p>
-        {before && <p className="stat-foot">{before.down ? duration(before.down * 1000) : "Nenhum"} {past}</p>}
+        {before && <Delta now={down} before={before.down} format={(s) => duration(s * 1000)} past={past} />}
       </Stat>
-      <Stat label="Erros nos logs" value={cells ? count(errors) : "–"}>
+      <Stat icon="logs" label="Erros nos logs" value={cells ? count(errors) : "–"}>
         <p className="stat-foot">{plural(apps.filter((a) => a.errors > 0).length, "app com erros", "apps com erros")}</p>
-        {before && <p className="stat-foot">{count(before.errors)} {past}</p>}
+        {before && <Delta now={errors} before={before.errors} format={count} past={past} />}
       </Stat>
-      <Stat label="Problemas em aberto" value={count(openIssues)} bad={openIssues > 0} href="#/issues"><p className="stat-foot">{openIssues ? "Erros iguais contam como um" : "Nada para resolver"}</p></Stat>
+      <Stat icon="issues" label="Problemas em aberto" value={count(openIssues)} bad={openIssues > 0} href="#/issues"><p className="stat-foot">{openIssues ? "Erros iguais contam como um" : "Nada para resolver"}</p></Stat>
     </div>
   );
 }
 
+const points = (n: number): string => `${n.toLocaleString("pt-BR", { maximumFractionDigits: 2 })} p.p.`;
 const MEASURES = { cpu: "CPU média", memory: "Pico de memória" };
 
 function Consumers({ apps }: { apps: AppHealth[] }): ReactNode {

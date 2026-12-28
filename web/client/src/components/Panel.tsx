@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 
 interface Props {
   title?: string;
+  /** Quantos itens há nele. */
+  amount?: string;
   /** À direita do título. */
   tools?: ReactNode;
   /** Sem margem interna, para listas e tabelas que vão de ponta a ponta. */
@@ -9,10 +11,10 @@ interface Props {
   children: ReactNode;
 }
 
-export function Panel({ title, tools, flush, children }: Props): ReactNode {
+export function Panel({ title, amount, tools, flush, children }: Props): ReactNode {
   return (
     <section className={flush ? "panel flush" : "panel"}>
-      {title && <header className="panel-head"><h2>{title}</h2>{tools}</header>}
+      {title && <header className="panel-head"><h2>{title}{amount && <small>{amount}</small>}</h2>{tools}</header>}
       {children}
     </section>
   );

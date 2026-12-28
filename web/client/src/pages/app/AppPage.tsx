@@ -33,7 +33,7 @@ export function AppPage({ target, tab, log, targets }: { target: LogTarget; tab:
   const { project, name } = splitKey(target.key);
   return (
     <>
-      <PageHead title={<>{name}{app && <Status app={app} busy={busy.get(id)} />}</>} note={machine ? `${project}, em ${machine.name}` : project}>
+      <PageHead icon="apps" title={name} state={app && <Status app={app} busy={busy.get(id)} />} note={machine ? `${project}, em ${machine.name}` : project}>
         {machine && app && <><AppActions machine={machine} app={app} /><Menu label="Mais ações" items={menu({ machine, app }).filter((item) => item && /^(Zerar|Limpar)/.test(item.label))} /></>}
       </PageHead>
       <nav className="tabs" aria-label={`Telas de ${name}`}>
