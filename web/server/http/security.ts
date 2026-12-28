@@ -19,10 +19,14 @@ export function protect(app: FastifyInstance, sessions: Sessions, config: Config
   app.addHook("onRequest", async (request, reply) => {
     reply.headers({
       "X-Content-Type-Options": "nosniff",
+      "Cross-Origin-Opener-Policy": "same-origin",
+      "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
       "Referrer-Policy": "no-referrer",
       "Content-Security-Policy": "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
     });
     const route = request.routeOptions.url ?? "";
+    // Depois de sair, o botão de voltar não pode trazer dados guardados pelo navegador.
+    if (route.startsWith("/api/")) reply.header("Cache-Control", "no-store");
     // O cookie vai junto mesmo quando outro site faz o pedido, então confere quem está pedindo.
     if ((request.method !== "GET" && request.method !== "HEAD") || route === "/live") {
       if (!isOwnOrigin(request.headers.origin, config)) throw new HttpError(403, "Pedido recusado: não veio da página do painel.");

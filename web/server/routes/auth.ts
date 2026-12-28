@@ -1,5 +1,6 @@
 import type { FastifyInstance } from "fastify";
-import type { SessionInfo, UserInfo } from "../../shared/api.ts";
+import type { AccessInfo, SessionInfo, UserInfo } from "../../shared/api.ts";
+import { MIN_PASSWORD, passwordProblem } from "../../shared/password.ts";
 import type { Database } from "../database.ts";
 import type { User } from "../generated/client.ts";
 import { HttpError } from "../http/HttpError.ts";
@@ -7,15 +8,22 @@ import type { Hub } from "../live/Hub.ts";
 import { AttemptLimiter } from "../auth/AttemptLimiter.ts";
 import { checkPassword, hashPassword, randomSecret } from "../auth/secrets.ts";
 import type { Sessions } from "../auth/Sessions.ts";
+import { TwoFactor } from "../auth/TwoFactor.ts";
 
-const password = { type: "string", minLength: 10, maxLength: 200 };
+const password = { type: "string", minLength: MIN_PASSWORD, maxLength: 200 };
+const typedPassword = { type: "string", maxLength: 200 };
+const code = { type: "string", maxLength: 40 };
+const TOO_MANY = "Muitas tentativas. Espere 15 minutos.";
 const email = { type: "string", maxLength: 200, pattern: "^\\s*[^\\s@]+@[^\\s@]+\\s*$" };
-const body = (properties: Record<string, object>) => ({
-  schema: { body: { type: "object", required: Object.keys(properties), additionalProperties: false, properties } },
+const body = (properties: Record<string, object>, optional: Record<string, object> = {}) => ({
+  schema: { body: { type: "object", required: Object.keys(properties), additionalProperties: false, properties: { ...properties, ...optional } } },
 });
 
 export function authRoutes(app: FastifyInstance, db: Database, sessions: Sessions, hub: Hub): void {
   const limiter = new AttemptLimiter(10, 15 * 60 * 1000);
+  // Para quem troca de endereço a cada tentativa. É mais folgado, para ninguém trancar a conta alheia com poucos erros.
+  const accountLimiter = new AttemptLimiter(50, 15 * 60 * 1000);
+  const twoFactor = new TwoFactor(db);
   // Comparar com um hash qualquer faz um email desconhecido demorar o mesmo que um certo.
   const decoy = hashPassword(randomSecret());
 
@@ -31,6 +39,9 @@ export function authRoutes(app: FastifyInstance, db: Database, sessions: Session
     body({ name: { type: "string", minLength: 1, maxLength: 100, pattern: "\\S" }, email, password }),
     async (request, reply): Promise<SessionInfo> => {
       const { name, email, password } = request.body;
+      // Antes do hash, que é caro: sem isso, qualquer visitante ocuparia o servidor com ele.
+      if (await db.user.count()) throw new HttpError(409, "A conta já foi criada. Entre com ela.");
+      refuseWeak(password, name, email);
       const passwordHash = await hashPassword(password);
       const user = await db.$transaction(async (tx) => {
         // A trava impede que dois pedidos ao mesmo tempo criem duas primeiras contas.
@@ -38,22 +49,30 @@ export function authRoutes(app: FastifyInstance, db: Database, sessions: Session
         if (await tx.user.count()) throw new HttpError(409, "A conta já foi criada. Entre com ela.");
         return tx.user.create({ data: { name: name.trim(), email: normalize(email), passwordHash } });
       });
-      await sessions.open(reply, user.id);
+      await sessions.open(request, reply, user.id, false);
       return { user: toInfo(user), setup: false };
     },
   );
 
-  app.post<{ Body: { email: string; password: string } }>(
+  app.post<{ Body: { email: string; password: string; remember?: boolean; code?: string } }>(
     "/api/login",
-    body({ email: { type: "string", maxLength: 200 }, password: { type: "string", maxLength: 200 } }),
+    body({ email: typedPassword, password: typedPassword }, { remember: { type: "boolean" }, code }),
     async (request, reply): Promise<SessionInfo> => {
-      if (limiter.isBlocked(request.ip)) throw new HttpError(429, "Muitas tentativas. Espere 15 minutos.");
+      const email = normalize(request.body.email);
+      if (limiter.isBlocked(request.ip) || accountLimiter.isBlocked(email)) throw new HttpError(429, TOO_MANY);
       limiter.count(request.ip);
-      const user = await db.user.findUnique({ where: { email: normalize(request.body.email) } });
+      accountLimiter.count(email);
+      const user = await db.user.findUnique({ where: { email } });
       const right = await checkPassword(request.body.password, user?.passwordHash ?? (await decoy));
       if (!user || !right) throw new HttpError(401, "Email ou senha incorretos.");
+      if (user.twoFactorSecret) {
+        // A contagem continua: quem descobriu a senha não ganha tentativas de sobra para o código.
+        if (!request.body.code) return { setup: false, needsCode: true };
+        if (!(await twoFactor.check(user, request.body.code))) throw new HttpError(401, "Código incorreto ou já usado. Espere o próximo e tente de novo.");
+      }
       limiter.clear(request.ip);
-      await sessions.open(reply, user.id);
+      accountLimiter.clear(email);
+      await sessions.open(request, reply, user.id, request.body.remember ?? false);
       return { user: toInfo(user), setup: false };
     },
   );
@@ -67,14 +86,66 @@ export function authRoutes(app: FastifyInstance, db: Database, sessions: Session
     return {};
   });
 
+  /** Mudar a proteção da conta pede a senha de novo: um navegador esquecido aberto não basta. */
+  const confirmPassword = async (user: User, typed: string) => {
+    if (limiter.isBlocked(user.id)) throw new HttpError(429, TOO_MANY);
+    limiter.count(user.id);
+    if (!(await checkPassword(typed, user.passwordHash))) throw new HttpError(400, "A senha atual está incorreta.");
+  };
+
+  app.get("/api/sessions", async (request): Promise<AccessInfo[]> => {
+    const { id, user } = request.session!;
+    return (await sessions.list(user.id)).map((s) => ({
+      id: s.tokenHash, current: s.tokenHash === id, ip: s.ip ?? undefined, userAgent: s.userAgent ?? undefined, createdAt: s.createdAt.getTime(), lastSeenAt: s.lastSeenAt.getTime(),
+    }));
+  });
+
+  app.delete<{ Params: { id: string } }>("/api/sessions/:id", async (request) => {
+    await sessions.closeOne(request.session!.user.id, request.params.id);
+    await hub.recheckSessions();
+    return {};
+  });
+
+  /** Sai de todos os outros navegadores. */
+  app.delete("/api/sessions", async (request) => {
+    await sessions.closeOthers(request.session!.user.id, request.session!.id);
+    await hub.recheckSessions();
+    return {};
+  });
+
+  app.post<{ Body: { password: string } }>("/api/two-factor/start", body({ password: typedPassword }), async (request): Promise<{ secret: string }> => {
+    const { user } = request.session!;
+    await confirmPassword(user, request.body.password);
+    limiter.clear(user.id);
+    if (user.twoFactorSecret) throw new HttpError(409, "A verificação em duas etapas já está ligada.");
+    return { secret: twoFactor.start(user.id) };
+  });
+
+  app.post<{ Body: { code: string } }>("/api/two-factor/confirm", body({ code }), async (request): Promise<{ recovery: string[] }> => {
+    const { id, user } = request.session!;
+    const recovery = await twoFactor.confirm(user.id, request.body.code);
+    if (!recovery) throw new HttpError(400, "Código incorreto. Confira a hora do celular e use o código que está na tela.");
+    await sessions.closeOthers(user.id, id);
+    await hub.recheckSessions();
+    return { recovery };
+  });
+
+  app.post<{ Body: { password: string; code: string } }>("/api/two-factor/remove", body({ password: typedPassword, code }), async (request) => {
+    const { user } = request.session!;
+    await confirmPassword(user, request.body.password);
+    if (!(await twoFactor.check(user, request.body.code))) throw new HttpError(400, "Código incorreto ou já usado. Espere o próximo e tente de novo.");
+    limiter.clear(user.id);
+    await twoFactor.remove(user.id);
+    return {};
+  });
+
   app.post<{ Body: { current: string; next: string } }>(
     "/api/password",
-    body({ current: { type: "string", maxLength: 200 }, next: password }),
+    body({ current: typedPassword, next: password }),
     async (request) => {
       const { id, user } = request.session!;
-      if (limiter.isBlocked(user.id)) throw new HttpError(429, "Muitas tentativas. Espere 15 minutos.");
-      limiter.count(user.id);
-      if (!(await checkPassword(request.body.current, user.passwordHash))) throw new HttpError(400, "A senha atual está incorreta.");
+      refuseWeak(request.body.next, user.name, user.email);
+      await confirmPassword(user, request.body.current);
       limiter.clear(user.id);
       await db.user.update({ where: { id: user.id }, data: { passwordHash: await hashPassword(request.body.next) } });
       await sessions.closeOthers(user.id, id);
@@ -88,6 +159,11 @@ function normalize(email: string): string {
   return email.trim().toLowerCase();
 }
 
-function toInfo({ name, email }: User): UserInfo {
-  return { name, email };
+function refuseWeak(password: string, ...known: string[]): void {
+  const problem = passwordProblem(password, known);
+  if (problem) throw new HttpError(400, problem);
+}
+
+function toInfo({ name, email, twoFactorSecret }: User): UserInfo {
+  return { name, email, twoFactor: twoFactorSecret !== null };
 }

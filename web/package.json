@@ -12,6 +12,7 @@
     "start": "node server/main.ts",
     "build": "npm run setup",
     "dev": "vite",
+    "reset-access": "node server/resetAccess.ts",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "typecheck": "tsc && tsc -p client",

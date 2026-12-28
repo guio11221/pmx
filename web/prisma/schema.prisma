@@ -12,25 +12,35 @@ datasource db {
 }
 
 model User {
-  id           String      @id @default(uuid()) @db.Uuid
-  email        String      @unique
-  name         String
+  id              String      @id @default(uuid()) @db.Uuid
+  email           String      @unique
+  name            String
   /// scrypt, com o sal junto. A senha nunca é guardada.
-  passwordHash String
-  createdAt    DateTime    @default(now()) @db.Timestamptz
-  sessions     Session[]
-  machines     Machine[]
-  alerts       Alerts?
-  limits       LimitRule[]
+  passwordHash    String
+  /// A chave do aplicativo de códigos. Vazia com a verificação em duas etapas desligada.
+  twoFactorSecret String?
+  /// O período do último código aceito: o mesmo código não entra duas vezes.
+  twoFactorStep   Int         @default(0)
+  /// SHA-256 dos códigos de recuperação que ainda não foram usados.
+  recoveryHashes  String[]    @default([])
+  createdAt       DateTime    @default(now()) @db.Timestamptz
+  sessions        Session[]
+  machines        Machine[]
+  alerts          Alerts?
+  limits          LimitRule[]
 }
 
 /// Um login aberto em um navegador.
 model Session {
   /// SHA-256 do valor do cookie: quem ler o banco não consegue entrar com ele.
-  tokenHash String   @id
-  userId    String   @db.Uuid
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  expiresAt DateTime @db.Timestamptz
+  tokenHash  String   @id
+  userId     String   @db.Uuid
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt  DateTime @db.Timestamptz
+  createdAt  DateTime @default(now()) @db.Timestamptz
+  lastSeenAt DateTime @default(now()) @db.Timestamptz
+  ip         String?
+  userAgent  String?
 
   @@index([userId])
 }

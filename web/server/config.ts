@@ -10,7 +10,8 @@ export interface Config {
   port: number;
   /** Endereço público, sem barra no final. */
   publicUrl: string;
-  trustProxy: boolean;
+  /** Os endereços dos seus proxies. Só o que eles informam é aceito: confiar em qualquer um deixaria o visitante inventar o próprio IP. */
+  trustProxy: string | false;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -24,6 +25,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     host: env.HOST ?? "127.0.0.1",
     port,
     publicUrl: publicUrl.replace(/\/+$/, ""),
-    trustProxy: env.TRUST_PROXY === "true",
+    trustProxy: env.TRUST_PROXY === "true" ? "loopback" : env.TRUST_PROXY && env.TRUST_PROXY !== "false" ? env.TRUST_PROXY : false,
   };
 }

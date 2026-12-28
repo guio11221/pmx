@@ -1,6 +1,22 @@
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
+import { matchTotp, stepAt, totpCode } from "../server/auth/totp.ts";
+import { passwordProblem } from "../shared/password.ts";
 import { skip, TestPage, TestPanel } from "./TestPanel.ts";
+
+test("os códigos são os da RFC 6238, com um período de folga", () => {
+  const secret = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";
+  assert.equal(totpCode(secret, stepAt(59_000)), "287082");
+  assert.equal(totpCode(secret, stepAt(1_111_111_109_000)), "081804");
+  assert.equal(matchTotp(secret, "287082", 89_000), 1);
+  assert.equal(matchTotp(secret, "287082", 120_000), undefined);
+});
+
+test("senhas fáceis são recusadas", () => {
+  const known = ["Guilherme Souza", "gui.souza@teste.dev"];
+  for (const weak of ["curta", "1234567890", "aaaaaaaaaaaa", "Senha12345", "guilherme123", "Souza@123456"]) assert.ok(passwordProblem(weak, known), weak);
+  for (const good of ["cavalo-bateria-grampo", "xK9#mQ2$vL7p", "o rato roeu a roupa"]) assert.equal(passwordProblem(good, known), undefined, good);
+});
 
 describe("login", { skip }, () => {
   const panel = new TestPanel();
@@ -48,6 +64,62 @@ describe("login", { skip }, () => {
     await new Promise((r) => setTimeout(r, 200));
     assert.equal(page.closeCode, 4401);
     assert.equal((await login("senha-de-teste")).status, 401);
+  });
+
+  test("o acesso dura o que foi pedido, e dá para ver e encerrar cada um", async () => {
+    const login = (remember?: boolean) => panel.request("POST", "/api/login", { ip: "203.0.113.7", body: { email: "ana@teste.dev", password: "outra-senha-boa", remember } });
+    await panel.db.user.updateMany({ data: { email: "ana@teste.dev" } });
+    const [short, long] = [await login(), await login(true)];
+    assert.doesNotMatch(short.setCookie, /Expires/i);
+    assert.match(long.setCookie, /Expires/i);
+    const list = await panel.request("GET", "/api/sessions", { cookie });
+    assert.equal(list.body.length, 3);
+    assert.equal(list.body.filter((s: { current: boolean }) => s.current).length, 1);
+    assert.equal(list.body.filter((s: { ip: string }) => s.ip === "203.0.113.7").length, 2);
+    const own = (await panel.request("GET", "/api/sessions", { cookie: short.cookie })).body.find((s: { current: boolean }) => s.current);
+    assert.equal((await panel.request("DELETE", `/api/sessions/${own.id}`, { cookie })).status, 200);
+    assert.equal((await panel.request("GET", "/api/sessions", { cookie: short.cookie })).status, 401);
+    // Uma semana sem uso encerra até o acesso longo.
+    await panel.db.session.updateMany({ where: { expiresAt: { gt: new Date(Date.now() + 86_400_000 * 20) } }, data: { lastSeenAt: new Date(Date.now() - 86_400_000 * 8) } });
+    assert.equal((await panel.request("GET", "/api/sessions", { cookie: long.cookie })).status, 401);
+    assert.equal((await panel.request("GET", "/api/sessions", { cookie })).status, 200);
+  });
+
+  test("com duas etapas, a senha sozinha não entra, e cada código vale uma vez", async () => {
+    const post = (route: string, body: object) => panel.request("POST", route, { cookie, body });
+    const password = "outra-senha-boa";
+    const login = (code?: string, ip = "203.0.113.8") => panel.request("POST", "/api/login", { ip, body: { email: "ana@teste.dev", password, code } });
+    const other = await login();
+    assert.equal((await post("/api/two-factor/start", { password: "errada" })).status, 400);
+    const { secret } = (await post("/api/two-factor/start", { password })).body;
+    assert.equal((await post("/api/two-factor/confirm", { code: "abc" })).status, 400);
+    assert.equal((await login()).body.needsCode, undefined, "só liga depois do primeiro código certo");
+    const step = stepAt(Date.now());
+    const { recovery } = (await post("/api/two-factor/confirm", { code: totpCode(secret, step) })).body;
+    assert.equal(recovery.length, 8);
+    assert.equal((await panel.request("GET", "/api/sessions", { cookie: other.cookie })).status, 401, "quem entrou só com a senha sai");
+
+    const half = await login();
+    assert.deepEqual([half.body, half.setCookie], [{ setup: false, needsCode: true }, ""]);
+    assert.equal((await login(totpCode(secret, step))).status, 401, "o código já usado");
+    const next = totpCode(secret, step + 1);
+    const twice = await Promise.all([login(next), login(next)]);
+    assert.deepEqual(twice.map((r) => r.status).sort(), [200, 401]);
+    assert.equal((await login(recovery[0].toLowerCase())).status, 200);
+    assert.equal((await login(recovery[0])).status, 401);
+
+    assert.equal((await post("/api/two-factor/remove", { password, code: "000" })).status, 400);
+    assert.equal((await post("/api/two-factor/remove", { password, code: recovery[1] })).status, 200);
+    assert.ok((await login()).body.user);
+  });
+
+  test("trocar de endereço, ou inventar um, não dá tentativas sem fim", async () => {
+    const login = (ip: string, email: string) => panel.request("POST", "/api/login", { ip, body: { email, password: "errada" } });
+    // O proxy põe o endereço real no fim: o que o visitante escreveu antes não conta.
+    const forged = await Promise.all(Array.from({ length: 11 }, (_, i) => login(`198.51.100.${i}, 203.0.113.9`, "x@teste.dev")));
+    assert.equal(forged.filter((r) => r.status === 429).length, 1);
+    const spread = await Promise.all(Array.from({ length: 51 }, (_, i) => login(`192.0.2.${i}`, "alvo@teste.dev")));
+    assert.equal(spread.filter((r) => r.status === 429).length, 1);
   });
 
   test("muitas senhas erradas bloqueiam as próximas tentativas", async () => {

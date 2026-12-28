@@ -30,7 +30,7 @@ export class TestPanel {
     const port = await freePort();
     this.url = `http://localhost:${port}`;
     this.db = openDatabase(database.href);
-    this.server = await createServer({ databaseUrl: database.href, host: "127.0.0.1", port, publicUrl: this.url, trustProxy: false });
+    this.server = await createServer({ databaseUrl: database.href, host: "127.0.0.1", port, publicUrl: this.url, trustProxy: "loopback" });
     await this.server.listen({ host: "127.0.0.1", port });
   }
 
@@ -40,9 +40,10 @@ export class TestPanel {
     await this.admin(`DROP DATABASE IF EXISTS ${this.name} WITH (FORCE)`);
   }
 
-  async request(method: string, route: string, options: { body?: object; cookie?: string; origin?: string } = {}) {
+  async request(method: string, route: string, options: { body?: object; cookie?: string; origin?: string; ip?: string } = {}) {
     const { body, cookie, origin = this.url } = options;
     const headers: Record<string, string> = { origin };
+    if (options.ip) headers["x-forwarded-for"] = options.ip;
     if (cookie) headers.cookie = cookie;
     if (body) headers["content-type"] = "application/json";
     const response = await fetch(this.url + route, { method, headers, body: body && JSON.stringify(body) });
