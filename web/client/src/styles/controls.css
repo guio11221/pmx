@@ -5,8 +5,10 @@ button {
 }
 button:hover { background: var(--raised); }
 button:disabled { opacity: 0.45; cursor: default; }
-button.primary { border-color: var(--ink); background: var(--ink); color: var(--page); }
-button.primary:hover:enabled { background: color-mix(in srgb, var(--ink) 84%, var(--page)); }
+button.primary { border-color: var(--action); background: var(--action); color: #fff; }
+button.primary:hover:enabled { background: color-mix(in srgb, var(--action) 86%, #000); }
+button.run-button { border-color: color-mix(in srgb, var(--link) 45%, transparent); background: none; color: var(--link); }
+button.run-button:hover:enabled { background: color-mix(in srgb, var(--link) 12%, transparent); }
 button.danger { border-color: color-mix(in srgb, var(--bad) 50%, transparent); color: var(--bad); }
 button.danger:hover { background: color-mix(in srgb, var(--bad) 10%, transparent); }
 button.icon-button { min-height: 32px; width: 32px; padding: 0; border-color: transparent; background: none; color: var(--ink-2); }
@@ -18,7 +20,7 @@ button.icon-button:hover:enabled { background: var(--raised); color: var(--ink);
 
 input, select { min-height: 34px; padding: 5px 11px; border: 1px solid var(--rule-strong); border-radius: var(--radius-small); background: var(--panel); color: var(--ink); font: inherit; }
 input::placeholder { color: var(--ink-2); }
-input[type="checkbox"] { min-height: 0; width: 16px; height: 16px; margin: 0; accent-color: var(--ink); }
+input[type="checkbox"] { min-height: 0; width: 16px; height: 16px; margin: 0; accent-color: var(--action); }
 
 .segmented { display: inline-flex; align-self: flex-start; max-width: 100%; overflow-x: auto; padding: 2px; border-radius: var(--radius-small); background: var(--raised); }
 .segmented button { min-height: 28px; padding: 3px 11px; border: 0; border-radius: 5px; background: none; color: var(--ink-2); font-weight: 400; }
@@ -37,7 +39,9 @@ input[type="checkbox"] { min-height: 0; width: 16px; height: 16px; margin: 0; ac
 .switch small { display: block; }
 .switch input { flex: none; position: relative; appearance: none; width: 36px; height: 20px; margin-top: 2px; padding: 0; border: 0; border-radius: 10px; background: var(--rule-strong); cursor: pointer; transition: background 0.12s; }
 .switch input::before { content: ""; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: var(--panel); transition: transform 0.12s; }
-.switch input:checked { background: var(--ink); }
+.switch input:checked { background: var(--action); }
 .switch input:checked::before { transform: translateX(16px); }
-a.button { display: inline-flex; align-items: center; min-height: 34px; padding: 5px 13px; border-radius: var(--radius-small); background: var(--ink); color: var(--page); font-size: 13px; font-weight: 600; }
-a.button:hover { text-decoration: none; background: color-mix(in srgb, var(--ink) 84%, var(--page)); }
+a.button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 34px; padding: 5px 13px; border-radius: var(--radius-small); background: var(--action); color: #fff; font-size: 13px; font-weight: 600; }
+a.button:hover { text-decoration: none; background: color-mix(in srgb, var(--action) 86%, #000); }
+a.button.secondary { border: 1px solid var(--rule-strong); background: var(--panel); color: var(--ink); }
+a.button.secondary:hover { background: var(--raised); }

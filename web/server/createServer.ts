@@ -22,8 +22,8 @@ import { machineRoutes } from "./routes/machines.ts";
 
 /** A página já compilada pelo Vite. */
 const PAGE_DIR = path.join(import.meta.dirname, "..", "dist");
-/** Folga para a primeira mensagem de uma máquina com muitos apps. */
-const MAX_MESSAGE_BYTES = 8 * 1024 * 1024;
+/** Folga para um perfil de CPU ou de memória. */
+const MAX_MESSAGE_BYTES = 16 * 1024 * 1024;
 
 export async function createServer(config: Config, logger: FastifyServerOptions["logger"] = false): Promise<FastifyInstance> {
   const app = fastify({ logger, trustProxy: config.trustProxy, bodyLimit: 64 * 1024 });

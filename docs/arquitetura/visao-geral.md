@@ -25,6 +25,7 @@ flowchart LR
 | --- | --- |
 | `src/cli` | Comandos, telas, leitura de logs e a detecção do `init` |
 | `src/daemon` | Ciclo de vida dos apps e atendimento dos pedidos |
+| `src/module` | O que roda dentro dos apps em Node.js: métricas, ações e perfis. Conversa com o daemon por um named pipe só dele |
 | `src/config` | Projetos cadastrados, `pmx.json`, ids e alvos |
 | `src/system` | O que depende do Windows: processos e portas |
 | `src/storage` | Caminhos, gravação segura e rotação de arquivos |
@@ -46,6 +47,7 @@ flowchart LR
 | `ManagedApp` | Ciclo de vida de um app |
 | `AppLauncher` | Cria o processo |
 | `RestartPolicy` | Decide quando reiniciar |
+| `ModuleServer` | Recebe as métricas de dentro dos apps e pede a eles as ações e os perfis |
 | `HealthProbe` | Checa se o app responde |
 | `MetricsHistory` | Guarda o consumo recente |
 | `StateStore` | Guarda o que permite retomar os apps |

@@ -30,11 +30,12 @@ function withoutNulls(app: unknown): unknown {
 
 function findProblem(app: unknown): string | undefined {
   if (!isObject(app)) return "deve ser um objeto";
-  const { command, cwd, env, port, autorestart, health, maxMemory } = app;
+  const { command, cwd, env, port, autorestart, health, maxMemory, metrics } = app;
   if (typeof command !== "string" || !command.trim()) return 'falta "command"';
   if (cwd !== undefined && typeof cwd !== "string") return '"cwd" deve ser texto';
   if (port !== undefined && !isPort(port)) return '"port" deve ser um número entre 1 e 65535';
   if (autorestart !== undefined && typeof autorestart !== "boolean") return '"autorestart" deve ser true ou false';
+  if (metrics !== undefined && typeof metrics !== "boolean") return '"metrics" deve ser true ou false';
   if (env !== undefined && !isTextMap(env)) return '"env" deve conter apenas textos';
   if (health !== undefined && !isHealthTarget(health)) return '"health" deve ser um caminho, como "/health", ou uma URL http';
   if (typeof health === "string" && health.startsWith("/") && !port) return '"health" com um caminho precisa de "port"';

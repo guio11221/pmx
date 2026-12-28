@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 
-export const GLOBAL_PAGES = ["overview", "servers", "apps", "issues", "logs", "events", "alerts"] as const;
-export const APP_PAGES = ["dashboard", "issues", "logs", "events"] as const;
+export const GLOBAL_PAGES = ["servers", "overview", "apps", "issues", "logs", "events", "alerts"] as const;
+export const APP_PAGES = ["dashboard", "issues", "logs", "actions", "events"] as const;
 export type GlobalPage = (typeof GLOBAL_PAGES)[number];
 export type AppPage = (typeof APP_PAGES)[number];
 
@@ -26,5 +26,5 @@ export function useRoute(): Route {
   if (page === "app" && id && project && name) return { page, machineId: id, key: `${project}/${name}`, tab: APP_PAGES.find((t) => t === tab) ?? "dashboard" };
   if (page === "issue" && id) return { page, id };
   if (page === "account") return { page };
-  return { page: GLOBAL_PAGES.find((p) => p === page) ?? "overview" };
+  return { page: GLOBAL_PAGES.find((p) => p === page) ?? "servers" };
 }

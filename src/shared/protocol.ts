@@ -7,7 +7,7 @@ import type { AppConfig } from "../config/types.ts";
  * Aumente quando um pedido mudar de formato. O daemon continua na memória depois de uma
  * atualização, e um antigo interpretaria errado os pedidos da CLI nova.
  */
-export const PROTOCOL_VERSION = 6;
+export const PROTOCOL_VERSION = 7;
 
 export type AppStatus = "online" | "restarting" | "stopped" | "finished" | "errored";
 
@@ -42,6 +42,55 @@ export interface MetricSample {
   memoryBytes: number;
 }
 
+/** Um valor que o próprio app publica, com `pmx.metric`. */
+export interface CustomMetric {
+  name: string;
+  value: number | string;
+  unit?: string;
+}
+
+/** O HTTP de um app no último minuto. */
+export interface HttpUsage {
+  perMinute: number;
+  /** Respostas 5xx. */
+  failuresPerMinute: number;
+  p50Ms?: number;
+  p95Ms?: number;
+}
+
+export interface InsideSample {
+  at: number;
+  heapUsedBytes: number;
+  loopDelayMs: number;
+  perMinute?: number;
+  p95Ms?: number;
+}
+
+/** O que o módulo do PMX vê de dentro de um app Node. */
+export interface AppInside {
+  /** O processo principal, de onde vêm o heap e o event loop. */
+  pid: number;
+  node: string;
+  heapUsedBytes: number;
+  heapTotalBytes: number;
+  /** Quanto o event loop se atrasa: a metade das vezes e em 95% delas. */
+  loopDelayMs: number;
+  loopDelayP95Ms: number;
+  /** Quanto do tempo o event loop passa ocupado, de 0 a 1. */
+  loopUse?: number;
+  /** Conexões, timers e arquivos abertos. */
+  handles?: number;
+  /** Ausente se o app ainda não respondeu nenhum pedido. */
+  http?: HttpUsage;
+  metrics: CustomMetric[];
+  /** Os nomes das ações que o app registrou, com `pmx.action`. */
+  actions: string[];
+  samples: InsideSample[];
+}
+
+/** O que dá para pedir a um app: uma ação dele ou uma coleta de perfil. */
+export type InsideRequest = { type: "action"; name: string } | { type: "profile"; kind: "cpu" | "memory" };
+
 /** Um app como mostrado para a pessoa. */
 export interface AppView {
   /** Número curto para usar nos comandos, como no pm2. */
@@ -69,6 +118,8 @@ export interface AppDetails extends AppView {
   processes: Array<{ pid: number; name: string; memoryBytes: number }>;
   peakMemoryBytes: number;
   samples: MetricSample[];
+  /** Só em apps Node com o módulo do PMX. */
+  inside?: AppInside;
 }
 
 /** Variáveis do terminal de quem chamou, para o app rodar como se fosse iniciado ali. */
@@ -81,6 +132,7 @@ export type DaemonRequest =
   | { method: "add"; cwd: string; name: string; app: AppConfig; project?: string }
   | ({ method: "start" | "restart" } & TargetQuery & WithEnv)
   | ({ method: "stop" | "list" | "delete" | "describe" | "flush" } & TargetQuery)
+  | { method: "run"; key: string; run: InsideRequest }
   | { method: "kill" };
 
 export interface DaemonReply {
@@ -89,6 +141,8 @@ export interface DaemonReply {
   /** Só na resposta ao "describe". */
   details?: AppDetails[];
   message?: string;
+  /** Só na resposta ao "run": o que a ação devolveu, ou o perfil em JSON. */
+  output?: string;
   /** Só na resposta ao "ping". */
   protocol?: number;
 }

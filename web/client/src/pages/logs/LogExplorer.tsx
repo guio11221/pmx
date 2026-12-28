@@ -1,7 +1,9 @@
 import { useMemo, useState, type ReactNode } from "react";
 import type { LogTarget } from "@web/api.ts";
 import { Icon } from "@/components/Icon.tsx";
+import { Empty, Panel } from "@/components/Panel.tsx";
 import { Segmented } from "@/components/Segmented.tsx";
+import { download, fileTime } from "@/lib/download.ts";
 import { clock, count, plural, splitKey } from "@/lib/format.ts";
 import { useSaved } from "@/lib/saved.ts";
 import { targetId } from "@/lib/target.ts";
@@ -14,6 +16,9 @@ import { LEVEL_FILTERS, matcher, routes, timeline, type LevelFilter, type LogRec
 import { RouteTable } from "./RouteTable.tsx";
 import { useRecords } from "./useRecords.ts";
 
+type View = "plain" | "lines" | "routes";
+const VIEWS: Record<View, string> = { plain: "Corrido", lines: "Detalhado", routes: "Rotas" };
+const isView = (value: unknown): value is View => typeof value === "string" && value in VIEWS;
 const isTexts = (value: unknown): value is string[] => Array.isArray(value) && value.every((v) => typeof v === "string");
 
 /** Busca, filtros e as duas formas de ver o log: linha a linha ou resumido por rota. */
@@ -34,7 +39,7 @@ export function LogExplorer({ log, targets, online }: { log: LogEntry[]; targets
     return [targetId(t), repeated ? `${name} · ${place}` : name];
   }));
 
-  const [view, setView] = useState<"lines" | "routes">("lines");
+  const [view, setView] = useSaved<View>("pmx-logs-view", "plain", isView);
   const [query, setQuery] = useState("");
   const [level, setLevel] = useState<LevelFilter>("all");
   const [only, setOnly] = useState("");
@@ -75,8 +80,8 @@ export function LogExplorer({ log, targets, online }: { log: LogEntry[]; targets
         </label>
         <Segmented label="Nível" value={level} onChange={setLevel} options={{ all: "Tudo", warn: `Avisos e erros ${count(total("warn"))}`, error: `Erros ${count(total("error"))}` }} />
         <div className="toolbar-end">
-          {summary.length > 0 && <Segmented label="Forma de ver" value={view} onChange={setView} options={{ lines: "Linhas", routes: "Rotas" }} />}
-          <button type="button" className="icon-button" title="Baixar as linhas mostradas" aria-label="Baixar as linhas mostradas" disabled={!shown.length} onClick={() => download(shown)}><Icon name="download" /></button>
+          <Segmented label="Forma de ver" value={view} onChange={setView} options={VIEWS} />
+          <button type="button" className="icon-button" title="Baixar as linhas mostradas" aria-label="Baixar as linhas mostradas" disabled={!shown.length} onClick={() => save(shown)}><Icon name="download" /></button>
         </div>
       </div>
       {(only || range || hiding.length > 0) && (
@@ -86,11 +91,11 @@ export function LogExplorer({ log, targets, online }: { log: LogEntry[]; targets
           {hiding.map((s) => <Filter key={s} label="Escondendo" onRemove={() => setHidden(hidden.filter((h) => h !== s))}>{s}</Filter>)}
         </div>
       )}
-      <LogTimeline buckets={timeline(byLevel)} range={range} onPick={setRange} />
-      {view === "routes" && summary.length > 0
-        ? <RouteTable routes={summary} hidden={hidden} onOpen={(signature) => { setOnly(signature); setLevel("all"); setView("lines"); }} onHide={(signature, on) => setHidden(on ? [...hidden, signature] : hidden.filter((h) => h !== signature))} />
+      {view !== "plain" && <LogTimeline buckets={timeline(byLevel)} range={range} onPick={setRange} />}
+      {view === "routes" ? !summary.length ? <Panel><Empty>Nenhuma chamada HTTP nas linhas que estão aqui.</Empty></Panel>
+        : <RouteTable routes={summary} hidden={hidden} onOpen={(signature) => { setOnly(signature); setLevel("all"); setView("lines"); }} onHide={(signature, on) => setHidden(on ? [...hidden, signature] : hidden.filter((h) => h !== signature))} />
         : (
-          <LogLines records={shown} names={names} empty={empty} filtering={filtering} paused={frozen !== undefined} waiting={frozen ? live.length > 0 && live.at(-1)!.id !== frozen.at(-1)?.id : false}
+          <LogLines key={view} plain={view === "plain"} records={shown} names={names} empty={empty} filtering={filtering} paused={frozen !== undefined} waiting={frozen ? live.length > 0 && live.at(-1)!.id !== frozen.at(-1)?.id : false}
             focus={focus} onFocused={() => setFocus(undefined)} onPause={pause} onAround={showAround}
             onOnly={(r) => setOnly(r.signature)} onHide={(r) => { setHidden([...hidden, r.signature]); setOnly(""); }} />
         )}
@@ -103,11 +108,7 @@ function Filter({ label, children, onRemove }: { label: string; children: string
   return <button type="button" title={`Tirar o filtro: ${children}`} onClick={onRemove}><span className="muted">{label}</span><span>{children}</span><Icon name="close" /></button>;
 }
 
-function download(records: LogRecord[]): void {
+function save(records: LogRecord[]): void {
   const lines = records.map((r) => `${r.at ? new Date(r.at).toISOString() : "-"} ${r.key} ${r.raw}`);
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(new Blob([lines.join("\n") + "\n"], { type: "text/plain" }));
-  link.download = `pmx-${new Date().toISOString().slice(0, 19).replaceAll(":", "-")}.log`;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  download(`pmx-${fileTime()}.log`, lines.join("\n") + "\n");
 }

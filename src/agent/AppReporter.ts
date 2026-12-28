@@ -4,7 +4,7 @@ import { EventStream } from "../cli/logs/EventStream.ts";
 import { plain } from "../cli/ui/text.ts";
 import { parseMemory } from "../config/memory.ts";
 import type { AgentMessage, LinkAction, LinkApp, LinkLogLine } from "../shared/link.ts";
-import type { AppDetails, AppEvent } from "../shared/protocol.ts";
+import type { AppDetails, AppEvent, InsideRequest } from "../shared/protocol.ts";
 import { paths } from "../storage/paths.ts";
 import { ErrorCollector } from "./ErrorCollector.ts";
 import { SystemReader } from "./SystemReader.ts";
@@ -54,6 +54,13 @@ export class AppReporter {
     return reply ? reply.errors : ["O PMX não está rodando nesta máquina."];
   }
 
+  /** Executa algo que o próprio app oferece. */
+  async run(key: string, run: InsideRequest): Promise<{ errors: string[]; output?: string }> {
+    if (!this.keys.has(key)) return { errors: [`App não encontrado: ${key}`] };
+    const reply = await this.client.requestIfRunning({ method: "run", key, run });
+    return reply ? { errors: reply.errors, output: reply.output } : { errors: ["O PMX não está rodando nesta máquina."] };
+  }
+
   /** Acompanha o log de um app, se ele existir. */
   openLog(key: string): { old: LinkLogLine[]; readNew: () => LinkLogLine[] } | undefined {
     if (!this.keys.has(key)) return undefined;
@@ -91,5 +98,6 @@ function toLinkApp(app: AppDetails): LinkApp {
     peakMemoryBytes: app.peakMemoryBytes,
     processes: app.processes,
     samples: app.samples,
+    inside: app.inside,
   };
 }

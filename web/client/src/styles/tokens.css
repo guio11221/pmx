@@ -1,28 +1,30 @@
-/* A interface é neutra: cor só aparece para dizer como algo está, nos gráficos e nos links. */
+/* Azul-marinho e verde-água, como no painel do PM2. A cor diz como algo está ou o que dá para clicar. */
 :root {
   color-scheme: light dark;
-  --page: light-dark(#f5f6f8, #0f1114);
-  --panel: light-dark(#ffffff, #171a1e);
-  --raised: light-dark(#eceef1, #23272d);
-  --well: light-dark(#f7f8fa, #0b0d0f);
-  --rule: light-dark(#e0e3e8, #282d34);
-  --rule-strong: light-dark(#c6ccd4, #3d444e);
-  --ink: light-dark(#15181c, #eceef1);
-  --ink-2: light-dark(#5a636e, #9ba4af);
-  --link: light-dark(#1f62b5, #7db4f5);
-  --good: light-dark(#157f3f, #43c776);
-  --wait: light-dark(#9a5b00, #f0ad4a);
-  --bad: light-dark(#c4283a, #ff737d);
+  --page: light-dark(#eef1f5, #161d26);
+  --panel: light-dark(#ffffff, #1f2934);
+  --raised: light-dark(#e4e9ef, #2b3744);
+  --well: light-dark(#f5f7fa, #19212b);
+  --rule: light-dark(#d9e0e8, #2c3846);
+  --rule-strong: light-dark(#b9c4d0, #44525f);
+  --ink: light-dark(#16202b, #eef3f7);
+  --ink-2: light-dark(#53616f, #9fb0c0);
+  --link: light-dark(#0a69b0, #4fb8ff);
+  /* Botões que fazem algo. O texto sobre ele é sempre branco. */
+  --action: light-dark(#0b70bd, #0a78c8);
+  --good: light-dark(#067354, #20cfa0);
+  --wait: light-dark(#925600, #f5a64a);
+  --bad: light-dark(#c41f4b, #ff7391);
   --brand: light-dark(#1fa84f, #35c469);
-  /* Uma cor só nos gráficos, mais forte onde o valor é maior. */
-  --series: light-dark(#2a78d6, #5a9eee);
-  --level-low: light-dark(#a9cbf2, #234a78);
-  --level-medium: light-dark(#5a9ae2, #3b7cc7);
-  --level-high: light-dark(#1b549c, #9cc8fa);
-  --level-error: light-dark(#d43a4b, #f0606c);
-  --shadow: 0 12px 32px rgb(10 14 20 / 0.18);
-  --radius: 8px;
-  --radius-small: 6px;
+  --series: light-dark(#0b8f6b, #1fb58d);
+  /* As horas em que o app rodou, mais fortes onde a CPU foi maior. */
+  --level-low: light-dark(#9adcc6, #1b6b58);
+  --level-medium: light-dark(#3fb592, #1fa383);
+  --level-high: light-dark(#0a6d52, #6eecc9);
+  --level-error: light-dark(#d62a58, #f0386b);
+  --shadow: 0 12px 32px rgb(8 14 22 / 0.24);
+  --radius: 4px;
+  --radius-small: 3px;
   --sans: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
   --mono: "Cascadia Mono", Consolas, ui-monospace, monospace;

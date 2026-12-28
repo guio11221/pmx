@@ -1,4 +1,4 @@
-import type { AppEvent, AppView, MetricSample } from "./protocol.ts";
+import type { AppEvent, AppInside, AppView, InsideRequest, MetricSample } from "./protocol.ts";
 
 /** O contrato entre o agente, que roda ao lado do daemon, e o painel web. */
 
@@ -19,6 +19,7 @@ export interface LinkApp extends AppView {
   peakMemoryBytes: number;
   processes: Array<{ pid: number; name: string; memoryBytes: number }>;
   samples: MetricSample[];
+  inside?: AppInside;
 }
 
 export interface LinkLogLine {
@@ -57,13 +58,16 @@ export type AgentMessage =
   | { type: "state"; now: number; daemon: boolean; apps: LinkApp[]; events: AppEvent[]; system?: LinkSystem; issues?: LinkIssue[] }
   /** `reset`: são as linhas antigas, e não uma continuação. */
   | { type: "log"; key: string; reset: boolean; lines: LinkLogLine[] }
-  | { type: "result"; id: string; errors: string[] };
+  /** `output`: o que uma ação do app devolveu, ou um perfil em JSON. */
+  | { type: "result"; id: string; errors: string[]; output?: string };
 
 export type PanelMessage =
   | { type: "welcome"; machine: string }
   /** `live`: alguém está olhando. `logs`: apps cujo log deve ser enviado. Repetida como sinal de vida. */
   | { type: "watch"; live: boolean; logs: string[] }
-  | { type: "action"; id: string; method: LinkAction; keys: string[] };
+  | { type: "action"; id: string; method: LinkAction; keys: string[] }
+  /** Só para um app que tem `inside`. Por isso não é preciso outra versão do contrato. */
+  | { type: "run"; id: string; key: string; run: InsideRequest };
 
 /** Situação do agente, para o "pmx link". */
 export interface AgentStatus {

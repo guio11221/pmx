@@ -6,7 +6,7 @@ import { usePanel } from "@/live/PanelContext.ts";
 import { ServerPanel } from "./ServerPanel.tsx";
 
 /** Com poucos apps, já aparecem abertos. */
-const OPEN_BY_DEFAULT = 2;
+const OPEN_BY_DEFAULT = 3;
 
 /** Cada servidor e os apps dele. */
 export function ServersPage(): ReactNode {

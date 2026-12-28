@@ -1,4 +1,4 @@
-import type { MetricSample } from "@pmx/protocol.ts";
+import type { AppInside, InsideSample, MetricSample } from "@pmx/protocol.ts";
 import type { MachineInfo } from "@web/api.ts";
 import type { PlacedApp } from "@/lib/target.ts";
 import type { Point, Span } from "./Plot.tsx";
@@ -21,4 +21,19 @@ export function liveUsage({ app }: PlacedApp): { cpu: Point[]; cpuMax: number; m
     memory: read((s) => s.memoryBytes),
     memoryMax: Math.max(app.maxMemoryBytes ?? 0, app.peakMemoryBytes) * 1.1,
   };
+}
+
+/** Sem um mínimo, um atraso irrisório pareceria grave. */
+const MIN_LOOP_SCALE = 50;
+const MIN_TIME_SCALE = 100;
+
+/** O mesmo, do que o módulo mede dentro do app. */
+export function insideUsage({ samples }: AppInside): Record<"heap" | "loop" | "requests" | "p95", Point[]> & Record<"heapMax" | "loopMax" | "requestsMax" | "p95Max", number> {
+  const read = (value: (s: InsideSample) => number | undefined): Point[] => samples.flatMap((s) => { const v = value(s); return v === undefined ? [] : [{ at: s.at, value: v }]; });
+  const top = (points: Point[], min: number) => Math.max(min, ...points.map((p) => p.value)) * 1.1;
+  const heap = read((s) => s.heapUsedBytes);
+  const loop = read((s) => s.loopDelayMs);
+  const requests = read((s) => s.perMinute);
+  const p95 = read((s) => s.p95Ms);
+  return { heap, heapMax: top(heap, 0), loop, loopMax: top(loop, MIN_LOOP_SCALE), requests, requestsMax: top(requests, 10), p95, p95Max: top(p95, MIN_TIME_SCALE) };
 }

@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 const PATHS = {
   overview: "M4 4h7v7H4zM13 4h7v4h-7zM13 11h7v9h-7zM4 14h7v6H4z",
   servers: "M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01",
+  cpu: "M7 7h10v10H7zM10 10h4v4h-4zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4",
+  memory: "M6 3h12v18H6zM9 7h6M9 11h6M9 15h6",
   apps: "M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5l8-4.5M12 12v9",
   issues: "M12 4l9 16H3zM12 10v4M12 17h.01",
   logs: "M4 6h16M4 10h10M4 14h16M4 18h8",
