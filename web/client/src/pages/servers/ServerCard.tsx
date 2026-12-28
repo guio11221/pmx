@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import type { MachineInfo } from "@web/api.ts";
 import { Icon } from "@/components/Icon.tsx";
 import { Menu } from "@/components/Menu.tsx";
+import { offText } from "@/components/OffNotice.tsx";
 import { serverPath } from "@/lib/route.ts";
 import { useAppControls } from "@/live/useAppControls.ts";
 import { RemoveMachine, RenewToken } from "./ServerDialogs.tsx";
@@ -13,6 +14,8 @@ export function ServerCard({ machine, chosen, onChoose }: { machine: MachineInfo
   const { start, stop, restart } = useAppControls();
   const { apps } = machine;
   const placed = apps.map((app) => ({ machine, app }));
+  // Sem apps, ou com o PMX desligado, não há em que mexer.
+  const idle = apps.every((app) => app.off);
   const empty = emptyText(machine);
   const specs = specsOf(machine);
   return (
@@ -22,9 +25,9 @@ export function ServerCard({ machine, chosen, onChoose }: { machine: MachineInfo
         <ServerStatus machine={machine} />
         <Menu label={`Ações de ${machine.name}`} items={[
           { label: "Ver o histórico", icon: "events", onSelect: () => { location.hash = serverPath(machine.id); } },
-          { label: "Iniciar os parados", icon: "start", disabled: !machine.online || !apps.length, onSelect: () => start(placed) },
-          { label: "Reiniciar todos os apps", icon: "restart", disabled: !machine.online || !apps.length, onSelect: () => restart(placed) },
-          { label: "Parar todos os apps", icon: "stop", disabled: !machine.online || !apps.length, onSelect: () => stop(placed) },
+          { label: "Iniciar os parados", icon: "start", disabled: idle, onSelect: () => start(placed) },
+          { label: "Reiniciar todos os apps", icon: "restart", disabled: idle, onSelect: () => restart(placed) },
+          { label: "Parar todos os apps", icon: "stop", disabled: idle, onSelect: () => stop(placed) },
           { label: "Gerar outro token", icon: "key", onSelect: () => setDialog("token") },
           { label: "Remover do painel", icon: "trash", danger: true, onSelect: () => setDialog("remove") },
         ]} />
@@ -37,9 +40,9 @@ export function ServerCard({ machine, chosen, onChoose }: { machine: MachineInfo
   );
 }
 
-function emptyText({ online, daemon, lastSeenAt, apps }: MachineInfo): ReactNode {
+function emptyText(machine: MachineInfo): ReactNode {
+  const { online, daemon, lastSeenAt, apps } = machine;
   if (!online && !lastSeenAt) return "Esperando a primeira conexão. Se perdeu o comando, gere outro token no menu.";
-  if (!online) return <>Volta sozinho quando o PMX abrir nessa máquina. Para conferir lá: <code>pmx link</code></>;
-  if (!daemon) return <>O PMX está parado nessa máquina. Abra com <code>pmx start</code>.</>;
+  if (!online || !daemon) return offText(machine);
   return apps.length ? undefined : <>Nenhum app ainda. Na pasta do projeto, rode <code>pmx init</code> e <code>pmx start</code>.</>;
 }

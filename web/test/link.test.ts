@@ -111,8 +111,10 @@ describe("conexão com o PMX", { skip }, () => {
     await until("evento gravado", async () => (await panel.db.event.count({ where: { type: "started" } })) > 0);
     await box.pmx("kill"); // Também encerra o agente.
     await until("desconectou", () => page.machine(machine.id)?.online === false);
+    assert.deepEqual(page.machine(machine.id)!.apps.map(({ key, off, status }) => ({ key, off, status })), [{ key: KEY, off: true, status: "stopped" }], "o app continua na lista, desligado");
     await box.pmx("list"); // Reabre o daemon e, com ele, o agente.
     await until("reconectou", () => page.machine(machine.id)?.online === true && page.machine(machine.id)!.events.length > 0);
+    assert.ok(page.machine(machine.id)!.apps.every((app) => !app.off));
     await until("parada gravada", async () => (await panel.db.event.count({ where: { type: "stopped" } })) > 0);
     // O app que volta com o daemon grava mais um evento, que chega ao banco um pouco depois do arquivo.
     const recordedNow = () => fs.readFileSync(path.join(box.home, "events.jsonl"), "utf8").trim().split("\n").length;
@@ -160,8 +162,20 @@ describe("conexão com o PMX", { skip }, () => {
     socket.send(JSON.stringify({ type: "state", now: "x", daemon: true, apps: [app, app, { key: "../x", status: "online" }, null], events: [{ app: "loja/api", type: "crashed", at: Date.now(), detail: "\0" }, { app: "loja/api", type: "crashed", at: 1e300 }] }));
     await until("situação limpa", () => page.machine(id)?.apps.length === 1);
     assert.equal(page.machine(id)!.apps[0]!.error, "ab");
+    // Ao fechar, um PMX antigo manda uma lista vazia. Só a segunda seguida diz que os apps foram removidos.
+    const empty = JSON.stringify({ type: "state", now: 0, daemon: true, apps: [] });
+    const off = () => page.machine(id)!.apps.map((a) => [a.key, a.off]);
+    socket.send(empty);
+    await until("vazia", () => page.machine(id)?.apps.length === 0);
+    socket.send(JSON.stringify({ type: "state", now: 0, daemon: false, apps: [] }));
+    await until("PMX parado", () => page.machine(id)?.daemon === false);
+    assert.deepEqual(off(), [["loja/api", true]]);
+    socket.send(empty);
+    socket.send(empty);
+    await until("de volta", () => page.machine(id)?.daemon === true);
     socket.close();
     await until("saiu", () => page.machine(id)?.online === false);
+    assert.deepEqual(off(), []);
   });
 
   test("o consumo é resumido por minuto e agrupado no histórico", async () => {

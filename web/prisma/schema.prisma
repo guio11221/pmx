@@ -57,6 +57,8 @@ model Machine {
   version    String?
   createdAt  DateTime        @default(now()) @db.Timestamptz
   lastSeenAt DateTime?       @db.Timestamptz
+  /// O id e a chave dos apps cadastrados, para mostrá-los com o PMX desligado.
+  lastApps   Json            @default("[]")
   apps       App[]
   activity   Activity[]
   usage      MachineMetric[]

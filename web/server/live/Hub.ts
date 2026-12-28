@@ -3,7 +3,7 @@ import type { FastifyBaseLogger } from "fastify";
 import type { WebSocket } from "ws";
 import { CLOSE_CODES, HEARTBEAT_MS, LINK_PROTOCOL, type AgentMessage, type LinkAction, type LinkApp, type LinkIssue, type LinkManage, type LinkRepo, type LinkSystem, type PanelMessage } from "../../../src/shared/link.ts";
 import type { AppEvent, AppSettings } from "../../../src/shared/protocol.ts";
-import { MAX_LOGS, type LiveMessage, type LogTarget, type MachineInfo, type OverLimit, type PageMessage } from "../../shared/api.ts";
+import { MAX_LOGS, type LiveMessage, type LogTarget, type MachineInfo, type OverLimit, type PageMessage, type PanelApp } from "../../shared/api.ts";
 import { hashSecret } from "../auth/secrets.ts";
 import type { OpenSession, Sessions } from "../auth/Sessions.ts";
 import type { Database } from "../database.ts";
@@ -28,6 +28,8 @@ interface Agent {
   now: number;
   system?: LinkSystem;
   apps: LinkApp[];
+  /** A última notícia veio sem nenhum app. */
+  empty?: boolean;
   events: AppEvent[];
   /** Ausente até a primeira notícia. */
   repos?: LinkRepo[];
@@ -193,6 +195,10 @@ export class Hub {
         const events = readEvents(message.events);
         agent.events = mergeEvents(agent.events, events);
         const issues = readIssues(message.issues);
+        // Um PMX antigo manda uma lista vazia enquanto fecha, então só a segunda seguida vale.
+        const empty = !agent.apps.length;
+        if (agent.daemon && (!empty || agent.empty)) this.rememberApps(agent);
+        agent.empty = empty;
         this.broadcast(agent);
         this.recorder.addUsage(agent.machine.id, agent.apps);
         if (agent.system) this.recorder.addSystem(agent.machine.id, agent.system);
@@ -334,6 +340,14 @@ export class Hub {
       .catch((e) => this.log.error(e));
   }
 
+  /** Sem o PMX, só o painel sabe quais apps a máquina tem. Grava apenas quando a lista muda. */
+  private rememberApps({ machine, apps }: Agent): void {
+    const lastApps = apps.map(({ id, key }) => ({ id, key }));
+    if (JSON.stringify(lastApps) === JSON.stringify(savedApps(machine))) return;
+    machine.lastApps = lastApps;
+    this.db.machine.updateMany({ where: { id: machine.id }, data: { lastApps } }).catch((e) => this.log.error(e));
+  }
+
   private broadcast(agent: Agent): void {
     this.sendToPages(agent.machine.userId, { type: "machine", machine: this.infoOf(agent.machine, agent) });
   }
@@ -418,6 +432,15 @@ function mergeEvents(old: AppEvent[], added: AppEvent[]): AppEvent[] {
   return [...byId.values()].sort((a, b) => a.at - b.at).slice(-RECENT_EVENTS);
 }
 
+/** Campo a campo: o Postgres não guarda a ordem das chaves de um JSON. */
+function savedApps({ lastApps }: Machine): Array<Pick<PanelApp, "id" | "key">> {
+  return (lastApps as unknown as Array<Pick<PanelApp, "id" | "key">>).map(({ id, key }) => ({ id, key }));
+}
+
+function offApp(app: Pick<PanelApp, "id" | "key">): PanelApp {
+  return { ...app, off: true, status: "stopped", ports: [], cpuPercent: 0, memoryBytes: 0, restarts: 0, peakMemoryBytes: 0, processes: [], samples: [] };
+}
+
 function toInfo(machine: Machine, agent: Agent | undefined, overLimits: OverLimit[]): MachineInfo {
   return {
     id: machine.id,
@@ -430,7 +453,7 @@ function toInfo(machine: Machine, agent: Agent | undefined, overLimits: OverLimi
     daemon: agent?.daemon ?? false,
     now: agent?.now ?? Date.now(),
     system: agent?.system,
-    apps: agent?.apps ?? [],
+    apps: agent?.daemon ? agent.apps : savedApps(machine).map(offApp),
     events: agent?.events ?? [],
     overLimits,
     repos: agent?.repos ?? [],

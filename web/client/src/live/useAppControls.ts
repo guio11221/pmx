@@ -35,8 +35,8 @@ export function useAppControls(): AppControls {
   };
 
   const controls: AppControls = {
-    start: (apps) => actAll("start", apps.filter((a) => !isActive(a.app))),
-    restart: (apps) => actAll("restart", apps),
+    start: (apps) => actAll("start", apps.filter((a) => !a.app.off && !isActive(a.app))),
+    restart: (apps) => actAll("restart", apps.filter((a) => !a.app.off)),
     stop: async (all) => {
       const apps = all.filter((a) => isActive(a.app));
       if (apps.length > 1 && !(await confirm({ title: `Parar ${describe(apps)}?`, text: apps.map((a) => `${a.app.key} em ${a.machine.name}`).join("\n"), button: "Parar" }))) return;
@@ -54,7 +54,7 @@ export function useAppControls(): AppControls {
     menu: (placed) => {
       const { machine, app } = placed;
       const target = targetOf(placed);
-      const blocked = !machine.online || busy.has(targetId(target));
+      const blocked = app.off || busy.has(targetId(target));
       const repo = machine.repos.find((r) => r.apps.includes(app.key));
       const old = blocked || !app.settings;
       return [

@@ -1,11 +1,10 @@
-import type { LogTarget, MachineInfo } from "@web/api.ts";
-import type { LinkApp } from "@pmx/link.ts";
+import type { LogTarget, MachineInfo, PanelApp } from "@web/api.ts";
 import { splitKey } from "./format.ts";
 
 /** Um app e a máquina onde ele está. O mesmo app pode existir em várias. */
 export interface PlacedApp {
   machine: MachineInfo;
-  app: LinkApp;
+  app: PanelApp;
 }
 
 export const targetId = ({ machineId, key }: LogTarget): string => `${machineId} ${key}`;

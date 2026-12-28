@@ -53,6 +53,8 @@ Os apps aparecem no painel na mesma hora. Gere um token para cada computador: do
 | **Eventos** | O que iniciou, parou, caiu ou travou, e o que cada pessoa fez pelo painel |
 | **Avisos** | O que avisar, para onde, e os limites de consumo |
 
+Se o PMX de um servidor estiver desligado ou sem contato, os apps dele continuam no menu e na tabela, como **desligado**, e os botões de iniciar e parar ficam desativados. O painel não consegue abrir o PMX à distância: rode `pmx list` no servidor, e ele se reconecta sozinho.
+
 Para ir direto à tabela, use **Ocultar resumo**. A escolha fica guardada no navegador.
 
 O sino, no alto de qualquer tela, conta o que precisa de atenção: servidores desconectados, apps caídos ou acima do limite e problemas em aberto. Clique nele para ver a lista e abrir cada um.

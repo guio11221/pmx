@@ -10,11 +10,11 @@ const LABELS: Record<LinkAction, string> = { start: "Iniciar", restart: "Reinici
 /** Iniciar, parar e reiniciar um app. `compact` mostra só os ícones, para caber em uma linha. */
 export function AppActions({ machine, app, compact }: PlacedApp & { compact?: boolean }): ReactNode {
   const { busy, act } = usePanel();
-  const disabled = !machine.online || busy.has(targetId(targetOf({ machine, app })));
+  const disabled = app.off || busy.has(targetId(targetOf({ machine, app })));
   const methods: LinkAction[] = isActive(app) ? ["restart", "stop"] : ["start"];
   return methods.map((method) => (
     <button key={method} type="button" className={compact ? "icon-button" : undefined} disabled={disabled}
-      title={compact ? LABELS[method] : undefined} aria-label={compact ? `${LABELS[method]} ${app.key}` : undefined}
+      title={app.off ? "O PMX está desligado neste servidor" : compact ? LABELS[method] : undefined} aria-label={compact ? `${LABELS[method]} ${app.key}` : undefined}
       onClick={() => act(machine.id, method, [app.key])}>
       <Icon name={method} />{!compact && LABELS[method]}
     </button>

@@ -1,4 +1,5 @@
 import type { LinkApp } from "@pmx/link.ts";
+import type { PanelApp } from "@web/api.ts";
 import type { AppEvent } from "@pmx/protocol.ts";
 
 export function isActive(app: LinkApp): boolean {
@@ -8,7 +9,8 @@ export function isActive(app: LinkApp): boolean {
 export type Kind = "ok" | "wait" | "bad" | "off";
 
 /** `kind` escolhe a cor e a forma, e `label` diz o mesmo em palavras. */
-export function statusOf(app: LinkApp): { kind: Kind; label: string } {
+export function statusOf(app: PanelApp): { kind: Kind; label: string } {
+  if (app.off) return { kind: "off", label: "desligado" };
   if (app.status === "errored") return { kind: "bad", label: "erro" };
   if (app.status === "restarting") return { kind: "wait", label: "reiniciando" };
   if (app.status === "stopped") return { kind: "off", label: "parado" };

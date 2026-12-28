@@ -7,6 +7,7 @@ import { MIN_CPU_SCALE } from "@/charts/live.ts";
 import { UptimeBars } from "@/charts/UptimeBars.tsx";
 import { EventTable } from "@/components/EventTable.tsx";
 import { Icon } from "@/components/Icon.tsx";
+import { OffNotice } from "@/components/OffNotice.tsx";
 import { PageHead } from "@/components/PageHead.tsx";
 import { Empty, Panel, Waiting } from "@/components/Panel.tsx";
 import { Stat } from "@/components/Stat.tsx";
@@ -42,8 +43,9 @@ export function ProjectPage({ project, tab, log, targets, opened }: { project: s
 
   const own = issues.filter((i) => isInProject(i.key, project));
   const rows = toRows(placedApps(machines).filter(({ app }) => isInProject(app.key, project)), own);
-  if (!rows.length) return <Panel><Empty>Nenhum app do projeto {project} em um servidor conectado. <a href="#/servers">Ver servidores</a></Empty></Panel>;
+  if (!rows.length) return <Panel><Empty>Nenhum app do projeto {project} nos seus servidores. <a href="#/servers">Ver servidores</a></Empty></Panel>;
 
+  const off = rows.every(({ app }) => app.off);
   const running = rows.filter(({ app }) => app.status === "online");
   const places = new Map(rows.map(({ machine }) => [machine.id, machine]));
   // O projeto só responde pelo que é dele: um servidor inteiro aparece na visão geral.
@@ -57,17 +59,18 @@ export function ProjectPage({ project, tab, log, targets, opened }: { project: s
   const select = (ids: string[], on: boolean) => setMarked((old) => new Set(on ? [...old, ...ids] : [...old].filter((id) => !ids.includes(id))));
   const head = (
     <>
-      <PageHead icon="apps" title={project} state={<StatusLabel kind={attention.length ? "bad" : running.length === rows.length ? "ok" : "off"}>{attention.length ? "precisa de atenção" : running.length === rows.length ? "tudo rodando" : `${running.length} de ${rows.length} rodando`}</StatusLabel>} note={`${plural(rows.length, "app", "apps")} em ${[...places.values()].map((m) => m.name).join(", ")}`}>
-        {running.length < rows.length && <button type="button" onClick={() => start(rows)}><Icon name="start" />Iniciar os parados</button>}
+      <PageHead icon="apps" title={project} state={<StatusLabel kind={off ? "off" : attention.length ? "bad" : running.length === rows.length ? "ok" : "off"}>{off ? "desligado" : attention.length ? "precisa de atenção" : running.length === rows.length ? "tudo rodando" : `${running.length} de ${rows.length} rodando`}</StatusLabel>} note={`${plural(rows.length, "app", "apps")} em ${[...places.values()].map((m) => m.name).join(", ")}`}>
+        {running.length < rows.length && <button type="button" disabled={off} onClick={() => start(rows)}><Icon name="start" />Iniciar os parados</button>}
         {running.length > 0 && <button type="button" onClick={() => restart(rows.filter((r) => isActive(r.app)))}><Icon name="restart" />Reiniciar</button>}
         {running.length > 0 && <button type="button" onClick={() => stop(rows)}><Icon name="stop" />Parar</button>}
       </PageHead>
       <nav className="tabs" aria-label={`Telas de ${project}`}>
         {PROJECT_PAGES.map((page) => <a key={page} href={projectPath(project, page)} aria-current={tab === page ? "page" : undefined}>{TABS[page]}</a>)}
       </nav>
+      <OffNotice machines={[...places.values()]} />
     </>
   );
-  if (tab === "logs") return <>{head}<LogExplorer log={log} targets={targets} online={targets.length > 0} /></>;
+  if (tab === "logs") return <>{head}<LogExplorer log={log} targets={targets} online={!off} /></>;
   return (
     <>
       {head}

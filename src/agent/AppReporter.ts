@@ -42,7 +42,9 @@ export class AppReporter {
   }
 
   async state(): Promise<AgentMessage> {
-    const reply = await this.client.requestIfRunning({ method: "describe", cwd: paths.home, targets: ["all"] });
+    const answer = await this.client.requestIfRunning({ method: "describe", cwd: paths.home, targets: ["all"] });
+    // Ao fechar, o daemon pode responder só com um erro. Sem a lista, não dá para dizer que não há apps.
+    const reply = answer?.details && answer;
     const apps = (reply?.details ?? []).map(toLinkApp);
     if (reply) this.keys = new Set(apps.map((app) => app.key));
     return {
