@@ -117,7 +117,7 @@ export function ControlPanel({ user, onSignedOut }: { user: UserInfo; onSignedOu
   return (
     <PanelContext value={state}>
       <div className={connected ? "shell" : "shell offline"} data-inspecting={inspected ? "" : undefined}>
-        <Sidebar route={route} open={overlay === "menu"} onClose={close} />
+        <Sidebar route={route} open={overlay === "menu"} onClose={close} onConnect={() => setOverlay("connect")} />
         <div className="stage">
           <Topbar route={route} onMenu={() => setOverlay("menu")} onSearch={() => setOverlay("search")} onConnect={() => setOverlay("connect")} onSignOut={signOut} />
           <main>
