@@ -1,14 +1,26 @@
 import { emitKeypressEvents } from "node:readline";
 
-const ENTER = "\x1b[?1049h\x1b[?25l"; // Tela alternativa, sem cursor.
-const LEAVE = "\x1b[?25h\x1b[?1049l";
+const ENTER = "\x1b[?1049h\x1b[?25l\x1b[?7l"; // Tela alternativa, sem cursor nem quebra automática de linha.
+const LEAVE = "\x1b[?7h\x1b[?25h\x1b[?1049l";
+/** O terminal só mostra o quadro quando ele está completo. */
+const BEGIN_FRAME = "\x1b[?2026h\x1b[H";
+const END_FRAME = "\x1b[?2026l";
+
+export interface Key {
+  /** Como "up" ou "pageup". Para letras e símbolos, use `text`, que diferencia maiúsculas. */
+  name: string;
+  /** O caractere digitado, se a tecla escreve algum. */
+  text: string;
+  /** Ctrl+C: em modo bruto, o terminal não o transforma em interrupção. */
+  interrupt: boolean;
+}
 
 /** Ocupa a tela inteira do terminal e devolve o conteúdo anterior ao sair. */
 export class FullScreen {
-  private readonly onKey: (key: string) => void;
+  private readonly onKey: (key: Key) => void;
   private readonly onResize: () => void;
 
-  constructor(handlers: { onKey: (key: string) => void; onResize: () => void }) {
+  constructor(handlers: { onKey: (key: Key) => void; onResize: () => void }) {
     this.onKey = handlers.onKey;
     this.onResize = handlers.onResize;
   }
@@ -39,13 +51,13 @@ export class FullScreen {
     process.stdout.write(LEAVE);
   }
 
-  /** Reescreve linha a linha, sem limpar a tela antes, para não piscar. */
+  /** Escreve por cima, sem limpar antes, para não piscar. As linhas precisam ocupar a tela toda. */
   draw(lines: string[]): void {
-    process.stdout.write("\x1b[H" + lines.map((line) => `${line}\x1b[K`).join("\r\n") + "\x1b[J");
+    process.stdout.write(BEGIN_FRAME + lines.join("\r\n") + END_FRAME);
   }
 
-  private readonly handleKey = (_text: string, key: { name?: string; ctrl?: boolean }): void => {
-    // Em modo bruto, o terminal não transforma Ctrl+C em interrupção.
-    this.onKey(key.ctrl && key.name === "c" ? "q" : (key.name ?? ""));
+  private readonly handleKey = (text: string | undefined, key: { name?: string; ctrl?: boolean; meta?: boolean }): void => {
+    const writes = text && !key.ctrl && !key.meta && !/\p{Cc}/u.test(text);
+    this.onKey({ name: key.name ?? "", text: writes ? text : "", interrupt: key.ctrl === true && key.name === "c" });
   };
 }

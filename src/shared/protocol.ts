@@ -33,6 +33,9 @@ export interface AppEvent {
   detail?: string;
 }
 
+/** Quantas medições o daemon guarda: cinco minutos, uma a cada 5 segundos. */
+export const MAX_SAMPLES = 60;
+
 export interface MetricSample {
   at: number;
   cpuPercent: number;

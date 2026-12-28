@@ -26,14 +26,48 @@ A coluna **↺** conta os reinícios. CPU é em relação à máquina toda, como
 pmx monit
 ```
 
-![Painel com a lista de apps, gráficos de CPU e memória e o log](../imagens/monit.svg)
+![Painel com os apps por projeto, detalhes, gráficos de CPU e memória e o log](../imagens/monit.svg)
+
+- **Topo:** quantos apps estão rodando, com erro ou sem resposta, e o consumo somado.
+- **Apps:** agrupados por projeto, com o consumo de cada um. O gráfico pequeno é a CPU recente.
+- **Detalhes:** o app escolhido, com os gráficos de CPU e memória dos últimos 5 minutos e os últimos eventos, como uma queda.
+- **Log:** as últimas linhas do app escolhido, com os erros em vermelho.
+
+| Símbolo | Significa |
+| --- | --- |
+| `●` | Rodando; em amarelo, ainda não respondeu à checagem de saúde |
+| `!` | Rodando, mas sem resposta |
+| `↺` | Reiniciando |
+| `○` | Parado ou concluído |
+| `×` | Erro |
+
+CPU e memória ficam amarelas a partir de 70% e vermelhas a partir de 90%. Na memória, a conta é sobre o `maxMemory` do app; sem limite, a cor não muda.
+
+Em terminais com menos de 100 colunas, a lista fica em cima dos detalhes. Com pouca altura, os detalhes encolhem ou somem para sobrar log.
 
 | Tecla | Ação |
 | --- | --- |
 | `↑` `↓` | Escolher o app |
 | `r` | Reiniciar |
 | `s` | Iniciar ou parar |
+| `o` | Abrir o app no navegador, em `http://localhost:<porta>` |
+| `l` | Log em tela cheia, com as linhas longas inteiras |
+| `/` | Buscar no log |
+| `e` | Mostrar só os erros |
+| `PgUp` `PgDn` | Rolar o log |
+| `Home` `End` | Ir para o começo do log, ou voltar ao vivo |
+| `Esc` | Voltar um passo; na tela inicial, sair |
 | `q` | Sair |
+
+O `o` usa a `port` da configuração ou, sem ela, a primeira porta que o app abriu.
+
+### Ler o log no painel
+
+Ao rolar, o log **pausa**: as linhas novas continuam chegando sem tirar você do lugar, e o título mostra quantas estão abaixo. `End` volta ao vivo.
+
+A busca não diferencia maiúsculas e abre o log em tela cheia, na ocorrência mais recente. Depois do `Enter`, `n` vai para a anterior e `N` para a próxima. Em tela cheia, `↑` e `↓` rolam o log.
+
+O painel guarda até 5000 linhas por app, começando com as últimas 2000 de cada arquivo. As antigas aparecem separadas por arquivo, porque não têm horário. Para o log completo, veja [Logs](logs.md).
 
 ## Tudo sobre um app
 

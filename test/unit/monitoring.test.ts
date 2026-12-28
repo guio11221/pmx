@@ -6,8 +6,11 @@ import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { stripVTControlCharacters } from "node:util";
+import { LogPane } from "../../src/cli/monit/LogPane.ts";
 import { renderMonit } from "../../src/cli/monit/MonitView.ts";
+import { areaChart } from "../../src/cli/ui/areaChart.ts";
 import { sparkline } from "../../src/cli/ui/sparkline.ts";
+import { fit, textWidth, wrap } from "../../src/cli/ui/text.ts";
 import { parseMemory } from "../../src/config/memory.ts";
 import { healthUrl, parseApps } from "../../src/config/parseApps.ts";
 import { HealthProbe } from "../../src/daemon/HealthProbe.ts";
@@ -77,19 +80,77 @@ test("gráfico: respeita a largura e a escala", () => {
   assert.equal(sparkline([], 10), "");
 });
 
+test("gráfico de área: cresce da direita, em várias linhas, e não perde picos", () => {
+  assert.deepEqual(areaChart([0, 50, 100], 4, 4, 2, 100), ["   █", " ▁██"]);
+  assert.deepEqual(areaChart([100, 0, 0, 0], 4, 2, 1, 100), ["█▁"]);
+  assert.deepEqual(areaChart([], 4, 3, 1, 0), ["   "]);
+});
+
+test("texto: mede e corta pelo que aparece na tela, mantendo as cores", () => {
+  assert.equal(textWidth("\x1b[31m🚀 日\x1b[39m"), 5);
+  assert.equal(fit("\x1b[31mabcdef\x1b[39m", 4), "\x1b[31mabc…\x1b[39m");
+  assert.equal(fit("a日本", 3), "a… ");
+  assert.equal(fit("ab", 4, "right"), "  ab");
+});
+
 test("monit: cabe em qualquer terminal e mantém o app escolhido visível", () => {
   const app = (id: number): AppDetails => ({
     id, key: `loja/app${id}`, status: "online", ports: [], cpuPercent: 1, memoryBytes: 1e8, restarts: 0, startedAt: 1,
     outLogPath: "", errorLogPath: "", processes: [], peakMemoryBytes: 1e8, samples: Array.from({ length: 60 }, (_, at) => ({ at, cpuPercent: 1, memoryBytes: 1e8 })),
   });
   const apps = Array.from({ length: 30 }, (_, i) => app(i));
-  const log = ["\x1b[31mvermelho\x1b[0m\x1b[2J", "x".repeat(500), "fim\r"].map((text) => ({ source: "out" as const, text }));
+  const log = ["\x1b[31mvermelho\x1b[0m\x1b[2J", "x".repeat(500), "🚀 日本 ✓ ".repeat(40), "fim\r"].map((text) => ({ source: "out" as const, text }));
+  const events = [{ at: 1, app: "loja/app25", type: "crashed" as const, detail: "código 1" }];
   for (const [columns, rows] of [[120, 40], [80, 24], [30, 10], [10, 3]] as const) {
-    const lines = renderMonit({ apps, selected: "loja/app25", log }, columns, rows).map(stripVTControlCharacters);
+    const lines = renderMonit({ apps, selected: "loja/app25", log: new LogPane(log), events }, columns, rows).map(stripVTControlCharacters);
     assert.equal(lines.length, rows);
-    assert.ok(lines.every((l) => l.length <= columns), `${columns}x${rows}`);
-    if (rows >= 10) assert.ok(lines.some((l) => l.includes("loja/app25") && !l.startsWith("─")), "escolhido visível");
+    assert.ok(lines.every((l) => textWidth(l) === columns), `${columns}x${rows}`);
+    if (rows >= 10) assert.ok(lines.some((l) => /● app25 /.test(l)), "escolhido visível");
   }
-  assert.ok(renderMonit({ apps, selected: "loja/app0", log }, 80, 24).some((l) => l === "vermelho"));
-  assert.equal(renderMonit({ apps: [], log: [] }, 80, 24).length, 24);
+  assert.ok(renderMonit({ apps, selected: "loja/app0", log: new LogPane(log), events }, 80, 24).map(stripVTControlCharacters).some((l) => /^│ vermelho +│$/.test(l)));
+  assert.equal(renderMonit({ apps: [], log: new LogPane(), events: [] }, 80, 24).length, 24);
+});
+
+const numbered = (from: number, to: number) =>
+  Array.from({ length: to - from + 1 }, (_, i) => ({ source: (from + i) % 5 ? ("out" as const) : ("error" as const), text: `linha ${from + i}` }));
+const visible = (pane: LogPane, width = 20, height = 4) => pane.render(width, height).map(stripVTControlCharacters);
+
+test("log do monit: pausar mantém a posição enquanto chegam linhas", () => {
+  const pane = new LogPane(numbered(1, 20));
+  assert.deepEqual(visible(pane), ["linha 17", "linha 18", "linha 19", "linha 20"]);
+  pane.scrollPage(-1);
+  const paused = ["linha 14", "linha 15", "linha 16", "linha 17"];
+  assert.deepEqual(visible(pane), paused);
+  pane.push(numbered(21, 25));
+  assert.deepEqual(visible(pane), paused);
+  assert.match(stripVTControlCharacters(pane.note()), /pausado, 8 abaixo/);
+  pane.toStart();
+  assert.equal(visible(pane)[0], "linha 1");
+  pane.scrollLines(-1);
+  assert.equal(visible(pane)[0], "linha 1");
+  for (let i = 0; i < 10; i++) pane.scrollPage(1);
+  assert.equal(pane.paused, false);
+  assert.equal(visible(pane).at(-1), "linha 25");
+});
+
+test("log do monit: busca, só erros e linhas longas", () => {
+  const pane = new LogPane(numbered(1, 20));
+  pane.expanded = true;
+  visible(pane);
+  pane.find("LINHA 1");
+  assert.match(stripVTControlCharacters(pane.note()), /^11 de 11/);
+  pane.findNext(-1);
+  assert.equal(visible(pane).at(-1), "linha 18");
+  pane.find("(");
+  assert.match(stripVTControlCharacters(pane.note()), /não encontrado/);
+  pane.collapse();
+  pane.toggleErrors();
+  assert.deepEqual(visible(pane), ["linha 5", "linha 10", "linha 15", "linha 20"]);
+
+  const long = new LogPane([{ source: "out", text: "abcdefgh" }]);
+  long.expanded = true;
+  long.find("def");
+  assert.deepEqual(visible(long, 4), ["abcd", "efgh"]);
+  assert.deepEqual(wrap("a日本b", 3), ["a日", "本b"]);
+  assert.deepEqual(visible(new LogPane()), ["Nada no log ainda."]);
 });

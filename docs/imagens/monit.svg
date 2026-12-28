@@ -1,37 +1,209 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="847" height="528" viewBox="0 0 847 528" role="img" aria-label="Terminal: pmx monit">
-<rect width="847" height="528" rx="10" fill="#0f1623"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1048" height="688" viewBox="0 0 1048 688" role="img" aria-label="Terminal: pmx monit">
+<rect width="1048" height="688" rx="10" fill="#0f1623"/>
 <circle cx="22" cy="19" r="6" fill="#ff5f57"/><circle cx="42" cy="19" r="6" fill="#febc2e"/><circle cx="62" cy="19" r="6" fill="#28c840"/>
 <g font-family="Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, monospace" font-size="14">
 <text x="20.0" y="53" fill="#5fd38d" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">❯</text>
 <text x="36.8" y="53" fill="#d6deeb" font-weight="700" textLength="75.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">pmx monit</text>
-<text x="20.0" y="73" fill="#5ccfe6" font-weight="700" textLength="25.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">PMX</text>
-<text x="45.2" y="73" fill="#d6deeb" textLength="134.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  2 de 3 rodando</text>
-<text x="20.0" y="93" fill="#7a869a" textLength="747.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">id  app                             status       saúde         cpu     ram      tempo    </text>
-<rect x="20.0" y="98.0" width="747.6" height="20" fill="#d6deeb"/><text x="20.0" y="113" fill="#0f1623" textLength="747.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">0   loja/api                        rodando      ok            0.2%    148 MB   49s      </text>
-<text x="20.0" y="133" fill="#d6deeb" textLength="302.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">1   loja/web                        </text>
-<text x="322.4" y="133" fill="#5fd38d" textLength="58.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">rodando</text>
-<text x="381.2" y="133" fill="#d6deeb" textLength="386.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">      -             0.0%    146 MB   49s      </text>
-<text x="20.0" y="153" fill="#d6deeb" textLength="302.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">2   loja/worker                     </text>
-<text x="322.4" y="153" fill="#ff6b6b" textLength="33.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">erro</text>
-<text x="356.0" y="153" fill="#d6deeb" textLength="411.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">         -             -       -        -        </text>
-<text x="20.0" y="173" fill="#7a869a" textLength="806.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">── loja/api ────────────────────────────────────────────────────────────────────────────────────</text>
-<text x="20.0" y="193" fill="#d6deeb" textLength="126.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">cpu  0.2%      </text>
-<text x="146.0" y="193" fill="#5fd38d" textLength="84.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▁▂▁▂▅▇█▇▃▁</text>
-<text x="20.0" y="213" fill="#d6deeb" textLength="126.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">ram  148 MB    </text>
-<text x="146.0" y="213" fill="#5ccfe6" textLength="84.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">██████████</text>
-<text x="20.0" y="233" fill="#7a869a" textLength="806.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">── log ─────────────────────────────────────────────────────────────────────────────────────────</text>
-<text x="20.0" y="253" fill="#ff6b6b" textLength="352.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Aviso: consulta lenta em /pedidos (835 ms)</text>
-<text x="20.0" y="273" fill="#ff6b6b" textLength="352.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Aviso: consulta lenta em /pedidos (840 ms)</text>
-<text x="20.0" y="293" fill="#ff6b6b" textLength="352.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Aviso: consulta lenta em /pedidos (845 ms)</text>
-<text x="20.0" y="313" fill="#ff6b6b" textLength="352.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Aviso: consulta lenta em /pedidos (850 ms)</text>
-<text x="20.0" y="333" fill="#ff6b6b" textLength="352.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Aviso: consulta lenta em /pedidos (855 ms)</text>
-<text x="20.0" y="353" fill="#d6deeb" textLength="193.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">GET /produtos 200 16 ms</text>
-<text x="20.0" y="373" fill="#d6deeb" textLength="184.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">GET /pedidos 200 23 ms</text>
-<text x="20.0" y="393" fill="#d6deeb" textLength="193.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">POST /pedidos 201 30 ms</text>
-<text x="20.0" y="413" fill="#d6deeb" textLength="193.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">GET /produtos 200 44 ms</text>
-<text x="20.0" y="433" fill="#d6deeb" textLength="184.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">GET /pedidos 200 51 ms</text>
-<text x="20.0" y="453" fill="#d6deeb" textLength="193.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">POST /pedidos 201 18 ms</text>
-<text x="20.0" y="473" fill="#7a869a" textLength="806.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">────────────────────────────────────────────────────────────────────────────────────────────────</text>
-<text x="20.0" y="493" fill="#7a869a" textLength="436.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">↑↓ escolher   r reiniciar   s iniciar/parar   q sair</text>
+<text x="28.4" y="73" fill="#5ccfe6" font-weight="700" textLength="25.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">PMX</text>
+<text x="78.8" y="73" fill="#5fd38d" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">●</text>
+<text x="87.2" y="73" fill="#d6deeb" textLength="151.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> 2 de 3 rodando   </text>
+<text x="238.4" y="73" fill="#ff6b6b" textLength="100.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">× 1 com erro</text>
+<text x="843.2" y="73" fill="#7a869a" textLength="25.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">cpu</text>
+<text x="868.4" y="73" fill="#d6deeb" textLength="67.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> 0.0%   </text>
+<text x="935.6" y="73" fill="#7a869a" textLength="25.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">ram</text>
+<text x="960.8" y="73" fill="#d6deeb" textLength="67.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> 295 MB </text>
+<text x="20.0" y="93" fill="#7a869a" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">╭─</text>
+<text x="45.2" y="93" fill="#d6deeb" font-weight="700" textLength="33.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Apps</text>
+<text x="87.2" y="93" fill="#7a869a" textLength="252.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">──────────────────────────────</text>
+<text x="339.2" y="93" fill="#7a869a" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">─╮</text>
+<text x="356.0" y="93" fill="#7a869a" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">╭─</text>
+<text x="381.2" y="93" fill="#d6deeb" font-weight="700" textLength="67.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">loja/api</text>
+<text x="456.8" y="93" fill="#7a869a" textLength="462.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">───────────────────────────────────────────────────────</text>
+<text x="927.2" y="93" fill="#5fd38d" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">●</text>
+<text x="944.0" y="93" fill="#5fd38d" textLength="58.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">rodando</text>
+<text x="1011.2" y="93" fill="#7a869a" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">─╮</text>
+<text x="20.0" y="113" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="36.8" y="113" fill="#d6deeb" font-weight="700" textLength="33.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">loja</text>
+<text x="204.8" y="113" fill="#7a869a" textLength="134.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">   0.0%   295 MB</text>
+<text x="347.6" y="113" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="356.0" y="113" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="372.8" y="113" fill="#7a869a" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">tempo</text>
+<text x="414.8" y="113" fill="#d6deeb" textLength="58.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> 49s   </text>
+<text x="473.6" y="113" fill="#7a869a" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">porta</text>
+<text x="515.6" y="113" fill="#d6deeb" textLength="67.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> 4300   </text>
+<text x="582.8" y="113" fill="#7a869a" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">saúde</text>
+<text x="633.2" y="113" fill="#5fd38d" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">ok</text>
+<text x="675.2" y="113" fill="#7a869a" textLength="75.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">reinícios</text>
+<text x="750.8" y="113" fill="#d6deeb" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> 0   </text>
+<text x="792.8" y="113" fill="#7a869a" textLength="75.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">processos</text>
+<text x="868.4" y="113" fill="#d6deeb" textLength="151.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> 5                </text>
+<text x="1019.6" y="113" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="20.0" y="133" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="36.8" y="133" fill="#5ccfe6" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▌</text>
+<text x="45.2" y="133" fill="#5fd38d" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">●</text>
+<text x="62.0" y="133" fill="#5ccfe6" font-weight="700" textLength="25.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">api</text>
+<text x="95.6" y="133" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">0</text>
+<text x="120.8" y="133" fill="#5fd38d" textLength="84.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▁▃▁▂▄▇█▇▄▁</text>
+<text x="204.8" y="133" fill="#d6deeb" textLength="142.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">   0.0%   149 MB </text>
+<text x="347.6" y="133" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="356.0" y="133" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="372.8" y="133" fill="#7a869a" textLength="302.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">npm run dev  ·  D:\projetos\loja\api</text>
+<text x="1019.6" y="133" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="20.0" y="153" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="45.2" y="153" fill="#5fd38d" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">●</text>
+<text x="53.6" y="153" fill="#d6deeb" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> web </text>
+<text x="95.6" y="153" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">1</text>
+<text x="120.8" y="153" fill="#5fd38d" textLength="84.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▁▁▁▁▁▁▁▁▁▁</text>
+<text x="204.8" y="153" fill="#d6deeb" textLength="142.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">   0.0%   146 MB </text>
+<text x="347.6" y="153" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="356.0" y="153" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="1019.6" y="153" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="20.0" y="173" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="45.2" y="173" fill="#ff6b6b" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">×</text>
+<text x="53.6" y="173" fill="#d6deeb" textLength="67.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> worker </text>
+<text x="120.8" y="173" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">2</text>
+<text x="305.6" y="173" fill="#ff6b6b" textLength="33.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">erro</text>
+<text x="347.6" y="173" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="356.0" y="173" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="372.8" y="173" fill="#d6deeb" font-weight="700" textLength="25.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">CPU</text>
+<text x="398.0" y="173" fill="#d6deeb" textLength="201.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> 0.0%                   </text>
+<text x="599.6" y="173" fill="#7a869a" textLength="75.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">pico 6.8%</text>
+<text x="700.4" y="173" fill="#d6deeb" font-weight="700" textLength="25.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">RAM</text>
+<text x="725.6" y="173" fill="#d6deeb" textLength="176.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> 149 MB              </text>
+<text x="902.0" y="173" fill="#7a869a" textLength="109.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">limite 500 MB</text>
+<text x="1019.6" y="173" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="20.0" y="193" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="347.6" y="193" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="356.0" y="193" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="372.8" y="193" fill="#5fd38d" textLength="302.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">                                 ▄█ </text>
+<text x="1019.6" y="193" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="20.0" y="213" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="347.6" y="213" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="356.0" y="213" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="372.8" y="213" fill="#5fd38d" textLength="302.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">                                ▃██▂</text>
+<text x="1019.6" y="213" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="20.0" y="233" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="347.6" y="233" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="356.0" y="233" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="372.8" y="233" fill="#5fd38d" textLength="302.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">                              ▁▇████</text>
+<text x="700.4" y="233" fill="#5ccfe6" textLength="310.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">                               ▇▇▇▇▇▇</text>
+<text x="1019.6" y="233" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="20.0" y="253" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="347.6" y="253" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="356.0" y="253" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="372.8" y="253" fill="#7a869a" textLength="100.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">há 46s      </text>
+<text x="473.6" y="253" fill="#5fd38d" textLength="75.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">respondeu</text>
+<text x="549.2" y="253" fill="#d6deeb" textLength="470.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  respondendo em http://localhost:4300/                 </text>
+<text x="1019.6" y="253" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="20.0" y="273" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="347.6" y="273" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="356.0" y="273" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="372.8" y="273" fill="#7a869a" textLength="100.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">há 49s      </text>
+<text x="473.6" y="273" fill="#5ccfe6" textLength="58.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">iniciou</text>
+<text x="532.4" y="273" fill="#d6deeb" textLength="487.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">    npm run dev                                           </text>
+<text x="1019.6" y="273" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="20.0" y="293" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="347.6" y="293" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="356.0" y="293" fill="#7a869a" textLength="672.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">╰──────────────────────────────────────────────────────────────────────────────╯</text>
+<text x="20.0" y="313" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="347.6" y="313" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="356.0" y="313" fill="#7a869a" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">╭─</text>
+<text x="381.2" y="313" fill="#d6deeb" font-weight="700" textLength="25.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Log</text>
+<text x="414.8" y="313" fill="#7a869a" textLength="520.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">──────────────────────────────────────────────────────────────</text>
+<text x="944.0" y="313" fill="#5fd38d" textLength="58.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">ao vivo</text>
+<text x="1011.2" y="313" fill="#7a869a" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">─╮</text>
+<text x="20.0" y="333" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="347.6" y="333" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="356.0" y="333" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="372.8" y="333" fill="#ff6b6b" textLength="352.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Aviso: consulta lenta em /pedidos (845 ms)</text>
+<text x="1019.6" y="333" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="20.0" y="353" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="347.6" y="353" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="356.0" y="353" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="372.8" y="353" fill="#ff6b6b" textLength="352.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Aviso: consulta lenta em /pedidos (850 ms)</text>
+<text x="1019.6" y="353" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="20.0" y="373" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="347.6" y="373" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="356.0" y="373" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="372.8" y="373" fill="#ff6b6b" textLength="352.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Aviso: consulta lenta em /pedidos (855 ms)</text>
+<text x="1019.6" y="373" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="20.0" y="393" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="347.6" y="393" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="356.0" y="393" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="364.4" y="393" fill="#d6deeb" textLength="655.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> POST /pedidos 201 26 ms                                                      </text>
+<text x="1019.6" y="393" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="20.0" y="413" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="347.6" y="413" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="356.0" y="413" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="364.4" y="413" fill="#d6deeb" textLength="655.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> GET /clientes/42 200 33 ms                                                   </text>
+<text x="1019.6" y="413" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="20.0" y="433" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="347.6" y="433" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="356.0" y="433" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="364.4" y="433" fill="#d6deeb" textLength="655.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> GET /produtos 200 40 ms                                                      </text>
+<text x="1019.6" y="433" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="20.0" y="453" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="347.6" y="453" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="356.0" y="453" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="364.4" y="453" fill="#d6deeb" textLength="655.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> POST /pedidos 201 14 ms                                                      </text>
+<text x="1019.6" y="453" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="20.0" y="473" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="347.6" y="473" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="356.0" y="473" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="364.4" y="473" fill="#d6deeb" textLength="655.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> GET /clientes/42 200 21 ms                                                   </text>
+<text x="1019.6" y="473" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="20.0" y="493" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="347.6" y="493" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="356.0" y="493" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="364.4" y="493" fill="#d6deeb" textLength="655.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> GET /produtos 200 28 ms                                                      </text>
+<text x="1019.6" y="493" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="20.0" y="513" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="347.6" y="513" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="356.0" y="513" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="364.4" y="513" fill="#d6deeb" textLength="655.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> GET /pedidos 200 35 ms                                                       </text>
+<text x="1019.6" y="513" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="20.0" y="533" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="347.6" y="533" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="356.0" y="533" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="364.4" y="533" fill="#d6deeb" textLength="655.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> GET /clientes/42 200 49 ms                                                   </text>
+<text x="1019.6" y="533" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="20.0" y="553" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="347.6" y="553" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="356.0" y="553" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="364.4" y="553" fill="#d6deeb" textLength="655.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> GET /produtos 200 16 ms                                                      </text>
+<text x="1019.6" y="553" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="20.0" y="573" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="347.6" y="573" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="356.0" y="573" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="364.4" y="573" fill="#d6deeb" textLength="655.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> GET /pedidos 200 23 ms                                                       </text>
+<text x="1019.6" y="573" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="20.0" y="593" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="347.6" y="593" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="356.0" y="593" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="364.4" y="593" fill="#d6deeb" textLength="655.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> POST /pedidos 201 30 ms                                                      </text>
+<text x="1019.6" y="593" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="20.0" y="613" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="347.6" y="613" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="356.0" y="613" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="364.4" y="613" fill="#d6deeb" textLength="655.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> GET /produtos 200 44 ms                                                      </text>
+<text x="1019.6" y="613" fill="#7a869a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
+<text x="20.0" y="633" fill="#7a869a" textLength="336.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">╰──────────────────────────────────────╯</text>
+<text x="356.0" y="633" fill="#7a869a" textLength="672.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">╰──────────────────────────────────────────────────────────────────────────────╯</text>
+<text x="28.4" y="653" fill="#5ccfe6" font-weight="700" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">↑↓</text>
+<text x="53.6" y="653" fill="#7a869a" textLength="67.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">escolher</text>
+<text x="146.0" y="653" fill="#5ccfe6" font-weight="700" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">r</text>
+<text x="162.8" y="653" fill="#7a869a" textLength="75.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">reiniciar</text>
+<text x="263.6" y="653" fill="#5ccfe6" font-weight="700" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">s</text>
+<text x="280.4" y="653" fill="#7a869a" textLength="109.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">iniciar/parar</text>
+<text x="414.8" y="653" fill="#5ccfe6" font-weight="700" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">o</text>
+<text x="431.6" y="653" fill="#7a869a" textLength="75.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">navegador</text>
+<text x="532.4" y="653" fill="#5ccfe6" font-weight="700" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">l</text>
+<text x="549.2" y="653" fill="#7a869a" textLength="25.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">log</text>
+<text x="599.6" y="653" fill="#5ccfe6" font-weight="700" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">/</text>
+<text x="616.4" y="653" fill="#7a869a" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">buscar</text>
+<text x="692.0" y="653" fill="#5ccfe6" font-weight="700" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">e</text>
+<text x="708.8" y="653" fill="#7a869a" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">erros</text>
+<text x="776.0" y="653" fill="#5ccfe6" font-weight="700" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">q</text>
+<text x="792.8" y="653" fill="#7a869a" textLength="33.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">sair</text>
 </g>
 </svg>

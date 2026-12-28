@@ -1,7 +1,5 @@
-import type { MetricSample } from "../shared/protocol.ts";
+import { MAX_SAMPLES, type MetricSample } from "../shared/protocol.ts";
 
-/** Cinco minutos, com uma amostra a cada 5 segundos. */
-const MAX_SAMPLES = 60;
 /** O monit lê com mais frequência; sem isso, ele encurtaria o período coberto. */
 const MIN_INTERVAL_MS = 4500;
 

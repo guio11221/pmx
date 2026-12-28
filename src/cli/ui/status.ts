@@ -12,6 +12,8 @@ const STATUS: Styles<AppStatus> = {
   errored: ["erro", "red"],
 };
 
+const ICONS: Record<AppStatus, string> = { online: "●", restarting: "↺", stopped: "○", finished: "○", errored: "×" };
+
 const HEALTH: Styles<HealthStatus> = {
   starting: ["iniciando", "yellow"],
   healthy: ["ok", "green"],
@@ -32,6 +34,11 @@ const EVENT: Styles<EventType> = {
 
 /** Os nomes e as cores de cada situação, iguais em todas as telas. */
 export const statusText = (status: AppStatus): string => paint(STATUS[status]);
+/** Um símbolo por situação, para não depender só da cor. */
+export function statusIcon(status: AppStatus, health?: HealthStatus): string {
+  if (status === "online" && health && health !== "healthy") return styleText(HEALTH[health][1], health === "unhealthy" ? "!" : "●");
+  return styleText(STATUS[status][1], ICONS[status]);
+}
 export const healthText = (health?: HealthStatus): string => (health ? paint(HEALTH[health]) : "-");
 export const eventText = (type: EventType): string => paint(EVENT[type] ?? [type, "gray"]);
 
