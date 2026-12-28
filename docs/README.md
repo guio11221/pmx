@@ -9,7 +9,7 @@
 
 # Documentação do PMX
 
-Versão atual: **[0.3.0](versoes/0.3.0.md)** · [Todas as versões](versoes/README.md)
+Versão atual: **[0.4.0](versoes/0.4.0.md)** · [Todas as versões](versoes/README.md)
 
 ## Comece aqui
 
