@@ -1,4 +1,4 @@
-import type { LinkAction, LinkApp, LinkLogLine, LinkSystem } from "../../src/shared/link.ts";
+import type { LinkAction, LinkApp, LinkLogLine, LinkManage, LinkSystem } from "../../src/shared/link.ts";
 import type { AppEvent, InsideRequest } from "../../src/shared/protocol.ts";
 
 /** O contrato entre o servidor do painel e a página. */
@@ -66,6 +66,18 @@ export interface History {
   stepMs: number;
   points: HistoryPoint[];
   events: AppEvent[];
+}
+
+/** GET /api/activity: algo que alguém fez pelo painel. */
+export interface ActivityInfo {
+  id: string;
+  machineId: string;
+  user: string;
+  key: string;
+  action: string;
+  detail?: string;
+  problem?: string;
+  at: number;
 }
 
 export type IssueStatus = "open" | "resolved" | "ignored";
@@ -137,7 +149,9 @@ export type PageMessage =
   | { type: "logs"; targets: LogTarget[] }
   | { type: "action"; id: string; machineId: string; method: LinkAction; keys: string[] }
   /** Uma ação do próprio app, ou um perfil dele. */
-  | { type: "run"; id: string; machineId: string; key: string; run: InsideRequest };
+  | { type: "run"; id: string; machineId: string; key: string; run: InsideRequest }
+  /** Configurações, processos e arquivos de log de um app. */
+  | { type: "manage"; id: string; machineId: string; key: string; manage: LinkManage };
 
 /** Do servidor para a página, em /live. */
 export type LiveMessage =

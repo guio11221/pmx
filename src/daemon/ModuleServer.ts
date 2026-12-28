@@ -1,5 +1,6 @@
 import net from "node:net";
 import { randomUUID } from "node:crypto";
+import { listenAlone } from "../system/listenAlone.ts";
 import { MAX_SAMPLES, type AppInside, type CustomMetric, type HttpUsage, type InsideRequest, type InsideSample } from "../shared/protocol.ts";
 
 const RUN_TIMEOUT_MS = 50_000;
@@ -37,11 +38,14 @@ export class ModuleServer {
   /** Sem ele, os apps seguem normais, só que sem estas métricas: uma falha aqui não derruba nada. */
   listen(): void {
     const server = net.createServer((socket) => this.accept(socket));
-    server.once("error", (e: NodeJS.ErrnoException) => {
-      if (e.code !== "EADDRINUSE") console.error(e);
-      setTimeout(() => this.listen(), RETRY_MS); // Um daemon que acabou de sair pode ainda segurar o pipe.
-    });
-    server.listen(this.pipe);
+    const retry = () => setTimeout(() => this.listen(), RETRY_MS);
+    listenAlone(server, this.pipe).then(
+      (alone) => alone || retry(), // Um daemon que acabou de sair pode ainda segurar o canal.
+      (e) => {
+        console.error(e);
+        retry();
+      },
+    );
   }
 
   /** Junta o que os processos de um app informaram. */

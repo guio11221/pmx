@@ -7,7 +7,7 @@ import type { AppConfig } from "../config/types.ts";
  * Aumente quando um pedido mudar de formato. O daemon continua na memória depois de uma
  * atualização, e um antigo interpretaria errado os pedidos da CLI nova.
  */
-export const PROTOCOL_VERSION = 7;
+export const PROTOCOL_VERSION = 8;
 
 export type AppStatus = "online" | "restarting" | "stopped" | "finished" | "errored";
 
@@ -91,6 +91,36 @@ export interface AppInside {
 /** O que dá para pedir a um app: uma ação dele ou uma coleta de perfil. */
 export type InsideRequest = { type: "action"; name: string } | { type: "profile"; kind: "cpu" | "memory" };
 
+/**
+ * O que dá para mudar em um app sem mexer no comando dele. O painel web usa isto, então nada
+ * aqui pode permitir executar outra coisa na máquina.
+ */
+export interface AppSettings {
+  autorestart: boolean;
+  metrics: boolean;
+  port?: number;
+  health?: string;
+  maxMemory?: string;
+  restartAt?: string;
+}
+
+/** O que dá para fazer com um app além de iniciar e parar. */
+export type ManageRequest =
+  | { type: "settings"; settings: AppSettings }
+  /** Zera a contagem de reinícios. */
+  | { type: "reset" }
+  /** Encerra um dos processos do app. */
+  | { type: "kill-process"; pid: number };
+
+export interface AppProcess {
+  pid: number;
+  name: string;
+  memoryBytes: number;
+  parentPid?: number;
+  cpuPercent?: number;
+  startedAt?: number;
+}
+
 /** Um app como mostrado para a pessoa. */
 export interface AppView {
   /** Número curto para usar nos comandos, como no pm2. */
@@ -115,7 +145,7 @@ export interface AppDetails extends AppView {
   healthUrl?: string;
   outLogPath: string;
   errorLogPath: string;
-  processes: Array<{ pid: number; name: string; memoryBytes: number }>;
+  processes: AppProcess[];
   peakMemoryBytes: number;
   samples: MetricSample[];
   /** Só em apps Node com o módulo do PMX. */
@@ -133,6 +163,7 @@ export type DaemonRequest =
   | ({ method: "start" | "restart" } & TargetQuery & WithEnv)
   | ({ method: "stop" | "list" | "delete" | "describe" | "flush" } & TargetQuery)
   | { method: "run"; key: string; run: InsideRequest }
+  | { method: "manage"; key: string; manage: ManageRequest }
   | { method: "kill" };
 
 export interface DaemonReply {

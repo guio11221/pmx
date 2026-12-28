@@ -4,7 +4,7 @@
 
 ## Requisitos
 
-- Windows 10 ou 11
+- Windows 10 ou 11, ou Linux
 - Node.js 22.18 ou mais novo (`node -v` mostra a sua versão)
 - Git
 
@@ -19,6 +19,8 @@ npm link
 ```
 
 O `npm link` cria o comando `pmx`, que passa a funcionar em qualquer pasta. Ele aponta para a pasta clonada, então não a apague nem mude de lugar. Se precisar mudar, rode `npm link` de novo na pasta nova.
+
+No Linux, se o `npm link` reclamar de permissão, o Node foi instalado para o computador todo: use `sudo npm link`.
 
 Confira:
 
@@ -55,7 +57,7 @@ pmx kill
 npm rm -g pmx
 ```
 
-Seus cadastros e logs continuam em `%USERPROFILE%\.pmx`. Apague essa pasta se não precisar mais deles.
+Seus cadastros e logs continuam em `%USERPROFILE%\.pmx`, ou em `~/.pmx` no Linux. Apague essa pasta se não precisar mais deles.
 
 ---
 

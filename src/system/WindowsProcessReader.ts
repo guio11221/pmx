@@ -1,7 +1,7 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { createInterface } from "node:readline";
 import { system32Path } from "./system32.ts";
-import type { ProcessInfo, ProcessSnapshot } from "./types.ts";
+import type { ProcessInfo, ProcessReader, ProcessSnapshot } from "./types.ts";
 
 const TIMEOUT_MS = 30_000;
 
@@ -43,7 +43,7 @@ interface PendingRead {
  * Mantém um único PowerShell aberto respondendo às leituras, pois abrir um a cada vez
  * custaria muito mais. Se ele parar, a leitura seguinte abre outro.
  */
-export class ProcessReader {
+export class WindowsProcessReader implements ProcessReader {
   private helper: ChildProcess | undefined;
   /** Leituras em andamento. O PowerShell responde na ordem dos pedidos. */
   private pending: PendingRead[] = [];

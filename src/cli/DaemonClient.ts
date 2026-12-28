@@ -2,6 +2,7 @@ import http from "node:http";
 import { text } from "node:stream/consumers";
 import { setTimeout as sleep } from "node:timers/promises";
 import { PROTOCOL_VERSION, type DaemonReply, type DaemonRequest } from "../shared/protocol.ts";
+import { isAbsent } from "../system/listenAlone.ts";
 import { paths } from "../storage/paths.ts";
 import { agentClient } from "./AgentClient.ts";
 import { spawnBackground } from "./spawnBackground.ts";
@@ -46,7 +47,7 @@ export class DaemonClient {
     try {
       return await this.send({ method: "ping" });
     } catch (e) {
-      if ((e as NodeJS.ErrnoException).code === "ENOENT") return undefined; // O pipe não existe.
+      if (isAbsent(e as NodeJS.ErrnoException)) return undefined;
       throw e;
     }
   }

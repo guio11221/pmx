@@ -1,25 +1,31 @@
 import type { ReactNode } from "react";
 import type { LogTarget } from "@web/api.ts";
+import { ActivityTable } from "@/components/ActivityTable.tsx";
 import { AppActions } from "@/components/AppActions.tsx";
+import { AppSettingsForm } from "@/components/AppSettingsForm.tsx";
 import { EventTable } from "@/components/EventTable.tsx";
+import { Menu } from "@/components/Menu.tsx";
 import { PageHead } from "@/components/PageHead.tsx";
 import { Empty, Panel } from "@/components/Panel.tsx";
+import { ProcessList } from "@/components/ProcessList.tsx";
 import { Status } from "@/components/Status.tsx";
 import { splitKey } from "@/lib/format.ts";
 import { APP_PAGES, appPath, type AppPage as Tab } from "@/lib/route.ts";
 import { targetId } from "@/lib/target.ts";
 import { issuesOf, usePanel } from "@/live/PanelContext.ts";
+import { useAppControls } from "@/live/useAppControls.ts";
 import type { LogEntry } from "@/live/useLive.ts";
 import { IssueList } from "@/pages/issues/IssueList.tsx";
 import { LogExplorer } from "@/pages/logs/LogExplorer.tsx";
 import { ActionsTab } from "./ActionsTab.tsx";
 import { AppDashboard } from "./AppDashboard.tsx";
 
-const TABS: Record<Tab, string> = { dashboard: "Painel", issues: "Problemas", logs: "Logs", actions: "Ações", events: "Eventos" };
+const TABS: Record<Tab, string> = { dashboard: "Painel", issues: "Problemas", logs: "Logs", actions: "Ações", processes: "Processos", settings: "Configurar", events: "Eventos" };
 
 /** Um app só, com uma aba para cada assunto. */
 export function AppPage({ target, tab, log, targets }: { target: LogTarget; tab: Tab; log: LogEntry[]; targets: LogTarget[] }): ReactNode {
   const { machines, issues, busy } = usePanel();
+  const { menu } = useAppControls();
   const id = targetId(target);
   const machine = machines.find((m) => m.id === target.machineId);
   const app = machine?.apps.find((a) => a.key === target.key);
@@ -28,7 +34,7 @@ export function AppPage({ target, tab, log, targets }: { target: LogTarget; tab:
   return (
     <>
       <PageHead title={<>{name}{app && <Status app={app} busy={busy.get(id)} />}</>} note={machine ? `${project}, em ${machine.name}` : project}>
-        {machine && app && <AppActions machine={machine} app={app} />}
+        {machine && app && <><AppActions machine={machine} app={app} /><Menu label="Mais ações" items={menu({ machine, app }).filter((item) => item && /^(Zerar|Limpar)/.test(item.label))} /></>}
       </PageHead>
       <nav className="tabs" aria-label={`Telas de ${name}`}>
         {APP_PAGES.map((page) => (
@@ -45,7 +51,9 @@ export function AppPage({ target, tab, log, targets }: { target: LogTarget; tab:
     if (!machine || !app) return <Panel><Empty>{machine && !machine.online ? "O servidor está desconectado. O app volta a aparecer quando ele se conectar." : "Este app não existe mais."} <a href="#/servers">Ver servidores</a></Empty></Panel>;
     if (tab === "logs") return <LogExplorer key={id} log={log} targets={targets} online={machine.online} />;
     if (tab === "actions") return <ActionsTab key={id} machine={machine} app={app} />;
-    if (tab === "events") return <Panel><EventTable target={target} /></Panel>;
+    if (tab === "processes") return <Panel><ProcessList machine={machine} app={app} /></Panel>;
+    if (tab === "settings") return <Panel title="Configurações"><AppSettingsForm key={id} machine={machine} app={app} /></Panel>;
+    if (tab === "events") return <><Panel title="O que aconteceu"><EventTable target={target} /></Panel><Panel title="Feito pelo painel"><ActivityTable target={target} /></Panel></>;
     return <AppDashboard key={id} machine={machine} app={app} />;
   }
 }

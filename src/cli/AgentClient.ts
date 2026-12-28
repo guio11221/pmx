@@ -2,6 +2,7 @@ import http from "node:http";
 import { text } from "node:stream/consumers";
 import { setTimeout as sleep } from "node:timers/promises";
 import type { AgentStatus } from "../shared/link.ts";
+import { isAbsent } from "../system/listenAlone.ts";
 import { linkStore } from "../storage/LinkStore.ts";
 import { paths } from "../storage/paths.ts";
 import { spawnBackground } from "./spawnBackground.ts";
@@ -34,7 +35,7 @@ function send(method: "GET" | "DELETE"): Promise<unknown> {
     const req = http.request({ socketPath: paths.agentPipe, method, agent: false }, (res) => {
       text(res).then((body) => resolve(JSON.parse(body))).catch(reject);
     });
-    req.on("error", (e: NodeJS.ErrnoException) => (e.code === "ENOENT" ? resolve(undefined) : reject(e)));
+    req.on("error", (e: NodeJS.ErrnoException) => (isAbsent(e) ? resolve(undefined) : reject(e)));
     req.end();
   });
 }

@@ -8,12 +8,12 @@ Quem usa o [painel web](../guia/painel-web.md) tem mais duas: o **agente**, que 
 
 ```mermaid
 flowchart LR
-  cli["CLI<br/>comando pmx"] -- "pedidos por<br/>named pipe" --> daemon["Daemon<br/>segundo plano"]
+  cli["CLI<br/>comando pmx"] -- "pedidos por<br/>canal local" --> daemon["Daemon<br/>segundo plano"]
   daemon -- "inicia, para<br/>e observa" --> apps["Apps"]
   daemon -- grava --> files[("Pasta .pmx")]
   apps -- "saída e erros" --> files
   cli -- "lê logs e histórico" --> files
-  agent["Agente<br/>pmx link"] -- "pedidos por<br/>named pipe" --> daemon
+  agent["Agente<br/>pmx link"] -- "pedidos por<br/>canal local" --> daemon
   agent -- "lê logs e histórico" --> files
   agent -- "WebSocket<br/>com token" --> web["Painel web"]
   web --> db[("Postgres")]
@@ -25,9 +25,9 @@ flowchart LR
 | --- | --- |
 | `src/cli` | Comandos, telas, leitura de logs e a detecção do `init` |
 | `src/daemon` | Ciclo de vida dos apps e atendimento dos pedidos |
-| `src/module` | O que roda dentro dos apps em Node.js: métricas, ações e perfis. Conversa com o daemon por um named pipe só dele |
+| `src/module` | O que roda dentro dos apps em Node.js: métricas, ações e perfis. Conversa com o daemon por um canal só dele |
 | `src/config` | Projetos cadastrados, `pmx.json`, ids e alvos |
-| `src/system` | O que depende do Windows: processos e portas |
+| `src/system` | O que muda entre Windows e Linux: processos, portas e canais |
 | `src/storage` | Caminhos, gravação segura e rotação de arquivos |
 | `src/agent` | A conexão com o painel web e a busca de erros nos logs |
 | `src/shared` | Os contratos entre a CLI e o daemon (`protocol.ts`) e entre o agente e o painel (`link.ts`) |
@@ -54,7 +54,7 @@ flowchart LR
 
 ## Decisões
 
-**Por que um named pipe, e não uma porta?** O daemon executa comandos. Em uma porta, um site aberto no navegador poderia tentar falar com ele. O pipe também garante um único daemon: o Windows só deixa um processo abri-lo e o libera se esse processo cair.
+**Por que um canal local, e não uma porta?** O daemon executa comandos. Em uma porta, um site aberto no navegador poderia tentar falar com ele. O canal é um named pipe no Windows e um socket Unix no Linux, em uma pasta que só o dono abre. Ele também garante um único daemon: o sistema só deixa um processo tê-lo, e o libera se esse processo cair.
 
 **Por que o agente é um processo à parte?** Para um problema de rede ou uma falha nele não alcançar quem cuida dos apps. É ele quem procura o painel, então o computador não abre nenhuma porta.
 

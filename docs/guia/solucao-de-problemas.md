@@ -46,7 +46,7 @@ Não há `pmx.json` aqui nem nas pastas acima, e a pasta não está cadastrada. 
 
 ## O PC reiniciou e os apps não voltaram
 
-O PMX ainda não inicia com o Windows. Rode `pmx start all`.
+O PMX ainda não inicia com o computador. Rode `pmx start all`.
 
 ## No Git Bash, `--health /` vira um caminho do Windows
 
@@ -58,4 +58,4 @@ MSYS_NO_PATHCONV=1 pmx start "npm run dev" --name api --port 3000 --health /
 
 ## O daemon não inicia
 
-O motivo fica em `%USERPROFILE%\.pmx\daemon.log`. Se não conseguir resolver, [abra uma issue](https://github.com/guio11221/pmx/issues) com o final desse arquivo, depois de conferir que ele não tem nada privado.
+O motivo fica em `%USERPROFILE%\.pmx\daemon.log`, ou em `~/.pmx/daemon.log` no Linux. Se não conseguir resolver, [abra uma issue](https://github.com/guio11221/pmx/issues) com o final desse arquivo, depois de conferir que ele não tem nada privado.

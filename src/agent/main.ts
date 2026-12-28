@@ -4,6 +4,7 @@ import path from "node:path";
 import { DaemonClient } from "../cli/DaemonClient.ts";
 import { linkStore } from "../storage/LinkStore.ts";
 import { paths } from "../storage/paths.ts";
+import { listenAlone } from "../system/listenAlone.ts";
 import { Agent } from "./Agent.ts";
 import { AppReporter } from "./AppReporter.ts";
 
@@ -22,16 +23,16 @@ const manifest = path.join(import.meta.dirname, "..", "..", "package.json");
 const { version } = JSON.parse(fs.readFileSync(manifest, "utf8")) as { version: string };
 const agent = new Agent(link, version, new AppReporter(new DaemonClient()));
 
-// O pipe responde ao "pmx link" e garante um único agente.
+// O canal responde ao "pmx link" e garante um único agente.
 const control = http.createServer((req, res) => {
   if (req.method === "DELETE") res.end("{}", () => process.exit(0));
   else res.end(JSON.stringify(agent.status));
 });
-control.once("error", (e: NodeJS.ErrnoException) => {
-  if (e.code !== "EADDRINUSE") console.error(e);
-  process.exit(e.code === "EADDRINUSE" ? 0 : 1);
-});
-control.listen(paths.agentPipe, () => {
+try {
+  if (!(await listenAlone(control, paths.agentPipe))) process.exit(0);
   console.log(`[${new Date().toISOString()}] agente iniciado, PID ${process.pid}, painel ${link.url}`);
   agent.connect();
-});
+} catch (e) {
+  console.error(e);
+  process.exit(1);
+}

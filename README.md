@@ -14,7 +14,7 @@
   <a href="docs/versoes/README.md">Versões</a>
 </p>
 
-O PMX inicia, monitora e reinicia os projetos que você roda em desenvolvimento no Windows. Os comandos são os do pm2, mas os apps são organizados por projeto e nenhum processo fica órfão quando você para um deles.
+O PMX inicia, monitora e reinicia os projetos que você roda em desenvolvimento, no Windows e no Linux. Os comandos são os do pm2, mas os apps são organizados por projeto e nenhum processo fica órfão quando você para um deles.
 
 ![Painel do pmx monit com apps, gráficos e log](docs/imagens/monit.svg)
 
@@ -30,7 +30,7 @@ O PMX inicia, monitora e reinicia os projetos que você roda em desenvolvimento 
 
 ## Instalação
 
-Precisa do Windows 10 ou 11 e do Node.js 22.18 ou mais novo.
+Precisa do Windows 10 ou 11, ou do Linux, e do Node.js 22.18 ou mais novo.
 
 ```powershell
 git clone https://github.com/guio11221/pmx.git
@@ -64,9 +64,9 @@ Veja [todos os comandos](docs/referencia/comandos.md).
 
 ## Limitações
 
-- Só funciona no Windows.
-- Ainda não inicia os apps junto com o Windows.
-- Parar um app encerra os processos à força. [Entenda por quê](docs/arquitetura/processos.md#limitações).
+- Não funciona no macOS.
+- Ainda não inicia os apps junto com o computador.
+- No Windows, parar um app encerra os processos à força. [Entenda por quê](docs/arquitetura/processos.md#limitações).
 
 ## Contribuir
 

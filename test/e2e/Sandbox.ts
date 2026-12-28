@@ -72,6 +72,12 @@ export class Sandbox {
     return this.appPids();
   }
 
+  /** Cadastra e inicia o app "api" de uma vez. */
+  async upApiFresh(): Promise<number[]> {
+    await this.addApi();
+    return this.upApi();
+  }
+
   /** Derruba o daemon à força, simulando uma queda. */
   killDaemon(): void {
     process.kill(Number(this.daemonLog().match(/PID (\d+)\s*$/)![1]));

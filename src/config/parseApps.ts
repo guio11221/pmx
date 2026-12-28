@@ -30,7 +30,7 @@ function withoutNulls(app: unknown): unknown {
 
 function findProblem(app: unknown): string | undefined {
   if (!isObject(app)) return "deve ser um objeto";
-  const { command, cwd, env, port, autorestart, health, maxMemory, metrics } = app;
+  const { command, cwd, env, port, autorestart, health, maxMemory, metrics, restartAt } = app;
   if (typeof command !== "string" || !command.trim()) return 'falta "command"';
   if (cwd !== undefined && typeof cwd !== "string") return '"cwd" deve ser texto';
   if (port !== undefined && !isPort(port)) return '"port" deve ser um número entre 1 e 65535';
@@ -42,6 +42,7 @@ function findProblem(app: unknown): string | undefined {
   if (maxMemory !== undefined && !(typeof maxMemory === "string" && parseMemory(maxMemory))) {
     return '"maxMemory" deve ser como "300M" ou "1G"';
   }
+  if (restartAt !== undefined && !(typeof restartAt === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(restartAt))) return '"restartAt" deve ser um horário como "04:00"';
   return undefined;
 }
 

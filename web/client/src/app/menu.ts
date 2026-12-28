@@ -2,7 +2,7 @@ import type { IconName } from "@/components/Icon.tsx";
 import type { GlobalPage } from "@/lib/route.ts";
 
 export const MENU: Array<{ page: GlobalPage; icon: IconName; label: string }> = [
-  { page: "servers", icon: "servers", label: "Servidores" },
+  { page: "servers", icon: "servers", label: "Processos" },
   { page: "overview", icon: "overview", label: "Visão geral" },
   { page: "apps", icon: "apps", label: "Apps" },
   { page: "issues", icon: "issues", label: "Problemas" },

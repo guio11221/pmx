@@ -122,6 +122,8 @@ Quando um app cai, o PMX espera 1, 2, 4, 8 e 16 segundos entre as tentativas. De
 
 Para desligar em um app, use `"autorestart": false`.
 
+Para reiniciar todo dia no mesmo horário, use `"restartAt": "04:00"`. Só vale para um app que esteja rodando. Se o computador estava desligado nessa hora, o reinício fica para o dia seguinte.
+
 ---
 
 Próximo: [Painel web](painel-web.md)

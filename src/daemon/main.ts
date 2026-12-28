@@ -2,8 +2,7 @@ import { IdRegistry } from "../config/IdRegistry.ts";
 import { ProjectRepository } from "../config/ProjectRepository.ts";
 import { EventLog } from "../storage/EventLog.ts";
 import { paths } from "../storage/paths.ts";
-import { PortScanner } from "../system/PortScanner.ts";
-import { ProcessReader } from "../system/ProcessReader.ts";
+import { openPortScanner, openProcessReader } from "../system/platform.ts";
 import { AppLauncher } from "./AppLauncher.ts";
 import { AppManager } from "./AppManager.ts";
 import { DaemonServer } from "./DaemonServer.ts";
@@ -22,8 +21,8 @@ const manager = new AppManager({
   projects,
   state: new StateStore(paths.state),
   events: new EventLog(paths.events),
-  reader: new ProcessReader(),
-  ports: new PortScanner(),
+  reader: await openProcessReader(),
+  ports: await openPortScanner(),
   launcher: new AppLauncher(),
 });
 const modules = new ModuleServer(paths.modulePipe);
@@ -32,6 +31,8 @@ const handler = new RequestHandler(projects, new IdRegistry(paths.ids), manager,
 // Um erro inesperado em um app não pode derrubar o daemon, que cuida de todos os outros.
 process.on("uncaughtException", (e) => console.error(e));
 process.on("unhandledRejection", (e) => console.error(e));
+// Se o daemon sumir sem esta linha no log, foi outro programa que o encerrou.
+process.on("exit", (code) => console.log(`[${new Date().toISOString()}] daemon saiu com código ${code}`));
 
 const loaded = Promise.withResolvers<void>();
 const server = new DaemonServer(paths.pipe, async (request) => {
@@ -46,7 +47,7 @@ function exitSoon(code: number): void {
 }
 
 try {
-  // Abre o pipe antes de tudo: é ele que garante um único daemon.
+  // Abre o canal antes de tudo: é ele que garante um único daemon.
   if (!(await server.listen())) process.exit(0);
   console.log(`[${new Date().toISOString()}] daemon iniciado, PID ${process.pid}`);
   modules.listen();

@@ -12,6 +12,8 @@ export interface AppConfig {
   maxMemory?: string;
   /** Reiniciar se cair. Padrão: true. */
   autorestart?: boolean;
+  /** Reinicia todo dia neste horário, como "04:00", se o app estiver rodando. */
+  restartAt?: string;
   /** Carregar o módulo do PMX no app, se ele for Node. Padrão: true. */
   metrics?: boolean;
 }

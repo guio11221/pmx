@@ -154,3 +154,12 @@ test("log do monit: busca, só erros e linhas longas", () => {
   assert.deepEqual(wrap("a日本b", 3), ["a日", "本b"]);
   assert.deepEqual(visible(new LogPane()), ["Nada no log ainda."]);
 });
+
+test("reinício diário: vale quando o horário acabou de passar, e não depois de o computador dormir", async () => {
+  const { passed } = await import("../../src/daemon/ManagedApp.ts");
+  const at = (day: number, hours: number, minutes: number, seconds = 0) => new Date(2026, 5, day, hours, minutes, seconds).getTime();
+  assert.equal(passed("04:00", at(10, 3, 59, 58), at(10, 4, 0, 3)), true);
+  assert.equal(passed("04:00", at(10, 4, 0, 3), at(10, 4, 0, 8)), false);
+  assert.equal(passed("23:59", at(10, 23, 58, 59), at(11, 0, 0, 1)), true);
+  assert.equal(passed("04:00", at(9, 22, 0), at(10, 9, 0)), false);
+});

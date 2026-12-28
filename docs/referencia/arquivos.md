@@ -4,7 +4,7 @@
 
 ## Pasta de dados
 
-Fica em `%USERPROFILE%\.pmx`:
+Fica em `%USERPROFILE%\.pmx`, ou em `~/.pmx` no Linux:
 
 ```
 .pmx/

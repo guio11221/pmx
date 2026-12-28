@@ -1,18 +1,16 @@
 import { execFile } from "node:child_process";
 import { system32Path } from "./system32.ts";
+import type { PortScanner, PortsByPid } from "./types.ts";
 
-/** Portas TCP em escuta, por PID. */
-export type PortsByPid = Map<number, number[]>;
-
-/** Descobre quais processos estão escutando em quais portas. */
-export class PortScanner {
+/** Pergunta ao netstat quais processos estão escutando em quais portas. */
+export class WindowsPortScanner implements PortScanner {
   scan(): Promise<PortsByPid> {
     return new Promise((resolve, reject) => {
       execFile(
         system32Path("netstat.exe"),
         ["-ano"],
         { windowsHide: true, maxBuffer: 32 * 1024 * 1024 },
-        (error, stdout) => (error ? reject(error) : resolve(PortScanner.parse(stdout))),
+        (error, stdout) => (error ? reject(error) : resolve(WindowsPortScanner.parse(stdout))),
       );
     });
   }

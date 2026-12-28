@@ -24,6 +24,7 @@ O `name` vale quando o projeto é cadastrado, no primeiro `pmx start`. Para mud�
 | `health` | texto | desligado | Caminho (`/health`) ou URL (`http://...`) que deve responder 2xx ou 3xx |
 | `maxMemory` | texto | desligado | Reinicia se passar disso: `300M`, `1.5G` |
 | `autorestart` | booleano | `true` | Reinicia se cair |
+| `restartAt` | texto | desligado | Reinicia todo dia neste horário, como `"04:00"`, se o app estiver rodando |
 | `metrics` | booleano | `true` | Mede o app por dentro e habilita ações pelo painel, se ele for Node. Veja [Métricas e ações](../guia/metricas-e-acoes.md) |
 | `env` | objeto | vazio | Variáveis de ambiente. Os valores são sempre textos |
 

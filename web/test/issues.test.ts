@@ -102,11 +102,16 @@ setInterval(() => { console.log("antes"); boom(); console.log("depois"); }, 400)
   });
 
   test("pmx link --restart reconecta sem parar os apps", async () => {
+    await box.pmx("stop", "cai"); // Entre uma queda e outra, a situação dele mudaria sozinha.
+    fs.writeFileSync(path.join(box.project, "firme.js"), "setInterval(() => {}, 1000)");
+    await box.pmx("start", "node firme.js", "--name", "firme");
     const statuses = async () => (await box.pmx("list")).out.match(/rodando|parado|erro/g);
     const before = await statuses();
+    assert.ok(before!.includes("rodando"));
     assert.match((await box.pmx("link", "--restart")).out, /Conectada/);
     assert.deepEqual(await statuses(), before);
     assert.equal((await box.pmx("link", "--restart", "http://localhost:1")).code, 1);
+    await box.pmx("delete", "firme");
   });
 
   test("os problemas de uma pessoa não aparecem para outra", async () => {

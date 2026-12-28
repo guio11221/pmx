@@ -82,6 +82,31 @@ describe("conexão com o PMX", { skip }, () => {
     assert.deepEqual(page.result("r3"), []);
   });
 
+  test("a página muda as configurações, lê os arquivos de log e deixa registrado quem fez", async () => {
+    let last = 0;
+    const manage = async (request: unknown, key = KEY) => {
+      const id = `m${++last}`;
+      page.send({ type: "manage", id, machineId: machine.id, key, manage: request } as never);
+      await until("resposta", () => page.result(id) !== undefined);
+      return page.messages.find((m) => m.type === "result" && m.id === id) as { errors: string[]; output?: string };
+    };
+    const settings = page.machine(machine.id)!.apps[0]!.settings!;
+    assert.equal(settings.autorestart, true);
+    assert.deepEqual((await manage({ type: "settings", settings: { ...settings, maxMemory: "700M" } })).errors, []);
+    await until("valendo", () => page.machine(machine.id)!.apps[0]!.maxMemoryBytes === 700 * 1024 ** 2);
+    assert.match((await manage({ type: "settings", settings: { ...settings, restartAt: "99:99" } })).errors[0]!, /restartAt/);
+    const found = JSON.parse((await manage({ type: "search-logs", query: "no ar", onlyErrors: false, skip: 0 })).output!);
+    assert.ok(found.matches.length > 0);
+    assert.match((await manage({ type: "kill-process", pid: process.pid })).errors[0]!, /não é mais deste app/);
+    for (const wrong of [{ type: "formatar" }, null, { type: "settings" }]) assert.match((await manage(wrong)).errors[0]!, /inválido/);
+    assert.match((await manage({ type: "reset" }, "loja-virtual/outro")).errors[0]!, /não encontrado/);
+
+    const rows = (await panel.request("GET", `/api/activity?machineId=${machine.id}&key=${KEY}`, { cookie })).body;
+    assert.deepEqual(rows.map((a: { action: string }) => a.action).reverse(), ["start", "action", "profile", "settings", "settings", "kill-process"], "consultas e recusas do painel não entram");
+    assert.equal(rows.at(-4).detail, "limite de memória: 700M");
+    assert.ok(rows[0].problem && rows[0].user && !rows.at(-4).problem);
+  });
+
   test("os eventos vão para o banco sem repetir, e o histórico os devolve", async () => {
     await until("evento gravado", async () => (await panel.db.event.count({ where: { type: "started" } })) > 0);
     await box.pmx("kill"); // Também encerra o agente.
@@ -114,6 +139,10 @@ describe("conexão com o PMX", { skip }, () => {
     theirs.send({ type: "run", id: "2", machineId: machine.id, key: KEY, run: { type: "profile", kind: "memory" } });
     await until("recusa", () => theirs.result("2") !== undefined);
     assert.match(theirs.result("2")![0]!, /desconectada/);
+    theirs.send({ type: "manage", id: "3", machineId: machine.id, key: KEY, manage: { type: "clear-logs" } });
+    await until("recusa", () => theirs.result("3") !== undefined);
+    assert.match(theirs.result("3")![0]!, /desconectada/);
+    assert.deepEqual((await panel.request("GET", "/api/activity", { cookie: "pmx_session=bia" })).body, []);
     assert.deepEqual(theirs.logLines(), []);
     for (const [method, route] of [["DELETE", ""], ["POST", "/token"]] as const) {
       assert.equal((await panel.request(method, `/api/machines/${machine.id}${route}`, { cookie: "pmx_session=bia" })).status, 404);

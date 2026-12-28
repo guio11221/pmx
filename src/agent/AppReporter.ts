@@ -2,11 +2,13 @@ import type { DaemonClient } from "../cli/DaemonClient.ts";
 import { AppLogStream } from "../cli/logs/AppLogStream.ts";
 import { EventStream } from "../cli/logs/EventStream.ts";
 import { plain } from "../cli/ui/text.ts";
+import { controlsOf } from "../config/ProjectRepository.ts";
 import { parseMemory } from "../config/memory.ts";
-import type { AgentMessage, LinkAction, LinkApp, LinkLogLine } from "../shared/link.ts";
+import type { AgentMessage, LinkAction, LinkApp, LinkLogLine, LinkManage, LogChunk, LogFileInfo, LogSearch } from "../shared/link.ts";
 import type { AppDetails, AppEvent, InsideRequest } from "../shared/protocol.ts";
 import { paths } from "../storage/paths.ts";
 import { ErrorCollector } from "./ErrorCollector.ts";
+import { LogArchive } from "./LogArchive.ts";
 import { SystemReader } from "./SystemReader.ts";
 
 /** Eventos antigos enviados ao conectar, para o que houve durante uma falha de rede não se perder. */
@@ -61,6 +63,20 @@ export class AppReporter {
     return reply ? { errors: reply.errors, output: reply.output } : { errors: ["O PMX não está rodando nesta máquina."] };
   }
 
+  /** Os outros controles de um app e a leitura dos arquivos de log dele. */
+  async manage(key: string, manage: LinkManage): Promise<{ errors: string[]; output?: string }> {
+    if (!this.keys.has(key)) return { errors: [`App não encontrado: ${key}`] };
+    const archive = new LogArchive(key);
+    const answer = (value: LogFileInfo[] | LogSearch | LogChunk) => ({ errors: [], output: JSON.stringify(value) });
+    switch (manage.type) {
+      case "log-files": return answer(archive.files());
+      case "search-logs": return answer(await archive.search(manage.query, manage.onlyErrors, manage.skip));
+      case "read-log": return answer(await archive.read(manage.name, manage.offset));
+    }
+    const reply = await this.client.requestIfRunning(manage.type === "clear-logs" ? { method: "flush", cwd: paths.home, targets: [key] } : { method: "manage", key, manage });
+    return { errors: reply ? reply.errors : ["O PMX não está rodando nesta máquina."] };
+  }
+
   /** Acompanha o log de um app, se ele existir. */
   openLog(key: string): { old: LinkLogLine[]; readNew: () => LinkLogLine[] } | undefined {
     if (!this.keys.has(key)) return undefined;
@@ -99,5 +115,6 @@ function toLinkApp(app: AppDetails): LinkApp {
     processes: app.processes,
     samples: app.samples,
     inside: app.inside,
+    settings: app.config && controlsOf(app.config),
   };
 }

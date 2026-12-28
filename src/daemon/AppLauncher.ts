@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { AppConfig } from "../config/types.ts";
 import type { AppLogs } from "../storage/AppLogs.ts";
+import { isWindows } from "../system/platform.ts";
 import { paths } from "../storage/paths.ts";
 
 const MODULE = path.join(import.meta.dirname, "..", "module", "pmx.cjs");
@@ -30,6 +31,9 @@ export class AppLauncher {
         shell: true, // Permite "npm run dev", que no Windows é um .cmd.
         cwd,
         windowsHide: true,
+        // No Linux, cada app abre uma sessão: é por ela que os processos dele são achados.
+        // No Windows, isto abriria uma janela.
+        detached: !isWindows,
         stdio: ["ignore", out, error],
         env: {
           ...env,

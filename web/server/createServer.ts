@@ -13,6 +13,7 @@ import { Hub } from "./live/Hub.ts";
 import { IssueStore } from "./live/IssueStore.ts";
 import { Notifier } from "./live/Notifier.ts";
 import { Recorder } from "./live/Recorder.ts";
+import { activityRoutes } from "./routes/activity.ts";
 import { alertRoutes } from "./routes/alerts.ts";
 import { authRoutes } from "./routes/auth.ts";
 import { historyRoutes } from "./routes/history.ts";
@@ -49,6 +50,7 @@ export async function createServer(config: Config, logger: FastifyServerOptions[
   historyRoutes(app, db);
   hourRoutes(app, db);
   issueRoutes(app, db, hub);
+  activityRoutes(app, db);
   alertRoutes(app, db, notifier);
   app.get("/agent", { websocket: true }, (socket) => hub.addAgent(socket));
   app.get("/live", { websocket: true }, (socket, request) => hub.addPage(socket, request.session!));

@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import type { AppSettings } from "../shared/protocol.ts";
 import { JsonFile } from "../storage/JsonFile.ts";
 import { appKey, nameFromFolder, parseName, splitKey } from "./names.ts";
 import { isObject, parseApps } from "./parseApps.ts";
@@ -86,6 +87,29 @@ export class ProjectRepository {
     this.save([...projects, { name, path: folder, apps, fromFile: true }]);
   }
 
+  /** Muda os controles de um app onde ele está configurado. O comando, a pasta e o env não mudam por aqui. */
+  changeSettings(key: string, settings: AppSettings): void {
+    const { app } = this.getApp(key);
+    // Um endereço completo faria o daemon acessar qualquer site. Só vale o que já estava lá.
+    if (settings.health && !settings.health.startsWith("/") && settings.health !== app.health) {
+      throw new Error('A checagem de saúde deve ser um caminho do app, como "/health".');
+    }
+    const names = splitKey(key);
+    const project = this.list().find((p) => p.name === names.project)!;
+    const file = project.fromFile ? new JsonFile(path.join(project.path, PROJECT_FILE)) : this.file;
+    const raw = file.read() as Record<string, unknown>;
+    // Direto no JSON lido, para guardar a ordem e os campos que o PMX não conhece.
+    const apps = (project.fromFile ? raw.apps : findNamed(raw.projects as Record<string, unknown>, names.project).apps) as Record<string, unknown>;
+    const target = findNamed(apps, names.app);
+    for (const [field, value] of Object.entries(controlsOf(settings))) {
+      const implied = value === undefined || (field in DEFAULTS && value === DEFAULTS[field as keyof typeof DEFAULTS]);
+      if (!implied) target[field] = value;
+      else if (field in target) target[field] = value ?? null; // Continua à vista, como o "pmx init" deixa.
+    }
+    parseApps(apps, file.path);
+    file.write(raw);
+  }
+
   removeProject(name: string): void {
     this.save(this.list().filter((p) => p.name !== name));
   }
@@ -134,6 +158,20 @@ export class ProjectRepository {
     ]);
     this.file.write({ projects: Object.fromEntries(entries) });
   }
+}
+
+const DEFAULTS = { autorestart: true, metrics: true };
+
+/** Campo a campo, para um pedido com algo a mais não chegar ao arquivo. */
+export function controlsOf({ port, health, maxMemory, autorestart, restartAt, metrics }: AppConfig | AppSettings): AppSettings {
+  return { port, health, maxMemory, autorestart: autorestart ?? true, restartAt, metrics: metrics ?? true };
+}
+
+/** O item com este nome, que no arquivo pode estar escrito com maiúsculas. */
+function findNamed(items: Record<string, unknown>, name: string): Record<string, unknown> {
+  const found = Object.entries(items).find(([raw]) => parseName(raw) === name)?.[1];
+  if (!isObject(found)) throw new Error(`"${name}" não está mais na configuração.`);
+  return found;
 }
 
 /** path.relative no Windows ignora maiúsculas e minúsculas, como o sistema de arquivos. */

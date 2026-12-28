@@ -3,6 +3,7 @@ import path from "node:path";
 import { nameFromFolder } from "../../config/names.ts";
 import { isObject } from "../../config/parseApps.ts";
 import type { AppConfig } from "../../config/types.ts";
+import { isWindows } from "../../system/platform.ts";
 import { JsonFile } from "../../storage/JsonFile.ts";
 
 export interface DetectedApp {
@@ -91,8 +92,9 @@ function detectPython(folder: string): Found | undefined {
   const file = ["manage.py", "main.py", "app.py"].find((f) => exists(folder, f));
   if (!file) return undefined;
   // O Python do ambiente virtual tem as dependências do projeto; o do sistema, provavelmente não.
-  const venv = [".venv", "venv"].find((v) => exists(folder, v, "Scripts", "python.exe"));
-  const python = venv ? `${venv}\\Scripts\\python.exe` : "python";
+  const inVenv = isWindows ? ["Scripts", "python.exe"] : ["bin", "python"];
+  const venv = [".venv", "venv"].find((v) => exists(folder, v, ...inVenv));
+  const python = venv ? path.join(venv, ...inVenv) : isWindows ? "python" : "python3";
   const command = file === "manage.py" ? `${python} manage.py runserver` : `${python} ${file}`;
   return { app: { command, port: portFromEnv(folder) }, reason: file };
 }

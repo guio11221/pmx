@@ -1,6 +1,6 @@
 /* A moldura: menu à esquerda, barra em cima e a tela. */
 .shell { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 100vh; }
-.stage { display: flex; flex-direction: column; min-width: 0; }
+.stage { container: stage / inline-size; display: flex; flex-direction: column; min-width: 0; }
 main { display: flex; flex: 1; flex-direction: column; gap: 16px; width: 100%; max-width: 1400px; min-width: 0; margin: 0 auto; padding: 24px 28px 48px; }
 main > form { display: grid; gap: 16px; }
 
@@ -48,7 +48,31 @@ kbd { margin-left: auto; color: var(--ink-2); font: 11.5px var(--sans); }
 .palette small { margin-left: auto; white-space: nowrap; }
 
 .toast { position: fixed; right: 24px; bottom: 24px; z-index: 20; display: flex; align-items: flex-start; gap: 10px; width: min(420px, 100vw - 32px); padding: 12px 10px 12px 16px; border: 1px solid var(--bad); border-radius: var(--radius); background: var(--panel); box-shadow: var(--shadow); }
+.toast.good { border-color: var(--good); width: auto; align-items: center; }
+.toast.good .icon { color: var(--good); }
 .toast p { flex: 1; min-width: 0; align-self: center; overflow-wrap: anywhere; white-space: pre-line; }
+
+/* O app escolhido, ao lado. Só divide a tela se sobrar espaço para a lista. */
+.inspector { position: fixed; inset: 0 0 0 auto; z-index: 9; display: flex; flex-direction: column; width: min(560px, 100vw); border-left: 1px solid var(--rule-strong); background: var(--panel); box-shadow: var(--shadow); }
+.inspector > header { display: flex; align-items: center; gap: 12px; padding: 12px 12px 8px 20px; }
+.inspector > header > div { flex: 1; min-width: 0; }
+.inspector h2 { overflow: hidden; font: 600 18px/1.3 var(--display); text-overflow: ellipsis; white-space: nowrap; }
+.inspector > header p { overflow: hidden; font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
+.inspector-actions { display: flex; align-items: center; gap: 8px; padding: 0 20px 8px; }
+.inspector .tabs { flex: none; padding: 0 20px; }
+.inspector-body { display: flex; flex: 1; flex-direction: column; gap: 22px; min-height: 0; overflow-y: auto; padding: 16px 20px 28px; }
+.inspector-body[data-tab="logs"] { padding: 12px; }
+.inspector-body section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.inspector-body h3 { color: var(--ink-2); font-size: 13px; font-weight: 400; }
+.minis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.mini { display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 0 8px; padding: 10px 12px; border-radius: var(--radius); background: var(--well); }
+.mini > .muted { grid-column: 1 / 3; font-size: 12.5px; }
+.mini strong { font: 400 21px/1.4 var(--display); font-variant-numeric: tabular-nums; }
+.mini .plot-lines { grid-column: 1 / 3; height: 34px; margin-top: 4px; }
+@media (min-width: 1500px) {
+  .shell[data-inspecting] { grid-template-columns: 232px minmax(0, 1fr) 540px; }
+  .shell[data-inspecting] .inspector { position: sticky; top: 0; width: auto; height: 100vh; box-shadow: none; }
+}
 
 @media (max-width: 860px) {
   .shell { grid-template-columns: minmax(0, 1fr); }

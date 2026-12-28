@@ -47,8 +47,27 @@ model Machine {
   createdAt  DateTime  @default(now()) @db.Timestamptz
   lastSeenAt DateTime? @db.Timestamptz
   apps       App[]
+  activity   Activity[]
 
   @@index([userId])
+}
+
+/// O que alguém fez pelo painel.
+model Activity {
+  id        String   @id @default(uuid()) @db.Uuid
+  machineId String   @db.Uuid
+  machine   Machine  @relation(fields: [machineId], references: [id], onDelete: Cascade)
+  userName  String
+  /// "projeto/app".
+  key       String
+  action    String
+  detail    String?
+  /// Por que não deu certo.
+  problem   String?
+  at        DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([machineId, at])
+  @@index([at])
 }
 
 model App {

@@ -29,7 +29,7 @@ function Trail({ route }: { route: Route }): ReactNode {
   const steps: Array<{ label: string; href?: string }> = [];
   if (route.page === "app") {
     const { project, name } = splitKey(route.key);
-    steps.push({ label: machines.find((m) => m.id === route.machineId)?.name ?? "Servidores", href: "#/servers" }, { label: project }, { label: name });
+    steps.push({ label: machines.find((m) => m.id === route.machineId)?.name ?? "Processos", href: "#/servers" }, { label: project }, { label: name });
   } else if (route.page === "issue") steps.push({ label: "Problemas", href: "#/issues" }, { label: "Detalhes" });
   return (
     <nav className="trail" aria-label="Você está em">

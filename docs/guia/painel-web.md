@@ -16,6 +16,8 @@ npm install
 copy .env.example .env
 ```
 
+No Linux, o último comando é `cp .env.example .env`.
+
 Abra o `web/.env` e ponha no `DATABASE_URL` o usuário e a senha do seu Postgres. O banco é criado sozinho se não existir. Se a senha tiver símbolos como `@` ou `#`, [codifique-os](https://developer.mozilla.org/docs/Glossary/Percent-encoding): `@` vira `%40`.
 
 ```powershell
@@ -43,40 +45,65 @@ Os apps aparecem no painel na mesma hora. Gere um token para cada computador: do
 
 | Tela | O que mostra |
 | --- | --- |
-| **Servidores** | A tela inicial, ao vivo. Cada computador e, embaixo, uma linha por app. Abra a linha para ver os gráficos, as [métricas de dentro do app](metricas-e-acoes.md) e as ações dele |
+| **Processos** | A tela inicial, ao vivo. Os computadores no topo e, embaixo, todos os apps em uma tabela, com os controles |
 | **Visão geral** | O que precisa de atenção, os erros das últimas 24 horas, a situação dos computadores e o que aconteceu por último |
 | **Apps** | As últimas 24 horas de todos os apps: um quadrado por hora, erros, CPU e memória |
 | **Problemas** | Erros e quedas, com os iguais agrupados |
-| **Logs** | O log ao vivo de um projeto inteiro, ou de até 20 apps, em uma linha do tempo só |
-| **Eventos** | O que iniciou, parou, caiu ou travou |
+| **Logs** | O log de um projeto inteiro ou de até 20 apps, ao vivo ou nos arquivos |
+| **Eventos** | O que iniciou, parou, caiu ou travou, e o que cada pessoa fez pelo painel |
 | **Avisos** | O que avisar, e para onde |
 
-Embaixo, em **Seus apps**, o menu tem todos os apps. Clique em um para ver só ele, com abas para o painel, os problemas, os logs, as ações e os eventos. O **Painel** mostra o consumo ao vivo ou de até 30 dias e os últimos 7 dias hora a hora.
+Embaixo, em **Seus apps**, o menu tem todos os apps. Clique em um para ver só ele, com abas para o painel, os problemas, os logs, as ações, os processos, as configurações e os eventos. O **Painel** mostra o consumo ao vivo ou de até 30 dias e os últimos 7 dias hora a hora.
 
 `Ctrl K` abre a busca, que leva direto a um app ou a uma tela.
 
-O painel segue o tema claro ou escuro do Windows. Para fixar um deles, clique no seu nome, embaixo no menu, e escolha em **Aparência**.
+O painel segue o tema claro ou escuro do seu sistema. Para fixar um deles, clique no seu nome, embaixo no menu, e escolha em **Aparência**.
 
 Ao iniciar pelo painel, o app recebe as variáveis de ambiente do terminal que abriu o PMX.
+
+## Controlar os apps
+
+Na tela **Processos**:
+
+- **Ache** pelo nome, porta, PID ou comando (atalho `/`), pela situação ou clicando em um servidor. Agrupe por projeto ou servidor, e clique no título de uma coluna para ordenar.
+- **Aja em um** pelos botões da linha. O **⋯** tem o resto: logs, processos, configurações, zerar os reinícios e limpar os logs.
+- **Aja em vários** marcando as linhas, ou pelo **⋯** do projeto ou do servidor.
+- **Clique na linha** para abrir o app ao lado, sem sair da lista.
+
+O painel ao lado tem quatro abas:
+
+| Aba | O que tem |
+| --- | --- |
+| **Resumo** | Consumo, [métricas de dentro do app](metricas-e-acoes.md), ações e últimos eventos |
+| **Logs** | O log ao vivo, com busca |
+| **Processos** | A árvore de processos do app, com CPU e memória de cada um. **Encerrar** fecha um só |
+| **Configurar** | Reinício automático, limite de memória, reinício diário, porta, checagem de saúde e métricas |
+
+O que você muda em **Configurar** fica gravado no `pmx.json` do projeto, no servidor. Vale na hora, menos a porta e as métricas, que esperam o app reiniciar. O arquivo é regravado com recuo de 2 espaços, então pode aparecer no Git. O comando, a pasta e o `env` só mudam na própria máquina.
+
+Limpar logs, encerrar um processo e parar vários apps pedem confirmação. Tudo o que se faz pelo painel fica em **Eventos › Feito pelo painel**, com o nome de quem fez.
 
 ## Logs
 
 Clique no nome de um projeto para ver todos os apps dele juntos, ou marque os apps que quiser. A escolha fica guardada no navegador. A mesma tela, só com um app, está na aba **Logs** dele.
 
-Há três formas de ver, e a escolhida fica guardada:
+Há cinco formas de ver, e a escolhida fica guardada:
 
 - **Corrido**: como no terminal. A hora e o app à esquerda, e o texto inteiro ao lado, com os erros em vermelho.
+- **Lado a lado**: um quadro para cada app, com a pausa e os botões dele.
 - **Detalhado**: uma linha para cada registro, com nível, status e duração em colunas.
 - **Rotas**: chamadas, falhas, média e p95 de cada rota. O p95 é o tempo que 95 de cada 100 chamadas não passaram.
+- **Histórico**: busca nos arquivos inteiros, inclusive nos antigos que não aparecem ao vivo. Abra um resultado para ver as linhas em volta. Também mostra os arquivos, para baixar ou limpar.
 
 No **Detalhado**, o painel entende o que cada linha diz. Ele reconhece NestJS, JSON (pino e winston), Python, .NET, linhas que começam com data e nível, e chamadas HTTP como `GET /api/pedidos 200 35ms`. Uma linha em outro formato aparece como foi escrita. Não precisa mudar nada no app.
 
 - **Busca**: várias palavras valem juntas, `-palavra` exclui e `"entre aspas"` busca o trecho exato.
+- **Botões no canto**: pausar, quebrar as linhas longas, baixar o que está na tela e tela cheia.
 - **Colunas do tempo**, no Detalhado e em Rotas: clique em uma para ver só aquele trecho.
 - **Clique em uma linha**, no Detalhado, para ver o texto inteiro e a pilha, copiar, mostrar só linhas como ela ou escondê-las. Serve para tirar da frente uma rota que se repete o tempo todo. O filtro fica visível no topo, e um clique o desfaz.
 - **Rolar para cima** pausa. **Voltar ao vivo** vai para o final.
 
-Quedas e reinícios do app aparecem no meio das linhas, no horário em que aconteceram. A tela, a busca e as rotas usam só o que o navegador recebeu: as últimas 1.000 linhas de cada arquivo e o que chegar depois.
+Quedas e reinícios do app aparecem no meio das linhas, no horário em que aconteceram. Fora do **Histórico**, tudo usa só o que o navegador recebeu: as últimas 1.000 linhas de cada arquivo e o que chegar depois.
 
 ## Problemas
 
@@ -106,12 +133,14 @@ O mesmo aviso não se repete em menos de 5 minutos.
 | CPU, memória, processador e versões do computador | Sim | Não |
 | Eventos, como quedas | Sim | 30 dias |
 | Erros achados no log, com a pilha e até 20 linhas anteriores | Sim | 30 dias desde a última vez |
-| O resto do log | Só o dos apps abertos na página | Não |
+| O resto do log | Só o dos apps abertos na página, e o que você buscar ou baixar | Não |
+| Configurações do app, como porta e limite de memória | Sim | Não |
+| O que cada pessoa fez pelo painel | – | 30 dias |
 | `env` do `pmx.json` | Não | Não |
 
 Se os seus apps escrevem senhas ou dados de clientes nas mensagens de erro, eles vão junto para o banco e para o webhook.
 
-O painel só age sobre apps já cadastrados na máquina, e só executa as ações que o próprio app criou. Não há como enviar um comando novo por ele.
+O painel só age sobre apps já cadastrados na máquina, e só executa as ações que o próprio app criou. Não há como enviar um comando novo por ele, nem encerrar um processo que não seja do app, nem ler um arquivo que não seja do log dele.
 
 ## Deixar na internet
 
@@ -125,7 +154,7 @@ Sem https, o `pmx link` recusa endereços de fora do próprio computador, porque
 
 O banco guarda só o hash das senhas, dos logins e dos tokens. Dez senhas erradas seguidas bloqueiam novas tentativas por 15 minutos.
 
-Se um token vazar, use **Token**, no quadro do servidor, e gere outro: o antigo para de valer na hora. Trocar a senha tira da conta os outros navegadores.
+Se um token vazar, use **⋯ › Gerar outro token**, no quadro do servidor: o antigo para de valer na hora. Trocar a senha tira da conta os outros navegadores.
 
 ## Atualizar
 

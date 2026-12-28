@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import type { FastifyBaseLogger } from "fastify";
 import type { WebSocket } from "ws";
-import { CLOSE_CODES, HEARTBEAT_MS, LINK_PROTOCOL, type AgentMessage, type LinkAction, type LinkApp, type LinkIssue, type LinkSystem, type PanelMessage } from "../../../src/shared/link.ts";
-import type { AppEvent } from "../../../src/shared/protocol.ts";
+import { CLOSE_CODES, HEARTBEAT_MS, LINK_PROTOCOL, type AgentMessage, type LinkAction, type LinkApp, type LinkIssue, type LinkManage, type LinkSystem, type PanelMessage } from "../../../src/shared/link.ts";
+import type { AppEvent, AppSettings } from "../../../src/shared/protocol.ts";
 import { MAX_LOGS, type LiveMessage, type LogTarget, type MachineInfo, type PageMessage } from "../../shared/api.ts";
 import { hashSecret } from "../auth/secrets.ts";
 import type { OpenSession, Sessions } from "../auth/Sessions.ts";
@@ -10,7 +10,7 @@ import type { Database } from "../database.ts";
 import type { Machine } from "../generated/client.ts";
 import type { IssueStore } from "./IssueStore.ts";
 import type { Notifier } from "./Notifier.ts";
-import { number, readApps, readEvents, readIssues, readKey, readLogLines, readOutput, readRun, readSystem, text } from "./readState.ts";
+import { number, readApps, readEvents, readIssues, readKey, readLogLines, readManage, readOutput, readRun, readSystem, text } from "./readState.ts";
 import type { Recorder } from "./Recorder.ts";
 
 const HELLO_TIMEOUT_MS = 10_000;
@@ -204,6 +204,9 @@ export class Hub {
     } else if (message.type === "run") {
       const id = String(message.id);
       send<LiveMessage>(page.socket, { type: "result", id, ...(await this.run(page, message)) });
+    } else if (message.type === "manage") {
+      const id = String(message.id);
+      send<LiveMessage>(page.socket, { type: "result", id, ...(await this.manage(page, message)) });
     }
   }
 
@@ -212,7 +215,9 @@ export class Hub {
     const agent = this.agentOf(page, machineId);
     if (!agent) return failed("A máquina está desconectada.");
     this.log.info({ user: page.session.user.id, machineId, method, keys }, "ação");
-    return this.ask(agent, (id) => ({ type: "action", id, method, keys }));
+    const result = await this.ask(agent, (id) => ({ type: "action", id, method, keys }));
+    await this.audit(page, machineId, keys, method, undefined, result);
+    return result;
   }
 
   /** Só o que o app ofereceu: a página não consegue executar outra coisa nele. */
@@ -224,7 +229,30 @@ export class Hub {
     const inside = agent.apps.find((a) => a.key === key)?.inside;
     if (!inside || (request.type === "action" && !inside.actions.includes(request.name))) return failed("O app não oferece isto agora.");
     this.log.info({ user: page.session.user.id, machineId, key, run: request }, "ação do app");
-    return this.ask(agent, (id) => ({ type: "run", id, key, run: request }));
+    const result = await this.ask(agent, (id) => ({ type: "run", id, key, run: request }));
+    await this.audit(page, machineId, [key], request.type, request.type === "action" ? request.name : request.kind, result);
+    return result;
+  }
+
+  private async manage(page: Page, { machineId, key, manage }: PageMessage & { type: "manage" }): Promise<Result> {
+    const request = readManage(manage);
+    if (!request || !readKey(key)) return failed("Pedido inválido.");
+    const agent = this.agentOf(page, machineId);
+    if (!agent) return failed("A máquina está desconectada.");
+    const app = agent.apps.find((a) => a.key === key);
+    // Um agente antigo ignoraria o pedido, e a pessoa esperaria à toa.
+    if (!app?.settings) return failed(app ? "Atualize o PMX desta máquina para usar isto." : "App não encontrado.");
+    const result = await this.ask(agent, (id) => ({ type: "manage", id, key, manage: request }));
+    if (!READ_ONLY.includes(request.type)) await this.audit(page, machineId, [key], request.type, describeManage(request, app.settings), result);
+    return result;
+  }
+
+  /** Guarda quem fez o quê. Uma falha aqui não pode esconder a resposta da ação. */
+  private async audit(page: Page, machineId: string, keys: string[], action: string, detail: string | undefined, { errors }: Result): Promise<void> {
+    // A máquina responde "projeto/app: motivo", então cada app fica só com o dele.
+    const problemOf = (key: string) => (keys.length === 1 ? errors[0] : errors.find((e) => e.startsWith(`${key}: `)));
+    const data = keys.map((key) => ({ machineId, userName: page.session.user.name, key, action, detail, problem: problemOf(key) }));
+    await this.db.activity.createMany({ data }).catch((e) => this.log.error(e));
   }
 
   private async ask(agent: Agent, message: (id: string) => PanelMessage): Promise<Result> {
@@ -302,6 +330,18 @@ export class Hub {
     this.updateWatches();
     await this.recheckSessions();
   }
+}
+
+/** Consultas, que não mudam nada. */
+const READ_ONLY: Array<LinkManage["type"]> = ["log-files", "search-logs", "read-log"];
+const SETTING_NAMES: Record<keyof AppSettings, string> = { autorestart: "reinício automático", metrics: "métricas", port: "porta", health: "saúde", maxMemory: "limite de memória", restartAt: "reinício diário" };
+
+/** Só o que mudou nas configurações, ou o processo encerrado. */
+function describeManage(request: LinkManage, old: AppSettings): string | undefined {
+  if (request.type === "kill-process") return `PID ${request.pid}`;
+  if (request.type !== "settings") return undefined;
+  const say = (value: AppSettings[keyof AppSettings]) => (value === true ? "sim" : value === false ? "não" : (value ?? "desligado"));
+  return (Object.keys(SETTING_NAMES) as Array<keyof AppSettings>).filter((name) => request.settings[name] !== old[name]).map((name) => `${SETTING_NAMES[name]}: ${say(request.settings[name])}`).join(", ") || "sem mudanças";
 }
 
 const failed = (error: string): Result => ({ errors: [error] });

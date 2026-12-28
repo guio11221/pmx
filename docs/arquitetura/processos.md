@@ -30,13 +30,15 @@ flowchart LR
   a["cmd"] --> b["node<br/>npm"] --> c["cmd"] --> d["node<br/>servidor"]
 ```
 
-Encerrar apenas o primeiro deixaria o servidor órfão, segurando a porta. Por isso o PMX lê os processos do Windows a cada 5 segundos e mantém a lista de descendentes de cada app. Um filho continua conhecido mesmo que o pai morra.
+Encerrar apenas o primeiro deixaria o servidor órfão, segurando a porta. Por isso o PMX lê os processos do computador a cada 5 segundos e mantém a lista de descendentes de cada app. Um filho continua conhecido mesmo que o pai morra.
 
-Para parar, ele encerra todos e lê de novo, até não sobrar nenhum.
+No Linux, um processo que perde o pai é adotado pelo init, e o parentesco se perde. Por isso cada app roda em uma sessão própria: um órfão da mesma sessão continua sendo do app.
+
+Para parar, ele encerra todos e lê de novo, até não sobrar nenhum. No Linux, primeiro pede com SIGTERM. Quem não terminar em cerca de 5 segundos é encerrado à força.
 
 ### PIDs reaproveitados
 
-O Windows entrega o PID de um processo morto a outro novo. Para não encerrar o programa errado, o PMX identifica cada processo pelo PID **e** pela hora de criação, e só aceita como filho quem nasceu enquanto o pai estava vivo.
+O sistema entrega o PID de um processo morto a outro novo. Para não encerrar o programa errado, o PMX identifica cada processo pelo PID **e** pela hora de criação, e só aceita como filho quem nasceu enquanto o pai estava vivo.
 
 ## Se o daemon cair
 
@@ -57,5 +59,5 @@ Um app que morreu enquanto não havia daemon aparece como parado, com o motivo.
 
 ## Limitações
 
-- **Encerramento à força:** o Windows não tem um equivalente ao SIGTERM para apps sem janela, então o app não é avisado antes de parar.
+- **Encerramento à força, no Windows:** ele não tem um equivalente ao SIGTERM para apps sem janela, então o app não é avisado antes de parar.
 - **Processos muito breves:** se um processo nasce, cria um filho e morre entre duas leituras, esse filho pode não ser reconhecido.

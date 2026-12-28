@@ -5,15 +5,28 @@ import { parseMemory } from "../config/memory.ts";
 import type { AppConfig } from "../config/types.ts";
 import type { AppDetails, AppEvent, AppStatus, AppView, EventType } from "../shared/protocol.ts";
 import type { AppLogs } from "../storage/AppLogs.ts";
-import type { PortsByPid } from "../system/PortScanner.ts";
-import type { ProcessReader } from "../system/ProcessReader.ts";
 import { ProcessTree } from "../system/ProcessTree.ts";
-import type { ProcessSnapshot } from "../system/types.ts";
+import type { PortsByPid, ProcessReader, ProcessSnapshot } from "../system/types.ts";
 import type { AppLauncher } from "./AppLauncher.ts";
 import { HealthProbe } from "./HealthProbe.ts";
 import { MetricsHistory } from "./MetricsHistory.ts";
 import { RestartPolicy } from "./RestartPolicy.ts";
 import type { SavedApp } from "./StateStore.ts";
+
+/** Depois de o computador dormir, um horário que passou faz tempo não vale mais. */
+const LATE_MS = 5 * 60_000;
+
+/** Se `time`, como "04:00", aconteceu entre os dois momentos. */
+export function passed(time: string, since: number, now: number): boolean {
+  const [hours, minutes] = time.split(":").map(Number);
+  // Logo depois da meia-noite, o horário pode ter sido o de ontem.
+  return [0, -1].some((day) => {
+    const date = new Date(now);
+    date.setDate(date.getDate() + day);
+    const due = date.setHours(hours!, minutes, 0, 0);
+    return due > since && due <= now && now - due < LATE_MS;
+  });
+}
 
 /** O que um app precisa do resto do daemon. */
 export interface AppServices {
@@ -114,7 +127,7 @@ export class ManagedApp {
       healthUrl: current && healthUrl(current.app),
       outLogPath: this.logs.out.path,
       errorLogPath: this.logs.error.path,
-      processes: this.tree.processes.map(({ pid, name, memoryBytes }) => ({ pid, name, memoryBytes })),
+      processes: this.tree.processes.map(({ pid, name, memoryBytes, parentPid, createdAt }) => ({ pid, name, memoryBytes, parentPid, cpuPercent: this.tree.cpuPercentOf(pid), startedAt: createdAt })),
       peakMemoryBytes: this.metrics.peakMemoryBytes,
       samples: this.metrics.samples,
     };
@@ -147,6 +160,39 @@ export class ManagedApp {
       this.restarts++;
       await this.launchFresh(env);
     });
+  }
+
+  /** Reinicia se o horário do reinício diário acabou de passar. */
+  async restartIfDue(since: number, now: number): Promise<void> {
+    const at = this.config?.restartAt;
+    if (!at || !this.isOnline || !passed(at, since, now)) return;
+    await this.enqueue(async () => {
+      if (!this.isOnline) return;
+      this.services.projects.getApp(this.key);
+      await this.halt(`reinício diário das ${at}`);
+      this.restarts++;
+      await this.launchFresh(this.env);
+    });
+  }
+
+  /** A configuração mudou com o app rodando. A porta e o módulo só mudam no próximo início. */
+  applySettings(): void {
+    if (!this.isOnline) return;
+    const { app } = this.services.projects.getApp(this.key);
+    const url = healthUrl(app);
+    if (this.probe?.url !== url) this.probe = url ? new HealthProbe(url) : undefined;
+    this.config = app;
+  }
+
+  resetRestarts(): void {
+    this.restarts = 0;
+    this.services.onChange();
+  }
+
+  /** Encerra um processo da árvore. Se era o principal, vale o mesmo que uma queda. */
+  killProcess(pid: number): void {
+    if (!this.owns(pid)) throw new Error(`O processo ${pid} não é mais deste app.`);
+    process.kill(pid);
   }
 
   /**
@@ -304,7 +350,7 @@ export class ManagedApp {
   }
 
   /** Para tudo. Precisa rodar dentro da fila. */
-  private async halt(): Promise<void> {
+  private async halt(reason = "parado"): Promise<void> {
     clearTimeout(this.restartTimer);
     const wasActive = this.isActive; // Inclui quem esperava para reiniciar.
     this.child = undefined; // Faz o watchExit ignorar esta saída.
@@ -317,7 +363,7 @@ export class ManagedApp {
     this.tree = new ProcessTree();
     this.status = "stopped";
     this.error = undefined;
-    if (wasActive) this.record("stopped", "parado");
+    if (wasActive) this.record("stopped", reason);
     this.services.onChange();
   }
 

@@ -1,5 +1,5 @@
-import type { LinkApp, LinkIssue, LinkLogLine, LinkSystem } from "../../../src/shared/link.ts";
-import type { AppEvent, AppInside, HttpUsage, InsideRequest } from "../../../src/shared/protocol.ts";
+import type { LinkApp, LinkIssue, LinkLogLine, LinkManage, LinkSystem } from "../../../src/shared/link.ts";
+import type { AppEvent, AppInside, AppSettings, HttpUsage, InsideRequest } from "../../../src/shared/protocol.ts";
 
 /**
  * Confere o que vem de uma máquina antes de guardar e repassar. Quem tem um token pode enviar
@@ -42,9 +42,13 @@ export function readApps(value: unknown): LinkApp[] {
       cwd: optional(app.cwd, text),
       maxMemoryBytes: optional(app.maxMemoryBytes, number),
       peakMemoryBytes: number(app.peakMemoryBytes),
-      processes: list(app.processes, MAX_ITEMS).map((p) => ({ pid: number(p.pid), name: text(p.name), memoryBytes: number(p.memoryBytes) })),
+      processes: list(app.processes, MAX_ITEMS).map((p) => ({
+        pid: number(p.pid), name: text(p.name), memoryBytes: number(p.memoryBytes),
+        parentPid: optional(p.parentPid, number), cpuPercent: optional(p.cpuPercent, number), startedAt: optional(p.startedAt, number),
+      })),
       samples: list(app.samples, MAX_ITEMS).map((s) => ({ at: number(s.at), cpuPercent: number(s.cpuPercent), memoryBytes: number(s.memoryBytes) })),
       inside: readInside(app.inside),
+      settings: readSettings(app.settings),
     }];
   });
 }
@@ -88,6 +92,40 @@ export function readRun(value: unknown): InsideRequest | undefined {
   if (run?.type === "action" && typeof run.name === "string" && run.name.length <= MAX_NAME) return { type: "action", name: run.name };
   if (run?.type === "profile" && (run.kind === "cpu" || run.kind === "memory")) return { type: "profile", kind: run.kind };
   return undefined;
+}
+
+function readSettings(value: unknown): AppSettings | undefined {
+  const [settings] = list([value], 1);
+  const field = (item: unknown) => (typeof item === "string" && item ? text(item) : undefined);
+  return settings && {
+    autorestart: settings.autorestart !== false,
+    metrics: settings.metrics !== false,
+    port: optional(settings.port, number),
+    health: field(settings.health),
+    maxMemory: field(settings.maxMemory),
+    restartAt: field(settings.restartAt),
+  };
+}
+
+/** O que uma página pede sobre um app. Os valores das configurações são conferidos pela máquina. */
+export function readManage(value: unknown): LinkManage | undefined {
+  const [manage] = list([value], 1);
+  switch (manage?.type) {
+    case "reset":
+    case "clear-logs":
+    case "log-files": return { type: manage.type };
+    case "kill-process": return Number.isInteger(manage.pid) ? { type: "kill-process", pid: number(manage.pid) } : undefined;
+    case "settings": {
+      const settings = readSettings(manage.settings);
+      return settings && { type: "settings", settings };
+    }
+    case "search-logs": {
+      const query = clean(manage.query, 200).trim();
+      return query ? { type: "search-logs", query, onlyErrors: manage.onlyErrors === true, skip: Math.floor(number(manage.skip)) } : undefined;
+    }
+    case "read-log": return { type: "read-log", name: clean(manage.name, 300), offset: Math.floor(number(manage.offset)) };
+    default: return undefined;
+  }
 }
 
 export function readOutput(value: unknown): string | undefined {

@@ -1,11 +1,12 @@
 import http from "node:http";
 import { text } from "node:stream/consumers";
+import { listenAlone } from "../system/listenAlone.ts";
 import type { DaemonReply, DaemonRequest } from "../shared/protocol.ts";
 
 /**
- * Recebe os pedidos da CLI por HTTP em um named pipe.
+ * Recebe os pedidos da CLI por HTTP em um canal local.
  *
- * Um pipe, e não uma porta, porque o daemon executa comandos: assim nenhum site aberto no
+ * Um canal local, e não uma porta, porque o daemon executa comandos: assim nenhum site aberto no
  * navegador nem outra máquina da rede consegue falar com ele.
  */
 export class DaemonServer {
@@ -27,12 +28,6 @@ export class DaemonServer {
 
   /** Devolve `false` se outro daemon já estiver no ar. */
   listen(): Promise<boolean> {
-    return new Promise((resolve, reject) => {
-      this.server.once("error", (e: NodeJS.ErrnoException) => {
-        if (e.code === "EADDRINUSE") resolve(false);
-        else reject(e);
-      });
-      this.server.listen(this.pipe, () => resolve(true));
-    });
+    return listenAlone(this.server, this.pipe);
   }
 }

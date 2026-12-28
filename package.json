@@ -2,13 +2,14 @@
   "name": "pmx",
   "version": "0.4.0",
   "private": true,
-  "description": "PMX — Process Manager X: gerenciador de projetos em desenvolvimento para Windows",
+  "description": "PMX — Process Manager X: gerenciador de projetos em desenvolvimento para Windows e Linux",
   "type": "module",
   "bin": {
     "pmx": "dist/cli/main.js"
   },
   "os": [
-    "win32"
+    "win32",
+    "linux"
   ],
   "engines": {
     "node": ">=22.18"

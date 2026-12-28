@@ -41,7 +41,7 @@ Sem alvo, `pmx logs` mostra todos os apps.
 
 ## Onde ficam
 
-Em `%USERPROFILE%\.pmx\logs\<projeto>\`:
+Em `%USERPROFILE%\.pmx\logs\<projeto>\`, ou em `~/.pmx/logs/<projeto>/` no Linux:
 
 - `<app>-out.log`: saída normal
 - `<app>-error.log`: erros
