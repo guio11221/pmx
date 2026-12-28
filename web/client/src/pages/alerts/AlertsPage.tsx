@@ -4,6 +4,7 @@ import { PageHead } from "@/components/PageHead.tsx";
 import { Panel, Waiting } from "@/components/Panel.tsx";
 import { api } from "@/lib/api.ts";
 import { useApi } from "@/lib/useApi.ts";
+import { LimitsPanel } from "./LimitsPanel.tsx";
 
 const CHOICES: Array<{ name: "crashed" | "gaveUp" | "unhealthy" | "issue" | "offline"; label: string; hint: string }> = [
   { name: "crashed", label: "Reinício automático", hint: "Um app caiu e o PMX o reiniciou." },
@@ -37,6 +38,7 @@ export function AlertsPage(): ReactNode {
   const test = () => run(async () => { await save(); await api("POST", "/api/alerts/test"); return "Teste enviado. Confira se chegou."; });
 
   return (
+    <>
     <form onSubmit={submit}>
       <PageHead title="Avisos" note="Uma mensagem no Slack, no Discord ou onde você quiser quando algo der errado" />
       <div className="two">
@@ -67,5 +69,7 @@ export function AlertsPage(): ReactNode {
         </Panel>
       </div>
     </form>
+    <LimitsPanel />
+    </>
   );
 }

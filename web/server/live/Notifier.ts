@@ -1,7 +1,8 @@
 import type { AppEvent } from "../../../src/shared/protocol.ts";
-import type { AlertSettings } from "../../shared/api.ts";
+import type { AlertSettings, LimitMetric, OverLimit } from "../../shared/api.ts";
 import type { Database } from "../database.ts";
 import type { Issue, Machine } from "../generated/client.ts";
+import type { LimitChanges } from "./LimitWatcher.ts";
 
 /** O mesmo aviso não se repete antes disso: um app que cai sem parar geraria uma enxurrada. */
 const REPEAT_MS = 5 * 60_000;
@@ -15,6 +16,14 @@ const EVENTS: Partial<Record<AppEvent["type"], { setting: "crashed" | "gaveUp" |
   "gave-up": { setting: "gaveUp", text: "caiu demais e ficou parado" },
   failed: { setting: "gaveUp", text: "não iniciou" },
   unhealthy: { setting: "unhealthy", text: "parou de responder" },
+};
+
+const round = (value: number): string => value.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+const LIMITS: Record<LimitMetric, { name: string; format: (value: number) => string }> = {
+  cpu: { name: "CPU", format: (value) => `${round(value)}%` },
+  memory: { name: "Memória", format: (value) => `${Math.round(value).toLocaleString("pt-BR")} MB` },
+  latency: { name: "Tempo de resposta p95", format: (value) => `${Math.round(value).toLocaleString("pt-BR")} ms` },
+  errors: { name: "Erros", format: round },
 };
 
 export const DEFAULT_ALERTS: AlertSettings = { crashed: true, gaveUp: true, unhealthy: true, issue: true, offline: true, offlineSeconds: 120 };
@@ -46,6 +55,16 @@ export class Notifier {
   /** `app`: "projeto/app". */
   issues(machine: OwnedMachine, issues: Array<Pick<Issue, "id" | "title" | "source"> & { app: string }>): void {
     for (const { id, app, title, source } of issues) this.notify(machine, "issue", id, `Erro novo em ${app}: ${title}${source ? ` (${source})` : ""}`);
+  }
+
+  limits(machine: OwnedMachine, { passed, cleared }: LimitChanges): void {
+    const describe = ({ key, metric, value, max, minutes }: OverLimit, result: string) => {
+      const { name, format } = LIMITS[metric];
+      return `${key} ${result}. ${name}: ${format(value)} ${metric === "errors" ? "em" : "de média em"} ${minutes} min, com limite de ${format(max)}`;
+    };
+    // Quem não quer este aviso apaga o limite, então não há outra chave para desligá-lo.
+    for (const over of passed) this.notify(machine, undefined, `limit ${over.key} ${over.metric}`, describe(over, "passou do limite"));
+    for (const over of cleared) this.notify(machine, undefined, `normal ${over.key} ${over.metric}`, describe(over, "voltou ao normal"));
   }
 
   online(machine: OwnedMachine): void {
@@ -85,14 +104,14 @@ export class Notifier {
     return saved ? { ...saved, webhookUrl: saved.webhookUrl ?? undefined } : DEFAULT_ALERTS;
   }
 
-  private notify(machine: OwnedMachine, setting: keyof typeof DEFAULT_ALERTS, id: string, text: string): void {
+  private notify(machine: OwnedMachine, setting: keyof typeof DEFAULT_ALERTS | undefined, id: string, text: string): void {
     const key = `${machine.id} ${id}`;
     const now = Date.now();
     if (now - (this.sentAt.get(key) ?? 0) < REPEAT_MS) return;
     for (const [old, at] of this.sentAt) if (now - at > REPEAT_MS) this.sentAt.delete(old);
     this.sentAt.set(key, now);
     void this.settings(machine.userId)
-      .then((settings) => (settings[setting] && settings.webhookUrl ? sendWebhook(settings.webhookUrl, `[${machine.name}] ${text}`) : undefined))
+      .then((settings) => ((!setting || settings[setting]) && settings.webhookUrl ? sendWebhook(settings.webhookUrl, `[${machine.name}] ${text}`) : undefined))
       .catch(this.onError);
   }
 }

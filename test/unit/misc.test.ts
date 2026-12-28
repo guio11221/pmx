@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
+import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
+import { readDisks } from "../../src/agent/DiskReader.ts";
 import { parseStartArgs } from "../../src/cli/commands/StartCommand.ts";
 import { RestartPolicy } from "../../src/daemon/RestartPolicy.ts";
 import { parseSockets } from "../../src/system/LinuxPortScanner.ts";
@@ -54,4 +56,11 @@ test("start: distingue app novo de alvo cadastrado", () => {
   assert.deepEqual(parse("npm", "--name", "web", "--port", "3000", "--", "run", "dev"), expected);
   assert.deepEqual(parse("npm", "--name", "web", "--port", "3000", "run", "dev"), expected);
   assert.throws(() => parse("--name", "web"), /Falta o comando/);
+});
+
+test("discos: um item por disco, e uma pasta que não existe não atrapalha as outras", async () => {
+  const disks = await readDisks([os.tmpdir(), path.join(os.tmpdir(), "."), path.join(os.tmpdir(), "não-existe")]);
+  assert.equal(disks.length, 1);
+  assert.ok(path.isAbsolute(disks[0]!.name));
+  assert.ok(disks[0]!.usedBytes > 0 && disks[0]!.usedBytes <= disks[0]!.totalBytes);
 });

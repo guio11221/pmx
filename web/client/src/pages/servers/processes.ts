@@ -1,7 +1,8 @@
 import type { Kind } from "@/lib/appStatus.ts";
 import { statusOf } from "@/lib/appStatus.ts";
 import { splitKey } from "@/lib/format.ts";
-import type { PlacedApp } from "@/lib/target.ts";
+import type { IssueInfo } from "@web/api.ts";
+import { targetId, targetOf, type PlacedApp } from "@/lib/target.ts";
 
 /** Regras da tabela de processos: filtrar, ordenar e agrupar. */
 
@@ -17,6 +18,11 @@ export interface Sorting {
 export interface Row extends PlacedApp {
   id: string;
   issues: number;
+}
+
+export function toRows(apps: PlacedApp[], issues: IssueInfo[]): Row[] {
+  const counts = Map.groupBy(issues, targetId);
+  return apps.map((placed) => { const id = targetId(targetOf(placed)); return { ...placed, id, issues: counts.get(id)?.length ?? 0 }; });
 }
 
 const FILTERS: Record<StatusFilter, (kind: Kind, row: Row) => boolean> = {

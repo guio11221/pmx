@@ -46,6 +46,20 @@ figcaption > :last-child { margin-left: auto; }
 .bars i[data-empty] { border-radius: 0; background: var(--rule-strong); }
 .bars-chart .bars { height: 116px; }
 
+/* Disponibilidade */
+.uptime-bars { position: relative; display: flex; gap: 2px; height: 30px; }
+.uptime-bars > span { flex: 1; border-radius: 2px; }
+.uptime-bars [data-level="up"] { background: var(--good); }
+.uptime-bars [data-level="shaky"] { background: var(--wait); }
+.uptime-bars [data-level="error"] { background: var(--bad); }
+.uptime-periods { display: flex; flex-wrap: wrap; gap: 8px 40px; }
+.uptime-periods dd { font: 600 22px/1.3 var(--display); }
+.uptime-list { display: grid; gap: 14px; }
+.uptime-list p:first-child { display: flex; align-items: baseline; gap: 8px; margin-bottom: 6px; }
+.uptime-list strong { margin-left: auto; font-variant-numeric: tabular-nums; }
+.uptime-list .uptime-bars { height: 18px; }
+.uptime-list li:not(:last-child) .chart-axis { display: none; }
+
 /* Tela Apps */
 .app-day > header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
 .app-day > header > :last-child { margin-left: auto; }

@@ -68,6 +68,7 @@ setInterval(() => { console.log("antes"); boom(); console.log("depois"); }, 400)
     await until("aviso", () => received.some((t) => /^\[Notebook\] Erro novo em loja-virtual\/ruim: RangeError/.test(t)));
     assert.equal(received.filter((t) => t.includes("Erro novo")).length, 1);
     assert.ok(page.machine(machine.id)!.system!.totalMemoryBytes > 1e9);
+    await until("discos", () => (page.machine(machine.id)!.system!.disks?.length ?? 0) > 0);
 
     const { body: hours } = await panel.request("GET", "/api/hours?days=1", { cookie });
     assert.ok((hours as AppHours[])[0]!.hours.at(-1)!.errors > 3);

@@ -7,6 +7,7 @@ import { PageHead } from "@/components/PageHead.tsx";
 import { Panel, Waiting } from "@/components/Panel.tsx";
 import { Stat } from "@/components/Stat.tsx";
 import { count } from "@/lib/format.ts";
+import { serverPath } from "@/lib/route.ts";
 import { placedApps } from "@/lib/target.ts";
 import { useApi } from "@/lib/useApi.ts";
 import { usePanel } from "@/live/PanelContext.ts";
@@ -44,7 +45,7 @@ export function OverviewPage(): ReactNode {
             <ul className="server-list">
               {machines.map((machine) => (
                 <li key={machine.id}>
-                  <header><h3>{machine.name}</h3><ServerStatus machine={machine} /></header>
+                  <header><h3><a href={serverPath(machine.id)}>{machine.name}</a></h3><ServerStatus machine={machine} /></header>
                   <ServerMeters machine={machine} />
                 </li>
               ))}

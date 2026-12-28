@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Icon } from "@/components/Icon.tsx";
 import { splitKey } from "@/lib/format.ts";
-import type { Route } from "@/lib/route.ts";
+import { projectPath, serverPath, type Route } from "@/lib/route.ts";
 import { usePanel } from "@/live/PanelContext.ts";
 
 interface Props {
@@ -29,8 +29,10 @@ function Trail({ route }: { route: Route }): ReactNode {
   const steps: Array<{ label: string; href?: string }> = [];
   if (route.page === "app") {
     const { project, name } = splitKey(route.key);
-    steps.push({ label: machines.find((m) => m.id === route.machineId)?.name ?? "Processos", href: "#/servers" }, { label: project }, { label: name });
+    steps.push({ label: machines.find((m) => m.id === route.machineId)?.name ?? "Processos", href: serverPath(route.machineId) }, { label: project, href: projectPath(project) }, { label: name });
   } else if (route.page === "issue") steps.push({ label: "Problemas", href: "#/issues" }, { label: "Detalhes" });
+  else if (route.page === "server") steps.push({ label: "Processos", href: "#/servers" }, { label: machines.find((m) => m.id === route.id)?.name ?? "Servidor" });
+  else if (route.page === "project") steps.push({ label: "Processos", href: "#/servers" }, { label: route.project });
   return (
     <nav className="trail" aria-label="Você está em">
       <ol>{steps.map(({ label, href }, i) => <li key={i} aria-current={i === steps.length - 1 ? "page" : undefined}>{href ? <a href={href}>{label}</a> : label}</li>)}</ol>

@@ -1,5 +1,5 @@
 import type { LinkAction, LinkApp, LinkLogLine, LinkManage, LinkSystem } from "../../src/shared/link.ts";
-import type { AppEvent, InsideRequest } from "../../src/shared/protocol.ts";
+import type { AppEvent, EventType, InsideRequest } from "../../src/shared/protocol.ts";
 
 /** O contrato entre o servidor do painel e a página. */
 
@@ -41,6 +41,33 @@ export interface MachineInfo {
   apps: LinkApp[];
   /** Do mais antigo para o mais novo. */
   events: AppEvent[];
+  /** Apps que passaram de um limite de consumo e ainda não voltaram ao normal. */
+  overLimits: OverLimit[];
+}
+
+/** "memory" em MB, "latency" é o p95 em ms, e "errors", os erros somados no período. */
+export type LimitMetric = "cpu" | "memory" | "latency" | "errors";
+
+/** O maior período de um limite. */
+export const MAX_LIMIT_MINUTES = 60;
+
+/** GET e PUT /api/limits, com a lista inteira. Sem `machineId` e `key`, vale para os apps sem um limite próprio. */
+export interface LimitRule {
+  metric: LimitMetric;
+  max: number;
+  /** O período da média ou, nos erros, da soma. */
+  minutes: number;
+  machineId?: string;
+  key?: string;
+}
+
+export interface OverLimit {
+  key: string;
+  metric: LimitMetric;
+  value: number;
+  max: number;
+  minutes: number;
+  since: number;
 }
 
 export type HistoryRange = "1h" | "24h" | "7d" | "30d";
@@ -66,6 +93,48 @@ export interface History {
   stepMs: number;
   points: HistoryPoint[];
   events: AppEvent[];
+}
+
+export interface MachineHistoryPoint {
+  at: number;
+  cpuAverage: number;
+  cpuMax: number;
+  memoryMax: number;
+  memoryTotal: number;
+  /** Ocupação do disco mais cheio, de 0 a 100. */
+  diskMax?: number;
+}
+
+/** GET /api/machines/:id/usage?range=... */
+export interface MachineHistory {
+  from: number;
+  to: number;
+  stepMs: number;
+  points: MachineHistoryPoint[];
+}
+
+/** Segundos no ar e fora dele em uma hora. O tempo parado de propósito não entra. */
+export interface UptimeHour {
+  at: number;
+  up: number;
+  down: number;
+}
+
+/** GET /api/uptime?days=...: as horas sem medição ficam de fora. */
+export interface AppUptime {
+  machineId: string;
+  key: string;
+  hours: UptimeHour[];
+}
+
+/** GET /api/outages?machineId=...&key=...: do mais novo para o mais antigo. */
+export interface Outage {
+  from: number;
+  /** Ausente se nenhum evento disse que terminou. */
+  to?: number;
+  /** O que a começou. */
+  type: EventType;
+  detail?: string;
 }
 
 /** GET /api/activity: algo que alguém fez pelo painel. */

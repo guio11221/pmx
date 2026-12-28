@@ -66,6 +66,14 @@ export type LinkManage =
   | { type: "search-logs"; query: string; onlyErrors: boolean; skip: number }
   | { type: "read-log"; name: string; offset: number };
 
+/** Um disco onde há algum app, ou os dados do PMX. */
+export interface LinkDisk {
+  /** Onde ele está montado, como "C:\\" ou "/home". */
+  name: string;
+  usedBytes: number;
+  totalBytes: number;
+}
+
 /** O computador onde o PMX está. */
 export interface LinkSystem {
   cpuPercent: number;
@@ -76,6 +84,8 @@ export interface LinkSystem {
   os: string;
   node: string;
   uptimeMs: number;
+  /** Ausente em um PMX antigo. */
+  disks?: LinkDisk[];
 }
 
 /** Um erro que apareceu no log de um app desde o último envio. */

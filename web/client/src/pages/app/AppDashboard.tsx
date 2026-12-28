@@ -12,21 +12,25 @@ import { Stat } from "@/components/Stat.tsx";
 import { Status } from "@/components/Status.tsx";
 import { Table } from "@/components/Table.tsx";
 import { count, duration, megabytes, percent } from "@/lib/format.ts";
+import { describeLimit } from "@/lib/limits.ts";
 import { appPath } from "@/lib/route.ts";
 import { placedApps, targetOf, type PlacedApp } from "@/lib/target.ts";
 import { useApi } from "@/lib/useApi.ts";
 import { issuesOf, usePanel } from "@/live/PanelContext.ts";
+import { Availability } from "./Availability.tsx";
 import { Consumption } from "./Consumption.tsx";
 
 export function AppDashboard({ machine, app }: PlacedApp): ReactNode {
   const { machines, issuesVersion } = usePanel();
   const target = new URLSearchParams({ machineId: machine.id, key: app.key });
   const { data, problem } = useApi<AppHours[]>(`/api/hours?days=7&${target}`, issuesVersion);
+  const over = machine.overLimits.filter((o) => o.key === app.key);
   const week = data?.[0]?.hours ?? [];
   const elsewhere = placedApps(machines).filter((other) => other.app.key === app.key && other.machine.id !== machine.id);
   return (
     <>
       {app.error && <p className="problem">{app.error}</p>}
+      {over.length > 0 && <p className="problem">{`Acima do limite. ${over.map(describeLimit).join("\n")}`}</p>}
       <NowStats machine={machine} app={app} />
       <Consumption machine={machine} app={app} />
       {app.status === "online" && app.inside && (
@@ -35,6 +39,7 @@ export function AppDashboard({ machine, app }: PlacedApp): ReactNode {
         </Panel>
       )}
       <Panel title="Últimos 7 dias" tools={<HourLegend />}>{data ? <WeekMap points={week} /> : <Waiting problem={problem} />}</Panel>
+      <Availability machine={machine} app={app} />
       <div className="two">
         <Panel title="Erros nas últimas 24 horas" tools={<a href={appPath(machine.id, app.key, "issues")}>Ver problemas</a>}>{data ? <ErrorBars points={week} axis /> : <Waiting problem={problem} />}</Panel>
         <Panel title="Processos">

@@ -8,7 +8,8 @@ import { shortMs } from "@/components/MetricGrid.tsx";
 import { Status } from "@/components/Status.tsx";
 import { isActive } from "@/lib/appStatus.ts";
 import { count, duration, megabytes, percent, splitKey } from "@/lib/format.ts";
-import { appPath } from "@/lib/route.ts";
+import { describeLimit } from "@/lib/limits.ts";
+import { appPath, projectPath, serverPath } from "@/lib/route.ts";
 import { targetOf } from "@/lib/target.ts";
 import { usePanel } from "@/live/PanelContext.ts";
 import { useAppControls } from "@/live/useAppControls.ts";
@@ -65,7 +66,7 @@ export function ProcessTable({ groups, grouping, sorting, onSort, selected, onSe
         </thead>
         {groups.map((group) => (
           <tbody key={group.id}>
-            {group.title && <GroupRow title={group.title} rows={group.rows} selected={selected} onSelect={onSelect} />}
+            {group.title && <GroupRow title={group.title} href={grouping === "server" ? serverPath(group.id) : projectPath(group.id)} rows={group.rows} selected={selected} onSelect={onSelect} />}
             {group.rows.map((row) => <AppRow key={row.id} row={row} place={grouping === "server" ? splitKey(row.app.key).project : machines.length > 1 ? row.machine.name : ""} project={grouping === "none"} selected={selected.has(row.id)} opened={opened === row.id} onSelect={onSelect} />)}
           </tbody>
         ))}
@@ -74,7 +75,7 @@ export function ProcessTable({ groups, grouping, sorting, onSort, selected, onSe
   );
 }
 
-function GroupRow({ title, rows, selected, onSelect }: { title: string; rows: Row[]; selected: ReadonlySet<string>; onSelect: Props["onSelect"] }): ReactNode {
+function GroupRow({ title, href, rows, selected, onSelect }: { title: string; href: string; rows: Row[]; selected: ReadonlySet<string>; onSelect: Props["onSelect"] }): ReactNode {
   const { start, stop, restart, clearLogs } = useAppControls();
   const { showLogs } = usePanel();
   const running = rows.filter((r) => r.app.status === "online");
@@ -82,7 +83,7 @@ function GroupRow({ title, rows, selected, onSelect }: { title: string; rows: Ro
   return (
     <tr className="group-row">
       <td className="check"><Check label={`Selecionar ${title}`} ids={rows.map((r) => r.id)} selected={selected} onSelect={onSelect} /></td>
-      <th scope="rowgroup" colSpan={2}>{title}<small>{running.length} de {rows.length} rodando</small></th>
+      <th scope="rowgroup" colSpan={2}><a href={href}>{title}</a><small>{running.length} de {rows.length} rodando</small></th>
       <td data-column="cpu">{percent(sum((r) => r.app.cpuPercent))}</td>
       <td data-column="memory">{megabytes(sum((r) => r.app.memoryBytes))}</td>
       {COLUMNS.slice(4).map(({ id }) => <td key={id} data-column={id} />)}
@@ -108,6 +109,7 @@ function AppRow({ row, place, project, selected, opened, onSelect }: { row: Row;
   const usage = liveUsage(row);
   const span = liveSpan(machine);
   const names = splitKey(app.key);
+  const over = new Map(machine.overLimits.filter((o) => o.key === app.key).map((o) => [o.metric, describeLimit(o)]));
   const nearLimit = app.maxMemoryBytes !== undefined && app.memoryBytes > app.maxMemoryBytes * NEAR_LIMIT;
   const open = () => inspect(targetOf(row));
   const none = <span className="muted">–</span>;
@@ -120,11 +122,11 @@ function AppRow({ row, place, project, selected, opened, onSelect }: { row: Row;
         <small>{[project && names.project, place, app.ports.length > 0 && `:${app.ports.join(", :")}`].filter(Boolean).join(" · ")}</small>
       </td>
       <td data-column="status"><Status app={app} busy={busy.get(id)} />{app.error && <small className="row-error" title={app.error}>{app.error}</small>}</td>
-      <td data-column="cpu">{online ? <Spark value={percent(app.cpuPercent)}><Plot points={usage.cpu} span={span} max={usage.cpuMax} /></Spark> : none}</td>
-      <td data-column="memory">{online ? <Spark value={megabytes(app.memoryBytes)} bad={nearLimit} title={app.maxMemoryBytes ? `Limite de ${megabytes(app.maxMemoryBytes)}` : undefined}><Plot points={usage.memory} span={span} max={usage.memoryMax} /></Spark> : none}</td>
+      <td data-column="cpu">{online ? <Spark value={percent(app.cpuPercent)} bad={over.has("cpu")} title={over.get("cpu")}><Plot points={usage.cpu} span={span} max={usage.cpuMax} /></Spark> : none}</td>
+      <td data-column="memory">{online ? <Spark value={megabytes(app.memoryBytes)} bad={nearLimit || over.has("memory")} title={over.get("memory") ?? (app.maxMemoryBytes ? `Limite de ${megabytes(app.maxMemoryBytes)}` : undefined)}><Plot points={usage.memory} span={span} max={usage.memoryMax} /></Spark> : none}</td>
       <td data-column="loop">{inside ? shortMs(inside.loopDelayMs) : none}</td>
       <td data-column="requests">{inside?.http ? <>{count(inside.http.perMinute)}{inside.http.failuresPerMinute > 0 && <small className="bad" title="Respostas 5xx"> {count(inside.http.failuresPerMinute)} falhas</small>}</> : none}</td>
-      <td data-column="latency">{inside?.http?.p95Ms !== undefined ? shortMs(inside.http.p95Ms) : none}</td>
+      <td data-column="latency">{inside?.http?.p95Ms !== undefined ? <span className={over.has("latency") ? "bad" : undefined} title={over.get("latency")}>{shortMs(inside.http.p95Ms)}</span> : none}</td>
       <td data-column="uptime">{online && app.startedAt ? duration(machine.now - app.startedAt) : none}</td>
       <td data-column="restarts">{app.restarts ? count(app.restarts) : <span className="muted">0</span>}</td>
       <td data-column="issues">{issues ? <a className="bad" href={appPath(machine.id, app.key, "issues")} onClick={(e) => e.stopPropagation()}>{count(issues)}</a> : <span className="muted">0</span>}</td>

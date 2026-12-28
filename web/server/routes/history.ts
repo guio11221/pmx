@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import type { AppEvent } from "../../../src/shared/protocol.ts";
-import type { History, HistoryRange } from "../../shared/api.ts";
+import type { History, HistoryRange, MachineHistory } from "../../shared/api.ts";
 import type { Database } from "../database.ts";
 
 const MINUTE = 60;
@@ -44,6 +44,25 @@ export function historyRoutes(app: FastifyInstance, db: Database): void {
       }));
       result.events = events.reverse().map((e) => ({ app: key, at: e.at.getTime(), type: e.type as AppEvent["type"], detail: e.detail ?? undefined }));
       return result;
+    },
+  );
+
+  /** O consumo gravado do computador inteiro. */
+  app.get<{ Params: { id: string }; Querystring: { range: HistoryRange } }>(
+    "/api/machines/:id/usage",
+    { schema: { params, querystring: { type: "object", required: ["range"], properties: { range: { enum: Object.keys(RANGES) } } } } },
+    async (request): Promise<MachineHistory> => {
+      const { period, step } = RANGES[request.query.range];
+      const to = Date.now();
+      const from = new Date(to - period * 1000);
+      const rows = await db.$queryRaw<Array<{ at: Date; cpuAverage: number; cpuMax: number; memoryMax: bigint; memoryTotal: bigint; diskMax: number | null }>>`
+        SELECT date_bin(make_interval(secs => ${step}::int), u."at", 'epoch'::timestamptz) AS "at",
+               avg(u."cpuAverage") AS "cpuAverage", max(u."cpuMax") AS "cpuMax", max(u."memoryMax") AS "memoryMax", max(u."memoryTotal") AS "memoryTotal", max(u."diskMax") AS "diskMax"
+        FROM "MachineMetric" u JOIN "Machine" m ON m."id" = u."machineId"
+        WHERE m."id" = ${request.params.id}::uuid AND m."userId" = ${request.session!.user.id}::uuid AND u."at" >= ${from}
+        GROUP BY 1 ORDER BY 1`;
+      const points = rows.map((r) => ({ at: r.at.getTime(), cpuAverage: r.cpuAverage, cpuMax: r.cpuMax, memoryMax: Number(r.memoryMax), memoryTotal: Number(r.memoryTotal), diskMax: r.diskMax ?? undefined }));
+      return { from: from.getTime(), to, stepMs: step * 1000, points };
     },
   );
 }
