@@ -51,6 +51,11 @@
             "default": true,
             "description": "Reinicia o app se ele cair, até 5 vezes seguidas."
           },
+          "restartAt": {
+            "type": ["string", "null"],
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "description": "Reinicia o app todo dia neste horário, como \"04:00\", se ele estiver rodando. null desliga."
+          },
           "metrics": {
             "type": ["boolean", "null"],
             "default": true,

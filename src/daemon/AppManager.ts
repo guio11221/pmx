@@ -2,9 +2,7 @@ import type { ProjectRepository } from "../config/ProjectRepository.ts";
 import type { AppDetails, AppView } from "../shared/protocol.ts";
 import type { EventLog } from "../storage/EventLog.ts";
 import { AppLogs } from "../storage/AppLogs.ts";
-import type { PortScanner } from "../system/PortScanner.ts";
-import type { ProcessReader } from "../system/ProcessReader.ts";
-import type { ProcessSnapshot } from "../system/types.ts";
+import { UNKNOWN_PID, type PortScanner, type ProcessReader, type ProcessSnapshot } from "../system/types.ts";
 import type { AppLauncher } from "./AppLauncher.ts";
 import { ManagedApp, type AppServices } from "./ManagedApp.ts";
 import type { StateStore } from "./StateStore.ts";
@@ -33,6 +31,7 @@ export class AppManager {
   private readonly apps = new Map<string, ManagedApp>();
   private checkTimer: NodeJS.Timeout | undefined;
   private checkSoon = false;
+  private checkedAt = Date.now();
   private closed = false;
 
   constructor(deps: ManagerDependencies) {
@@ -121,6 +120,12 @@ export class AppManager {
     this.deps.reader.close();
   }
 
+  /** Lê os processos antes, para não encerrar outro programa que herdou o PID. */
+  async killProcess(key: string, pid: number): Promise<void> {
+    await this.refresh();
+    this.get(key).killProcess(pid);
+  }
+
   private save(): void {
     this.deps.state.save(Object.fromEntries([...this.apps].map(([key, app]) => [key, app.toSaved()])));
   }
@@ -141,12 +146,15 @@ export class AppManager {
 
   private async check(): Promise<void> {
     this.checkSoon = false;
+    const since = this.checkedAt;
+    const now = (this.checkedAt = Date.now());
     try {
       if ([...this.apps.values()].some((a) => a.hasProcesses)) await this.refresh();
       for (const app of this.apps.values()) {
         app.rotateLogs();
         // Sem esperar: um app travado não pode atrasar a leitura dos outros.
         app.checkHealth().catch(console.error);
+        app.restartIfDue(since, now).catch(console.error);
       }
     } catch (e) {
       console.error(e); // Vai para o daemon.log; a próxima verificação tenta de novo.
@@ -161,6 +169,6 @@ export class AppManager {
     const snapshot = await this.refresh();
     const app = [...this.apps.values()].find((a) => a.owns(pid));
     const name = snapshot.processes.find((p) => p.pid === pid)?.name ?? "?";
-    throw new Error(`A porta ${port} já está em uso ${app ? `por ${app.key}` : `pelo processo ${name} (PID ${pid})`}.`);
+    throw new Error(`A porta ${port} já está em uso ${app ? `por ${app.key}` : pid === UNKNOWN_PID ? "por um programa de outro usuário" : `pelo processo ${name} (PID ${pid})`}.`);
   }
 }

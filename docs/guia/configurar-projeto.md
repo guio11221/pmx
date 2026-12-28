@@ -37,6 +37,7 @@ O arquivo já vem com todos os controles à vista. `null` significa desligado.
       "health": "/health",
       "maxMemory": "500M",
       "autorestart": true,
+      "restartAt": null,
       "env": { "LOG_LEVEL": "debug" }
     },
     "web": {

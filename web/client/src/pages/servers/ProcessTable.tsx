@@ -1,0 +1,150 @@
+import { useEffect, useRef, type ReactNode } from "react";
+import { liveSpan, liveUsage } from "@/charts/live.ts";
+import { Plot } from "@/charts/Plot.tsx";
+import { AppActions } from "@/components/AppActions.tsx";
+import { Icon } from "@/components/Icon.tsx";
+import { Menu } from "@/components/Menu.tsx";
+import { shortMs } from "@/components/MetricGrid.tsx";
+import { Status } from "@/components/Status.tsx";
+import { isActive } from "@/lib/appStatus.ts";
+import { count, duration, megabytes, percent, splitKey } from "@/lib/format.ts";
+import { appPath } from "@/lib/route.ts";
+import { targetOf } from "@/lib/target.ts";
+import { usePanel } from "@/live/PanelContext.ts";
+import { useAppControls } from "@/live/useAppControls.ts";
+import type { Grouping, Row, SortColumn, Sorting } from "./processes.ts";
+
+const COLUMNS: Array<{ id: SortColumn; label: string; title?: string }> = [
+  { id: "name", label: "App" },
+  { id: "status", label: "Situação" },
+  { id: "cpu", label: "CPU" },
+  { id: "memory", label: "Memória" },
+  { id: "loop", label: "Event loop", title: "Quanto uma tarefa espera a vez dentro do app" },
+  { id: "requests", label: "Pedidos/min", title: "Chamadas HTTP que o app recebeu no último minuto" },
+  { id: "latency", label: "Resposta p95", title: "95 de cada 100 pedidos foram mais rápidos que isto" },
+  { id: "uptime", label: "No ar há" },
+  { id: "restarts", label: "Reinícios" },
+  { id: "issues", label: "Problemas", title: "Em aberto" },
+];
+/** Mais que isto do limite de memória já merece atenção. */
+const NEAR_LIMIT = 0.85;
+
+interface Props {
+  groups: Array<{ id: string; title: string; rows: Row[] }>;
+  grouping: Grouping;
+  sorting?: Sorting;
+  onSort: (sorting: Sorting | undefined) => void;
+  selected: ReadonlySet<string>;
+  onSelect: (ids: string[], on: boolean) => void;
+  /** O app aberto ao lado. */
+  opened?: string;
+}
+
+export function ProcessTable({ groups, grouping, sorting, onSort, selected, onSelect, opened }: Props): ReactNode {
+  const { machines } = usePanel();
+  const ids = groups.flatMap((g) => g.rows.map((r) => r.id));
+  /** Um clique ordena, o segundo inverte e o terceiro volta à ordem do PMX. Números começam do maior. */
+  const sort = (column: SortColumn) => {
+    const first = column !== "name" && column !== "status";
+    if (sorting?.column !== column) onSort({ column, descending: first });
+    else onSort(sorting.descending === first ? { column, descending: !first } : undefined);
+  };
+  return (
+    <div className="process-table table">
+      <table>
+        <thead>
+          <tr>
+            <th className="check"><Check label="Selecionar todos" ids={ids} selected={selected} onSelect={onSelect} /></th>
+            {COLUMNS.map(({ id, label, title }) => (
+              <th key={id} scope="col" data-column={id} aria-sort={sorting?.column === id ? (sorting.descending ? "descending" : "ascending") : undefined}>
+                <button type="button" title={title} onClick={() => sort(id)}>{label}{sorting?.column === id && <Icon name={sorting.descending ? "down" : "up"} />}</button>
+              </th>
+            ))}
+            <th aria-label="Ações" />
+          </tr>
+        </thead>
+        {groups.map((group) => (
+          <tbody key={group.id}>
+            {group.title && <GroupRow title={group.title} rows={group.rows} selected={selected} onSelect={onSelect} />}
+            {group.rows.map((row) => <AppRow key={row.id} row={row} place={grouping === "server" ? splitKey(row.app.key).project : machines.length > 1 ? row.machine.name : ""} project={grouping === "none"} selected={selected.has(row.id)} opened={opened === row.id} onSelect={onSelect} />)}
+          </tbody>
+        ))}
+      </table>
+    </div>
+  );
+}
+
+function GroupRow({ title, rows, selected, onSelect }: { title: string; rows: Row[]; selected: ReadonlySet<string>; onSelect: Props["onSelect"] }): ReactNode {
+  const { start, stop, restart, clearLogs } = useAppControls();
+  const { showLogs } = usePanel();
+  const running = rows.filter((r) => r.app.status === "online");
+  const sum = (read: (row: Row) => number) => running.reduce((total, row) => total + read(row), 0);
+  return (
+    <tr className="group-row">
+      <td className="check"><Check label={`Selecionar ${title}`} ids={rows.map((r) => r.id)} selected={selected} onSelect={onSelect} /></td>
+      <th scope="rowgroup" colSpan={2}>{title}<small>{running.length} de {rows.length} rodando</small></th>
+      <td data-column="cpu">{percent(sum((r) => r.app.cpuPercent))}</td>
+      <td data-column="memory">{megabytes(sum((r) => r.app.memoryBytes))}</td>
+      {COLUMNS.slice(4).map(({ id }) => <td key={id} data-column={id} />)}
+      <td className="row-end">
+        <Menu label={`Ações de ${title}`} items={[
+          { label: "Iniciar os parados", icon: "start", disabled: running.length === rows.length, onSelect: () => start(rows) },
+          { label: "Reiniciar os que estão rodando", icon: "restart", disabled: !running.length, onSelect: () => restart(rows.filter((r) => isActive(r.app))) },
+          { label: "Parar todos", icon: "stop", disabled: !running.length, onSelect: () => stop(rows) },
+          { label: "Ver os logs juntos", icon: "logs", onSelect: () => showLogs(rows.map(targetOf)) },
+          { label: "Limpar os logs", icon: "trash", danger: true, disabled: rows.some((r) => !r.app.settings), onSelect: () => clearLogs(rows) },
+        ]} />
+      </td>
+    </tr>
+  );
+}
+
+function AppRow({ row, place, project, selected, opened, onSelect }: { row: Row; place: string; project: boolean; selected: boolean; opened: boolean; onSelect: Props["onSelect"] }): ReactNode {
+  const { busy, inspect } = usePanel();
+  const { menu } = useAppControls();
+  const { machine, app, id, issues } = row;
+  const online = app.status === "online";
+  const inside = online ? app.inside : undefined;
+  const usage = liveUsage(row);
+  const span = liveSpan(machine);
+  const names = splitKey(app.key);
+  const nearLimit = app.maxMemoryBytes !== undefined && app.memoryBytes > app.maxMemoryBytes * NEAR_LIMIT;
+  const open = () => inspect(targetOf(row));
+  const none = <span className="muted">–</span>;
+  return (
+    // A linha inteira abre os detalhes com o mouse. No teclado, é o botão com o nome.
+    <tr data-opened={opened || undefined} data-selected={selected || undefined} onClick={() => getSelection()?.isCollapsed !== false && open()}>
+      <td className="check" onClick={(e) => e.stopPropagation()}><Check label={`Selecionar ${names.name}`} ids={[id]} selected={selected ? new Set([id]) : NONE} onSelect={onSelect} /></td>
+      <td data-column="name">
+        <button type="button" className="app-name" aria-expanded={opened} onClick={(e) => { e.stopPropagation(); open(); }}>{names.name}</button>
+        <small>{[project && names.project, place, app.ports.length > 0 && `:${app.ports.join(", :")}`].filter(Boolean).join(" · ")}</small>
+      </td>
+      <td data-column="status"><Status app={app} busy={busy.get(id)} />{app.error && <small className="row-error" title={app.error}>{app.error}</small>}</td>
+      <td data-column="cpu">{online ? <Spark value={percent(app.cpuPercent)}><Plot points={usage.cpu} span={span} max={usage.cpuMax} /></Spark> : none}</td>
+      <td data-column="memory">{online ? <Spark value={megabytes(app.memoryBytes)} bad={nearLimit} title={app.maxMemoryBytes ? `Limite de ${megabytes(app.maxMemoryBytes)}` : undefined}><Plot points={usage.memory} span={span} max={usage.memoryMax} /></Spark> : none}</td>
+      <td data-column="loop">{inside ? shortMs(inside.loopDelayMs) : none}</td>
+      <td data-column="requests">{inside?.http ? <>{count(inside.http.perMinute)}{inside.http.failuresPerMinute > 0 && <small className="bad" title="Respostas 5xx"> {count(inside.http.failuresPerMinute)} falhas</small>}</> : none}</td>
+      <td data-column="latency">{inside?.http?.p95Ms !== undefined ? shortMs(inside.http.p95Ms) : none}</td>
+      <td data-column="uptime">{online && app.startedAt ? duration(machine.now - app.startedAt) : none}</td>
+      <td data-column="restarts">{app.restarts ? count(app.restarts) : <span className="muted">0</span>}</td>
+      <td data-column="issues">{issues ? <a className="bad" href={appPath(machine.id, app.key, "issues")} onClick={(e) => e.stopPropagation()}>{count(issues)}</a> : <span className="muted">0</span>}</td>
+      <td className="row-end" onClick={(e) => e.stopPropagation()}><AppActions machine={machine} app={app} compact /><Menu label={`Mais ações de ${names.name}`} items={menu(row)} /></td>
+    </tr>
+  );
+}
+
+const NONE: ReadonlySet<string> = new Set();
+
+function Spark({ value, bad, title, children }: { value: string; bad?: boolean; title?: string; children: ReactNode }): ReactNode {
+  return <div className="spark" title={title}><span className={bad ? "bad" : undefined}>{value}</span>{children}</div>;
+}
+
+/** Marca um ou vários. Com só uma parte marcada, mostra o traço. */
+function Check({ label, ids, selected, onSelect }: { label: string; ids: string[]; selected: ReadonlySet<string>; onSelect: Props["onSelect"] }): ReactNode {
+  const input = useRef<HTMLInputElement>(null);
+  const on = ids.filter((id) => selected.has(id)).length;
+  useEffect(() => {
+    input.current!.indeterminate = on > 0 && on < ids.length;
+  });
+  return <input ref={input} type="checkbox" aria-label={label} checked={ids.length > 0 && on === ids.length} disabled={!ids.length} onChange={(e) => onSelect(ids, e.target.checked)} />;
+}

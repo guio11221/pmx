@@ -5,7 +5,7 @@ import { ALL, splitKey } from "../config/names.ts";
 import type { ProjectRepository } from "../config/ProjectRepository.ts";
 import { configuredKeys, TargetResolver, type TargetQuery } from "../config/TargetResolver.ts";
 import { PROJECT_FILE } from "../config/types.ts";
-import { PROTOCOL_VERSION, type AppView, type DaemonReply, type DaemonRequest } from "../shared/protocol.ts";
+import { PROTOCOL_VERSION, type AppView, type DaemonReply, type DaemonRequest, type ManageRequest } from "../shared/protocol.ts";
 import type { AppManager } from "./AppManager.ts";
 import type { ModuleServer } from "./ModuleServer.ts";
 
@@ -49,6 +49,9 @@ export class RequestHandler {
         return this.delete(request);
       case "run":
         return reply({ output: await this.modules.run(request.key, request.run) });
+      case "manage":
+        await this.manage(request.key, request.manage);
+        return reply();
       case "kill":
         await this.manager.shutdown();
         return reply();
@@ -100,6 +103,15 @@ export class RequestHandler {
     const keys = this.resolve(request);
     for (const key of keys) this.manager.get(key).clearLogs();
     return reply({ message: keys.join(", ") });
+  }
+
+  private async manage(key: string, request: ManageRequest): Promise<void> {
+    this.projects.getApp(key);
+    if (request.type === "kill-process") return this.manager.killProcess(key, request.pid);
+    const app = this.manager.get(key);
+    if (request.type === "reset") return app.resetRestarts();
+    this.projects.changeSettings(key, request.settings);
+    app.applySettings();
   }
 
   private async delete(request: TargetQuery): Promise<DaemonReply> {

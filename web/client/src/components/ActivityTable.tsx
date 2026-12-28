@@ -1,0 +1,28 @@
+import type { ReactNode } from "react";
+import type { ActivityInfo, LogTarget } from "@web/api.ts";
+import { dateTime } from "@/lib/format.ts";
+import { appPath } from "@/lib/route.ts";
+import { useApi } from "@/lib/useApi.ts";
+import { usePanel } from "@/live/PanelContext.ts";
+import { Waiting } from "./Panel.tsx";
+import { Table } from "./Table.tsx";
+
+const ACTIONS: Record<string, string> = {
+  start: "iniciou", stop: "parou", restart: "reiniciou", action: "executou a ação", profile: "coletou um perfil", settings: "mudou as configurações",
+  reset: "zerou os reinícios", "kill-process": "encerrou um processo", "clear-logs": "limpou os logs",
+};
+const PROFILES: Record<string, string> = { cpu: "CPU", memory: "memória" };
+
+/** Quem fez o quê pelo painel. Com `target`, só sobre ele. */
+export function ActivityTable({ target }: { target?: LogTarget }): ReactNode {
+  const { machines, activityVersion } = usePanel();
+  const { data, problem } = useApi<ActivityInfo[]>(`/api/activity${target ? `?${new URLSearchParams({ machineId: target.machineId, key: target.key })}` : ""}`, activityVersion);
+  if (!data) return <Waiting problem={problem} />;
+  return (
+    <Table titles={["Quando", "Quem", "O quê", ...(target ? [] : ["App", "Servidor"]), "Detalhe"]} empty="Ninguém fez nada pelo painel ainda." rows={data.map((a) => [
+      <time className="muted">{dateTime(a.at)}</time>, a.user, ACTIONS[a.action] ?? a.action,
+      ...(target ? [] : [<a href={appPath(a.machineId, a.key)}>{a.key}</a>, machines.find((m) => m.id === a.machineId)?.name ?? ""]),
+      <>{a.action === "profile" ? PROFILES[a.detail ?? ""] : a.detail}{a.problem && <span className="bad"> não deu certo: {a.problem}</span>}</>,
+    ])} />
+  );
+}

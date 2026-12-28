@@ -30,9 +30,10 @@ test("node: escolhe o script de dev, o gerenciador e a porta", (t) => {
   assert.equal(semPorta[0]!.port, undefined);
 });
 
+const win = process.platform === "win32";
 test("python: prefere o ambiente virtual", (t) => {
-  assert.equal(detect(t, { "manage.py": "" })[0]!.command, "python manage.py runserver");
-  assert.equal(detect(t, { "main.py": "", ".venv/Scripts/python.exe": "" })[0]!.command, ".venv\\Scripts\\python.exe main.py");
+  assert.equal(detect(t, { "manage.py": "" })[0]!.command, `${win ? "python" : "python3"} manage.py runserver`);
+  assert.equal(detect(t, { "main.py": "", [win ? ".venv/Scripts/python.exe" : ".venv/bin/python"]: "" })[0]!.command, win ? ".venv\\Scripts\\python.exe main.py" : ".venv/bin/python main.py");
 });
 
 test("monorepo: procura nas subpastas, com o gerenciador da raiz e nomes únicos", (t) => {

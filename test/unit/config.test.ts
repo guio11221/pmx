@@ -10,8 +10,9 @@ import { ProjectRepository } from "../../src/config/ProjectRepository.ts";
 import { TargetResolver } from "../../src/config/TargetResolver.ts";
 import type { Project } from "../../src/config/types.ts";
 
+const ROOT = path.resolve("/projetos");
 const project = (name: string, ...apps: string[]): Project =>
-  ({ name, path: `C:\\${name}`, fromFile: false, apps: new Map(apps.map((a) => [a, { command: "x" }])) });
+  ({ name, path: path.join(ROOT, name), fromFile: false, apps: new Map(apps.map((a) => [a, { command: "x" }])) });
 
 test("nomes: gera a partir da pasta e recusa os inseguros", () => {
   assert.equal(nameFromFolder("Minha Aplicação!"), "minha-aplicacao");
@@ -29,15 +30,15 @@ test("alvos: por pasta, nome, id e all", () => {
   const ids = new Map([["loja/api", 0], ["loja/front", 3], ["blog/api", 4]]);
   const resolver = new TargetResolver([project("loja", "api", "front"), project("blog", "api"), project("2024", "web")], ids);
   const at = (cwd: string, ...targets: string[]) => resolver.resolve({ cwd, targets });
-  assert.deepEqual(at("C:\\loja\\src"), ["loja/api", "loja/front"]);
-  assert.deepEqual(at("C:\\loja", "api"), ["loja/api"]);
-  assert.deepEqual(at("C:\\", "FRONT"), ["loja/front"]);
-  assert.deepEqual(at("C:\\", "3", "blog", "loja/front"), ["loja/front", "blog/api"]);
-  assert.deepEqual(at("C:\\", "2024"), ["2024/web"]);
-  assert.equal(at("C:\\", "all").length, 4);
-  assert.throws(() => at("C:\\", "1"), /não encontrado/);
-  assert.throws(() => at("C:\\", "api"), /mais de um projeto.*id 0.*id 4/);
-  assert.throws(() => at("C:\\loja-antiga"), /Nenhum projeto/);
+  assert.deepEqual(at(path.join(ROOT, "loja", "src")), ["loja/api", "loja/front"]);
+  assert.deepEqual(at(path.join(ROOT, "loja"), "api"), ["loja/api"]);
+  assert.deepEqual(at(ROOT, "FRONT"), ["loja/front"]);
+  assert.deepEqual(at(ROOT, "3", "blog", "loja/front"), ["loja/front", "blog/api"]);
+  assert.deepEqual(at(ROOT, "2024"), ["2024/web"]);
+  assert.equal(at(ROOT, "all").length, 4);
+  assert.throws(() => at(ROOT, "1"), /não encontrado/);
+  assert.throws(() => at(ROOT, "api"), /mais de um projeto.*id 0.*id 4/);
+  assert.throws(() => at(path.join(ROOT, "loja-antiga")), /Nenhum projeto/);
 });
 
 test("ids: crescem a partir de 0, persistem e não são reaproveitados", (t) => {

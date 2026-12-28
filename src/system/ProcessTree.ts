@@ -1,24 +1,26 @@
 import os from "node:os";
 import { setTimeout as sleep } from "node:timers/promises";
-import type { ProcessReader } from "./ProcessReader.ts";
-import type { ProcessInfo, ProcessSnapshot } from "./types.ts";
+import { isWindows } from "./platform.ts";
+import type { ProcessInfo, ProcessReader, ProcessSnapshot } from "./types.ts";
 
 /** Um processo que pertence ao app. É o que vai para o state.json. */
 export interface TrackedProcess {
   pid: number;
   createdAt: number;
-  /** `createdAt` ainda é a hora em que pedimos o início, e não a informada pelo Windows. */
+  /** `createdAt` ainda é a hora em que pedimos o início, e não a informada pelo sistema. */
   approximate?: boolean;
+  startId?: string;
   /** O processo já terminou; só são dele os filhos criados até este momento. */
   goneBy?: number;
 }
 
-/** Folga entre o relógio do Node e a hora de criação informada pelo Windows. */
+/** Folga entre o relógio do Node e a hora de criação informada pelo sistema. */
 const CLOCK_SLACK_MS = 100;
-/** Quanto o Windows pode demorar para criar um processo pedido. */
+/** Quanto o sistema pode demorar para criar um processo pedido. */
 const SPAWN_WINDOW_MS = 5000;
 /** Abaixo disso, a medição de CPU oscila demais para ser útil. */
 const MIN_CPU_INTERVAL_MS = 500;
+/** Cerca de 5 segundos. No Linux, é o tempo para o app terminar sozinho antes de ser forçado. */
 const KILL_ROUNDS = 15;
 
 /**
@@ -32,6 +34,7 @@ export class ProcessTree {
   private tracked: TrackedProcess[];
   private alive: ProcessInfo[] = [];
   private cpu = 0;
+  private cpuByPid = new Map<number, number>();
   /** Momento e tempos de CPU da última medição, por processo. */
   private cpuMeasuredAt = 0;
   private cpuBaseline = new Map<string, number>();
@@ -65,6 +68,10 @@ export class ProcessTree {
   /** Uso de CPU em relação à máquina toda, como no Gerenciador de Tarefas. */
   get cpuPercent(): number {
     return this.cpu;
+  }
+
+  cpuPercentOf(pid: number): number {
+    return this.cpuByPid.get(pid) ?? 0;
   }
 
   toJSON(): TrackedProcess[] {
@@ -104,7 +111,7 @@ export class ProcessTree {
       const current = byPid.get(t.pid);
       if (current && !t.goneBy && isSame(t, current)) {
         alive.set(current.pid, current);
-        toVisit.push({ pid: current.pid, createdAt: current.createdAt });
+        toVisit.push(track(current));
         continue;
       }
       // Se o PID já tem outro dono, o nosso morreu antes de esse outro nascer.
@@ -119,7 +126,7 @@ export class ProcessTree {
       for (const child of byParent.get(t.pid) ?? []) {
         if (alive.has(child.pid) || !isChild(t, child)) continue;
         alive.set(child.pid, child);
-        toVisit.push({ pid: child.pid, createdAt: child.createdAt });
+        toVisit.push(track(child));
       }
     }
 
@@ -131,15 +138,21 @@ export class ProcessTree {
   /**
    * Encerra a árvore inteira. Repete até não sobrar ninguém, porque um processo pode criar
    * filhos enquanto os outros são encerrados.
+   *
+   * No Linux, pede com SIGTERM uma vez e só depois força. O Windows não tem esse aviso.
    */
   async kill(reader: ProcessReader): Promise<void> {
+    const asked = new Set<number>();
     for (let round = 1; !this.isEmpty; round++) {
       this.update(await reader.read());
       if (this.isEmpty) return;
-      if (round > KILL_ROUNDS) throw new Error(`não foi possível encerrar os PIDs ${this.pids.join(", ")}`);
+      if (round > KILL_ROUNDS * (isWindows ? 1 : 2)) throw new Error(`não foi possível encerrar os PIDs ${this.pids.join(", ")}`);
       for (const pid of this.pids) {
+        const force = isWindows || round > KILL_ROUNDS;
+        if (!force && asked.has(pid)) continue; // Um segundo SIGTERM faria muitos apps desistirem de terminar bem.
+        asked.add(pid);
         try {
-          process.kill(pid);
+          process.kill(pid, force ? "SIGKILL" : "SIGTERM");
         } catch {
           // Já terminou ou o acesso foi negado; a próxima leitura mostra qual dos dois.
         }
@@ -152,8 +165,10 @@ export class ProcessTree {
     const elapsed = now - this.cpuMeasuredAt;
     if (this.cpuMeasuredAt && elapsed < MIN_CPU_INTERVAL_MS) return;
     if (this.cpuMeasuredAt) {
-      const used = this.alive.reduce((sum, p) => sum + p.cpuMs - (this.cpuBaseline.get(idOf(p)) ?? p.cpuMs), 0);
-      this.cpu = Math.min(100, (100 * used) / elapsed / os.availableParallelism());
+      const toPercent = (ms: number) => Math.min(100, (100 * ms) / elapsed / os.availableParallelism());
+      const used = this.alive.map((p) => ({ pid: p.pid, ms: p.cpuMs - (this.cpuBaseline.get(idOf(p)) ?? p.cpuMs) }));
+      this.cpu = toPercent(used.reduce((sum, { ms }) => sum + ms, 0));
+      this.cpuByPid = new Map(used.map(({ pid, ms }) => [pid, toPercent(ms)]));
     }
     this.cpuMeasuredAt = now;
     this.cpuBaseline = new Map(this.alive.map((p) => [idOf(p), p.cpuMs]));
@@ -164,8 +179,13 @@ function idOf(p: ProcessInfo): string {
   return `${p.pid}:${p.createdAt}`;
 }
 
+function track({ pid, createdAt, startId }: ProcessInfo): TrackedProcess {
+  return startId ? { pid, createdAt, startId } : { pid, createdAt };
+}
+
 function isSame(t: TrackedProcess, p: ProcessInfo): boolean {
   if (t.pid !== p.pid) return false;
+  if (t.startId) return t.startId === p.startId;
   if (!t.approximate) return t.createdAt === p.createdAt;
   return p.createdAt >= t.createdAt - CLOCK_SLACK_MS && p.createdAt <= t.createdAt + SPAWN_WINDOW_MS;
 }

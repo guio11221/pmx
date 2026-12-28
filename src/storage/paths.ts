@@ -1,12 +1,27 @@
 import { createHash } from "node:crypto";
 import os from "node:os";
 import path from "node:path";
+import { isWindows } from "../system/platform.ts";
+
+/** Limite do Linux para o caminho de um socket. */
+const MAX_SOCKET_PATH = 107;
 
 /** Pasta de dados do PMX. PMX_HOME permite usar outra, o que os testes fazem. */
 const home = path.resolve(process.env.PMX_HOME ?? path.join(os.homedir(), ".pmx"));
 
-/** Cada pasta de dados tem o seu daemon, por isso o nome do pipe deriva dela. */
-const homeId = createHash("sha256").update(home.toLowerCase()).digest("hex").slice(0, 16);
+/** Cada pasta de dados tem o seu daemon, por isso o endereço dos canais deriva dela. */
+const homeId = createHash("sha256").update(isWindows ? home.toLowerCase() : home).digest("hex").slice(0, 16);
+
+/**
+ * Endereço de um canal local: um named pipe no Windows, ou um socket na pasta de dados no Linux.
+ * O listenAlone garante que só um processo o abra.
+ */
+function channel(name: string): string {
+  if (isWindows) return `\\\\.\\pipe\\${name === "daemon" ? "pmx" : `pmx-${name}`}-${homeId}`;
+  const address = path.join(home, "run", `${name}.sock`);
+  if (Buffer.byteLength(address) > MAX_SOCKET_PATH) throw new Error(`O caminho da pasta de dados é longo demais para o Linux: ${home}. Use outra em PMX_HOME.`);
+  return address;
+}
 
 /** Único lugar que sabe onde cada coisa do PMX fica. */
 export const paths = {
@@ -25,15 +40,12 @@ export const paths = {
   agentLog: path.join(home, "agent.log"),
   /** Log do próprio daemon. */
   daemonLog: path.join(home, "daemon.log"),
-  /**
-   * Named pipe por onde a CLI fala com o daemon. Também serve de trava: o Windows só deixa
-   * um processo abri-lo e o libera sozinho se esse processo cair.
-   */
-  pipe: `\\\\.\\pipe\\pmx-${homeId}`,
+  /** Por onde a CLI fala com o daemon. */
+  pipe: channel("daemon"),
   /** Por onde o módulo que roda dentro dos apps fala com o daemon. */
-  modulePipe: `\\\\.\\pipe\\pmx-module-${homeId}`,
+  modulePipe: channel("module"),
   /** O mesmo, para o agente. */
-  agentPipe: `\\\\.\\pipe\\pmx-agent-${homeId}`,
+  agentPipe: channel("agent"),
   /** Logs de um app; a chave "loja/api" vira logs/loja/api-out.log e api-error.log. */
   appLogs: (key: string): { out: string; error: string } => {
     const base = path.join(home, "logs", ...key.split("/"));

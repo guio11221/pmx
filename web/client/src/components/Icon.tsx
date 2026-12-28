@@ -20,6 +20,15 @@ const PATHS = {
   chevron: "M8 10l4 4 4-4",
   plus: "M12 5v14M5 12h14",
   download: "M12 4v11M7 11l5 5 5-5M5 20h14",
+  more: "M5 11v2M12 11v2M19 11v2M4 12h2M11 12h2M18 12h2",
+  settings: "M4 7h9M17 7h3M4 17h3M11 17h9M17 7a2 2 0 1 1-4 0a2 2 0 0 1 4 0M11 17a2 2 0 1 1-4 0a2 2 0 0 1 4 0",
+  trash: "M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13",
+  key: "M13 9a4 4 0 1 1-8 0a4 4 0 0 1 8 0M12 12l7 7M16 16l2-2",
+  expand: "M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7",
+  pause: "M8 6v12M16 6v12",
+  wrap: "M4 6h16M4 12h13a3 3 0 0 1 0 6h-4M15 15.5L12.5 18l2.5 2.5M4 18h4",
+  up: "M8 14l4-4 4 4",
+  down: "M8 10l4 4 4-4",
   close: "M6 6l12 12M18 6L6 18",
 };
 export type IconName = keyof typeof PATHS;

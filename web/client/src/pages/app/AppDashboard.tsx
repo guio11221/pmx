@@ -7,6 +7,7 @@ import { Plot } from "@/charts/Plot.tsx";
 import { AppFacts } from "@/components/AppFacts.tsx";
 import { MetricGrid, nodeMetrics, ownMetrics } from "@/components/MetricGrid.tsx";
 import { Panel, Waiting } from "@/components/Panel.tsx";
+import { ProcessList } from "@/components/ProcessList.tsx";
 import { Stat } from "@/components/Stat.tsx";
 import { Status } from "@/components/Status.tsx";
 import { Table } from "@/components/Table.tsx";
@@ -37,7 +38,7 @@ export function AppDashboard({ machine, app }: PlacedApp): ReactNode {
       <div className="two">
         <Panel title="Erros nas últimas 24 horas" tools={<a href={appPath(machine.id, app.key, "issues")}>Ver problemas</a>}>{data ? <ErrorBars points={week} axis /> : <Waiting problem={problem} />}</Panel>
         <Panel title="Processos">
-          <Table titles={["PID", "Nome", "Memória"]} empty="Nenhum. O app não está rodando." rows={app.processes.map((p) => [p.pid, p.name, megabytes(p.memoryBytes)])} />
+          <ProcessList machine={machine} app={app} />
         </Panel>
       </div>
       <Panel title="Detalhes"><AppFacts app={app} /></Panel>

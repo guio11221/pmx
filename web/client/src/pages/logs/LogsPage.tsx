@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import type { LogTarget } from "@web/api.ts";
-import { PageHead } from "@/components/PageHead.tsx";
 import { Empty, Panel } from "@/components/Panel.tsx";
 import { usePanel } from "@/live/PanelContext.ts";
 import type { LogEntry } from "@/live/useLive.ts";
@@ -12,7 +11,7 @@ export function LogsPage({ targets, log, onChange }: { targets: LogTarget[]; log
   const online = usePanel().machines.filter((m) => m.online);
   return (
     <>
-      <PageHead title="Logs" note="Ao vivo, com os apps de um projeto em uma linha do tempo só" />
+      <h1 className="sr-only">Logs</h1>
       <div className="logs-layout">
         <AppPicker machines={online} targets={targets} onChange={onChange} />
         {targets.length ? <LogExplorer log={log} targets={targets} online={online.length > 0} />

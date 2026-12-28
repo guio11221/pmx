@@ -125,6 +125,7 @@ export class Recorder {
     const at = { lt: new Date(Date.now() - KEEP_DAYS * DAY_MS) };
     await this.db.metric.deleteMany({ where: { at } });
     await this.db.event.deleteMany({ where: { at } });
+    await this.db.activity.deleteMany({ where: { at } });
     await this.db.issueHour.deleteMany({ where: { at } });
     await this.db.issue.deleteMany({ where: { lastSeenAt: at } });
   }

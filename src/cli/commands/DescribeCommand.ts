@@ -50,6 +50,7 @@ function describe(app: AppDetails): string {
     ["portas", app.ports.join(", ")],
     ["tempo", app.startedAt !== undefined && formatDuration(Date.now() - app.startedAt)],
     ["reinícios", String(app.restarts)],
+    ["reinício diário", app.config?.restartAt],
     ["cpu", online && `${app.cpuPercent.toFixed(1)}%  ${sparkline(cpu, CHART_WIDTH, MIN_CPU_SCALE)}`],
     ["ram", online && `${formatMegabytes(app.memoryBytes)}${limit}  ${sparkline(memory, CHART_WIDTH)}`],
     ["pico de ram", online && formatMegabytes(app.peakMemoryBytes)],

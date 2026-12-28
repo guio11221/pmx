@@ -19,7 +19,10 @@
 .tabs a { display: flex; align-items: center; gap: 8px; padding: 8px 0 10px; border-bottom: 2px solid transparent; color: var(--ink-2); }
 .tabs a:hover { color: var(--ink); text-decoration: none; }
 .tabs a[aria-current] { border-color: var(--link); color: var(--ink); font-weight: 600; }
-.tabs a:focus-visible { outline-offset: -2px; }
+.tabs button { min-height: 0; padding: 8px 0 10px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; color: var(--ink-2); font-weight: 400; }
+.tabs button:hover { background: none; color: var(--ink); }
+.tabs button[aria-pressed="true"] { border-color: var(--link); color: var(--ink); font-weight: 600; }
+.tabs a:focus-visible, .tabs button:focus-visible { outline-offset: -2px; }
 
 /* A forma do ponto também muda, para não depender só da cor. */
 .status { display: inline-flex; flex: none; align-items: center; gap: 8px; color: var(--ink); white-space: nowrap; }
@@ -68,6 +71,10 @@ dialog::backdrop { background: rgb(8 11 15 / 0.5); }
 dialog[open] { display: grid; gap: 16px; }
 dialog > header { display: flex; align-items: center; justify-content: space-between; padding-top: 16px; }
 dialog.bare { margin-top: 14vh; padding: 0; overflow: hidden; }
+
+.question { overflow-wrap: anywhere; white-space: pre-line; }
+.dialog-buttons { justify-content: flex-end; }
+.tree { font-family: var(--mono); font-size: 12.5px; }
 
 /* Visão geral */
 .overview-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 16px; }

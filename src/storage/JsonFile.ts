@@ -33,23 +33,27 @@ export class JsonFile {
 
   /** Grava num temporário e renomeia: se o PC desligar no meio, o arquivo antigo continua inteiro. */
   write(data: unknown): void {
-    fs.mkdirSync(path.dirname(this.path), { recursive: true });
-    const temp = `${this.path}.${process.pid}.tmp`;
-    const fd = fs.openSync(temp, "w");
+    fs.mkdirSync(path.dirname(this.path), { recursive: true, mode: 0o700 });
+    const target = fs.existsSync(this.path) ? fs.realpathSync(this.path) : this.path; // Um link continua sendo um link.
+    const temp = `${target}.${process.pid}.tmp`;
+    // Os arquivos do PMX guardam variáveis e o token: só o dono lê. Um que já existe fica como estava.
+    const mode = fs.statSync(target, { throwIfNoEntry: false })?.mode;
+    const fd = fs.openSync(temp, "w", 0o600);
     try {
       fs.writeFileSync(fd, JSON.stringify(data, null, 2) + "\n");
+      if (mode !== undefined) fs.fchmodSync(fd, mode & 0o777);
       fs.fsyncSync(fd);
     } finally {
       fs.closeSync(fd);
     }
-    this.replaceWith(temp);
+    this.replaceWith(temp, target);
   }
 
   /** Antivírus e editores podem segurar o destino por um instante, então insiste um pouco. */
-  private replaceWith(temp: string): void {
+  private replaceWith(temp: string, target: string): void {
     for (let attempt = 1; ; attempt++) {
       try {
-        fs.renameSync(temp, this.path);
+        fs.renameSync(temp, target);
         return;
       } catch (e) {
         const busy = BUSY_CODES.has((e as NodeJS.ErrnoException).code ?? "");

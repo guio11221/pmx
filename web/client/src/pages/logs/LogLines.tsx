@@ -15,6 +15,8 @@ interface Props {
   records: LogRecord[];
   /** O nome de cada app, por alvo. Vazio se só há um no log. */
   names: ReadonlyMap<string, string>;
+  /** Trechos para destacar. */
+  terms: string[];
   empty: string;
   filtering: boolean;
   paused: boolean;
@@ -33,7 +35,7 @@ const DAY = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", 
 const dayOf = (at: number) => new Date(at).setHours(0, 0, 0, 0);
 
 /** As linhas. Acompanha o final, a não ser que a pessoa role para cima ou abra uma linha. */
-export function LogLines({ plain, records, names, empty, filtering, paused, waiting, focus, onFocused, onPause, onAround, onOnly, onHide }: Props): ReactNode {
+export function LogLines({ plain, records, names, terms, empty, filtering, paused, waiting, focus, onFocused, onPause, onAround, onOnly, onHide }: Props): ReactNode {
   const box = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const [limit, setLimit] = useState(PAGE);
@@ -108,7 +110,7 @@ export function LogLines({ plain, records, names, empty, filtering, paused, wait
           return (
             <Fragment key={record.id}>
               {changed && <p className="log-day">{DAY.format(own)}</p>}
-              {plain ? <PlainLine record={record} size={record.more.length} app={names.get(targetId(record))} /> : <LogRow record={record} size={record.more.length} app={names.get(targetId(record))} open={open.has(record.id)} marked={marked === record.id} filtering={filtering}
+              {plain ? <PlainLine record={record} terms={terms} size={record.more.length} app={names.get(targetId(record))} /> : <LogRow record={record} size={record.more.length} app={names.get(targetId(record))} open={open.has(record.id)} marked={marked === record.id} filtering={filtering}
                 onToggle={toggle} onAround={onAround} onOnly={onOnly} onHide={onHide} />}
             </Fragment>
           );

@@ -1,19 +1,22 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import type { IssueInfo, LogTarget, UserInfo } from "@web/api.ts";
+import type { LinkAction } from "@pmx/link.ts";
+import { MAX_LOGS, type IssueInfo, type LogTarget, type UserInfo } from "@web/api.ts";
 import { Dialog } from "@/components/Dialog.tsx";
 import { Icon } from "@/components/Icon.tsx";
 import { api } from "@/lib/api.ts";
 import { statusOf } from "@/lib/appStatus.ts";
 import { useRoute } from "@/lib/route.ts";
-import { placedApps } from "@/lib/target.ts";
+import { plural, splitKey } from "@/lib/format.ts";
+import { placedApps, targetId } from "@/lib/target.ts";
 import { useApi } from "@/lib/useApi.ts";
-import { PanelContext, type PanelState } from "@/live/PanelContext.ts";
+import { PanelContext, type InspectorTab, type PanelState, type Question } from "@/live/PanelContext.ts";
 import { useLive } from "@/live/useLive.ts";
 import { AccountPage } from "@/pages/account/AccountPage.tsx";
 import { AlertsPage } from "@/pages/alerts/AlertsPage.tsx";
 import { AppPage } from "@/pages/app/AppPage.tsx";
 import { AppsPage } from "@/pages/apps/AppsPage.tsx";
 import { EventsPage } from "@/pages/events/EventsPage.tsx";
+import { Inspector } from "@/pages/inspector/Inspector.tsx";
 import { IssuePage } from "@/pages/issues/IssuePage.tsx";
 import { IssuesPage } from "@/pages/issues/IssuesPage.tsx";
 import { LogsPage } from "@/pages/logs/LogsPage.tsx";
@@ -27,6 +30,8 @@ import { Sidebar } from "./Sidebar.tsx";
 import { Topbar } from "./Topbar.tsx";
 
 const FAILURE_MS = 8000;
+const NOTICE_MS = 3500;
+const DONE: Record<LinkAction, string> = { start: "Iniciado", stop: "Parado", restart: "Reiniciado" };
 const NO_LOGS: LogTarget[] = [];
 const NO_ISSUES: IssueInfo[] = [];
 
@@ -38,12 +43,16 @@ export function ControlPanel({ user, onSignedOut }: { user: UserInfo; onSignedOu
   const logs = useChosenLogs();
   const [overlay, setOverlay] = useState<Overlay>();
   const [failure, setFailure] = useState("");
+  const [notice, setNotice] = useState("");
+  const [activityVersion, setActivityVersion] = useState(0);
+  const [inspected, setInspected] = useState<{ target: LogTarget; tab: InspectorTab }>();
+  const [question, setQuestion] = useState<Question & { answer: (yes: boolean) => void }>();
   const appRoute = route.page === "app" ? route : undefined;
   const targets = useMemo(
-    () => (route.page === "logs" ? logs.chosen : appRoute?.tab === "logs" ? [{ machineId: appRoute.machineId, key: appRoute.key }] : NO_LOGS),
-    [route.page, logs.chosen, appRoute?.tab, appRoute?.machineId, appRoute?.key],
+    () => (route.page === "logs" ? logs.chosen : appRoute?.tab === "logs" ? [{ machineId: appRoute.machineId, key: appRoute.key }] : inspected?.tab === "logs" ? [inspected.target] : NO_LOGS),
+    [route.page, logs.chosen, inspected, appRoute?.tab, appRoute?.machineId, appRoute?.key],
   );
-  const { machines, connected, issuesVersion, log, busy, act, run } = useLive(targets, onSignedOut);
+  const { machines, connected, issuesVersion, log, busy, act, run, manage } = useLive(targets, onSignedOut);
   const issues = useApi<IssueInfo[]>("/api/issues?status=open", issuesVersion).data ?? NO_ISSUES;
   const bad = machines ? placedApps(machines).filter(({ app }) => statusOf(app).kind === "bad").length : 0;
 
@@ -54,6 +63,12 @@ export function ControlPanel({ user, onSignedOut }: { user: UserInfo; onSignedOu
     return () => clearTimeout(timer);
   }, [failure]);
   useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(setNotice, NOTICE_MS, "");
+    return () => clearTimeout(timer);
+  }, [notice]);
+  useEffect(() => {
+    setInspected(undefined);
     scrollTo(0, 0);
     setOverlay((old) => (old === "menu" ? undefined : old));
   }, [route.page, appRoute?.machineId, appRoute?.key, appRoute?.tab]);
@@ -74,15 +89,25 @@ export function ControlPanel({ user, onSignedOut }: { user: UserInfo; onSignedOu
   if (!machines) return connected ? null : <main className="sign-in"><p className="problem">Sem conexão com o painel. Tentando de novo…</p></main>;
 
   const close = () => setOverlay(undefined);
+  const changed = () => setActivityVersion((n) => n + 1);
   const signOut = () => void api("POST", "/api/logout").then(onSignedOut, (e: Error) => setFailure(e.message));
   const state: PanelState = {
-    user, machines, issues, issuesVersion, busy, run, fail: setFailure,
+    user, machines, issues, issuesVersion, activityVersion, busy, fail: setFailure, notify: setNotice,
+    run: (...request) => run(...request).finally(changed),
+    manage: (...request) => manage(...request).finally(changed),
+    inspect: (target, tab = inspected?.tab ?? "summary") => setInspected({ target, tab }),
+    showLogs: (chosen) => { logs.choose(chosen.slice(0, MAX_LOGS)); location.hash = "#/logs"; },
+    confirm: (asked) => new Promise((resolve) => setQuestion({ ...asked, answer: (yes) => { setQuestion(undefined); resolve(yes); } })),
     // Uma ação que deu certo não apaga a falha de outra, feita quase junto.
-    act: (machineId, method, keys) => void act(machineId, method, keys).then((errors) => errors.length && setFailure(errors.join("\n"))),
+    act: (machineId, method, keys) => void act(machineId, method, keys).then((errors) => {
+      changed();
+      if (errors.length) setFailure(errors.join("\n"));
+      else setNotice(`${DONE[method]}: ${keys.length === 1 ? splitKey(keys[0]!).name : plural(keys.length, "app", "apps")}`);
+    }),
   };
   return (
     <PanelContext value={state}>
-      <div className={connected ? "shell" : "shell offline"}>
+      <div className={connected ? "shell" : "shell offline"} data-inspecting={inspected ? "" : undefined}>
         <Sidebar route={route} open={overlay === "menu"} onClose={close} />
         <div className="stage">
           <Topbar route={route} onMenu={() => setOverlay("menu")} onSearch={() => setOverlay("search")} onConnect={() => setOverlay("connect")} />
@@ -91,6 +116,17 @@ export function ControlPanel({ user, onSignedOut }: { user: UserInfo; onSignedOu
             {content()}
           </main>
         </div>
+        {inspected && <Inspector target={inspected.target} tab={inspected.tab} log={log} onClose={() => setInspected(undefined)} />}
+        {notice && !failure && <div className="toast good" role="status"><Icon name="check" /><p>{notice}</p></div>}
+        {question && (
+          <Dialog title={question.title} onClose={() => question.answer(false)}>
+            <p className="question">{question.text}</p>
+            <div className="buttons dialog-buttons">
+              <button type="button" onClick={() => question.answer(false)}>Cancelar</button>
+              <button type="button" className="danger solid" onClick={() => question.answer(true)}>{question.button}</button>
+            </div>
+          </Dialog>
+        )}
         {failure && (
           <div className="toast" role="alert">
             <p>{failure}</p>
@@ -106,7 +142,7 @@ export function ControlPanel({ user, onSignedOut }: { user: UserInfo; onSignedOu
   function content(): ReactNode {
     switch (route.page) {
       case "overview":
-      case "servers": return <WelcomeGate>{route.page === "servers" ? <ServersPage /> : <OverviewPage />}</WelcomeGate>;
+      case "servers": return <WelcomeGate>{route.page === "servers" ? <ServersPage opened={inspected && targetId(inspected.target)} /> : <OverviewPage />}</WelcomeGate>;
       case "apps": return <AppsPage />;
       case "issues": return <IssuesPage />;
       case "issue": return <IssuePage id={route.id} />;

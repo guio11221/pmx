@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 
 export const GLOBAL_PAGES = ["servers", "overview", "apps", "issues", "logs", "events", "alerts"] as const;
-export const APP_PAGES = ["dashboard", "issues", "logs", "actions", "events"] as const;
+export const APP_PAGES = ["dashboard", "issues", "logs", "actions", "processes", "settings", "events"] as const;
 export type GlobalPage = (typeof GLOBAL_PAGES)[number];
 export type AppPage = (typeof APP_PAGES)[number];
 

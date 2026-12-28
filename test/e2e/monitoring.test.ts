@@ -30,7 +30,7 @@ test("percebe quando o app trava e quando volta, sem reiniciá-lo", async () => 
   const { out } = await box.pmx("describe", "saude");
   assert.match(out, /comando\s+node saude\.js/);
   assert.match(out, /reinícios\s+0/);
-  assert.match(out, /node\.exe \(PID \d+/);
+  assert.match(out, /node(\.exe)? \(PID \d+/);
   assert.match(out, /iniciou[\s\S]*respondeu[\s\S]*travou[\s\S]*respondeu/);
 });
 

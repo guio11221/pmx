@@ -75,9 +75,14 @@ export type LevelFilter = keyof typeof LEVEL_FILTERS;
 
 const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
+const readTerms = (query: string) => [...query.matchAll(/(-?)(?:"([^"]+)"?|(\S+))/g)].map((m) => ({ not: m[1] === "-", text: m[2] ?? m[3]! }));
+
+/** O que destacar no texto: tudo o que foi buscado, menos o que foi excluído. */
+export const termsOf = (query: string): string[] => readTerms(query).filter((t) => !t.not).map((t) => t.text);
+
 /** Todas as palavras precisam aparecer. Com um "-" na frente, não podem. Aspas juntam palavras. */
 export function matcher(query: string): (record: LogRecord) => boolean {
-  const terms = [...plain(query).matchAll(/(-?)(?:"([^"]+)"?|(\S+))/g)].map((m) => ({ not: m[1] === "-", text: m[2] ?? m[3]! }));
+  const terms = readTerms(plain(query));
   if (!terms.length) return () => true;
   return (record) => {
     const text = plain(`${record.raw} ${record.key}`);

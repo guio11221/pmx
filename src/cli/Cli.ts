@@ -1,4 +1,5 @@
 import { paths } from "../storage/paths.ts";
+import { isSupported } from "../system/platform.ts";
 import type { Command } from "./Command.ts";
 import { DeleteCommand } from "./commands/DeleteCommand.ts";
 import { DescribeCommand } from "./commands/DescribeCommand.ts";
@@ -42,7 +43,7 @@ export class Cli {
     if (HELP_NAMES.includes(name)) return this.printHelp();
     const command = this.commands.find((c) => c.name === name || c.aliases.includes(name));
     if (!command) throw new Error(`Comando desconhecido: ${name}. Veja: pmx help`);
-    if (process.platform !== "win32") throw new Error("Por enquanto o PMX só funciona no Windows.");
+    if (!isSupported) throw new Error("O PMX só funciona no Windows e no Linux.");
     await command.run({ args, cwd: process.cwd(), client: new DaemonClient() });
   }
 

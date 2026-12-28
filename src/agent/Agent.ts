@@ -82,11 +82,19 @@ export class Agent {
         return;
       }
       case "run": {
-        const result = await this.reporter.run(message.key, message.run).catch((e: Error) => ({ errors: [e.message] }));
-        if (JSON.stringify(result).length > MAX_OUTPUT) this.send({ type: "result", id: message.id, errors: ["A resposta do app é grande demais para enviar ao painel."] });
-        else this.send({ type: "result", id: message.id, ...result });
+        return this.answer(message.id, await this.reporter.run(message.key, message.run).catch((e: Error) => ({ errors: [e.message] })));
+      }
+      case "manage": {
+        const result = await this.reporter.manage(message.key, message.manage).catch((e: Error) => ({ errors: [e.message] }));
+        if (!/log/.test(message.manage.type)) await this.report(); // O que mudou, antes da resposta.
+        this.answer(message.id, result);
       }
     }
+  }
+
+  private answer(id: string, result: { errors: string[]; output?: string }): void {
+    if (JSON.stringify(result).length > MAX_OUTPUT) this.send({ type: "result", id, errors: ["A resposta é grande demais para enviar ao painel."] });
+    else this.send({ type: "result", id, ...result });
   }
 
   /** Envia a situação e agenda a próxima. */
