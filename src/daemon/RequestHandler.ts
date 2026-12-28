@@ -7,6 +7,7 @@ import { configuredKeys, TargetResolver, type TargetQuery } from "../config/Targ
 import { PROJECT_FILE } from "../config/types.ts";
 import { PROTOCOL_VERSION, type AppView, type DaemonReply, type DaemonRequest } from "../shared/protocol.ts";
 import type { AppManager } from "./AppManager.ts";
+import type { ModuleServer } from "./ModuleServer.ts";
 
 /** Tempo para mostrar, já na resposta, quem cai logo ao iniciar. */
 const SETTLE_MS = 1200;
@@ -16,11 +17,13 @@ export class RequestHandler {
   private readonly projects: ProjectRepository;
   private readonly ids: IdRegistry;
   private readonly manager: AppManager;
+  private readonly modules: ModuleServer;
 
-  constructor(projects: ProjectRepository, ids: IdRegistry, manager: AppManager) {
+  constructor(projects: ProjectRepository, ids: IdRegistry, manager: AppManager, modules: ModuleServer) {
     this.projects = projects;
     this.ids = ids;
     this.manager = manager;
+    this.modules = modules;
   }
 
   async handle(request: DaemonRequest): Promise<DaemonReply> {
@@ -44,6 +47,8 @@ export class RequestHandler {
         return this.flush(request);
       case "delete":
         return this.delete(request);
+      case "run":
+        return reply({ output: await this.modules.run(request.key, request.run) });
       case "kill":
         await this.manager.shutdown();
         return reply();
@@ -87,7 +92,7 @@ export class RequestHandler {
   private async describe(request: TargetQuery): Promise<DaemonReply> {
     const keys = this.resolve(request);
     const ids = this.assignIds();
-    const details = (await this.manager.describe(keys)).map((app) => ({ id: ids.get(app.key)!, ...app }));
+    const details = (await this.manager.describe(keys)).map((app) => ({ id: ids.get(app.key)!, ...app, inside: this.modules.read(app.key) }));
     return reply({ details: details.sort((a, b) => a.id - b.id) });
   }
 

@@ -9,6 +9,8 @@ const IDLE_MS = 10_000;
 const LOG_MS = 250;
 const MIN_RETRY_MS = 1000;
 const MAX_RETRY_MS = 30_000;
+/** O painel corta a conexão com mensagens maiores que 16 MB. */
+const MAX_OUTPUT = 12 * 1024 * 1024;
 
 const REFUSALS: Record<number, string> = {
   [CLOSE_CODES.badToken]: "O painel recusou o token. Gere outro no painel e rode o pmx link de novo.",
@@ -77,6 +79,12 @@ export class Agent {
         // A situação nova antes da resposta, para o painel não mostrar a antiga por um instante.
         await this.report();
         this.send({ type: "result", id: message.id, errors });
+        return;
+      }
+      case "run": {
+        const result = await this.reporter.run(message.key, message.run).catch((e: Error) => ({ errors: [e.message] }));
+        if (JSON.stringify(result).length > MAX_OUTPUT) this.send({ type: "result", id: message.id, errors: ["A resposta do app é grande demais para enviar ao painel."] });
+        else this.send({ type: "result", id: message.id, ...result });
       }
     }
   }

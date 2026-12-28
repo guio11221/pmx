@@ -71,6 +71,18 @@ main:has(.explorer) { max-width: none; }
 .log-box:has(.log-live) .log { padding-bottom: 64px; }
 .log-live { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); box-shadow: var(--shadow); }
 
+/* Como no terminal: a hora e o app em uma coluna, e o texto inteiro ao lado. */
+.plain-line { display: grid; grid-template-columns: auto minmax(0, 1fr); }
+.plain-line:hover pre { background: color-mix(in srgb, var(--raised) 55%, transparent); }
+.plain-side { display: flex; gap: 10px; width: 224px; padding: 1px 12px; background: var(--well); color: var(--ink-2); font: 12px/1.6 var(--mono); white-space: nowrap; user-select: none; }
+.plain-side time { flex: none; width: 60px; }
+.plain-side span { overflow: hidden; text-overflow: ellipsis; }
+.plain-side:not(:has(span)) { width: 84px; }
+.plain-line pre { padding: 1px 14px; font: 12.5px/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.plain-line[data-level-name="error"] pre { color: var(--bad); }
+.plain-line[data-level-name="warn"] pre { color: var(--wait); }
+.plain-line[data-event] pre { color: var(--link); }
+
 .log-detail { display: grid; gap: 14px; padding: 14px 16px 18px 26px; border-bottom: 1px solid var(--rule); background: var(--well); }
 .log-detail pre { max-height: 360px; overflow: auto; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
 
@@ -102,5 +114,7 @@ main:has(.explorer) { max-width: none; }
   .log-text { order: 1; flex: 0 0 100%; padding-left: 14px; }
   .log-line:not(:has(.log-app)) time { flex: 1; }
   .log-detail { padding-left: 16px; }
+  .plain-line { grid-template-columns: minmax(0, 1fr); padding: 3px 0; }
+  .plain-side, .plain-side:not(:has(span)) { width: auto; background: none; }
   .routes td:first-child { min-width: 220px; }
 }

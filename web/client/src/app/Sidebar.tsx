@@ -19,7 +19,7 @@ export function Sidebar({ route, open, onClose }: { route: Route; open: boolean;
     <>
       {open && <button type="button" className="sidebar-shade" aria-label="Fechar o menu" onClick={onClose} />}
       <nav className={open ? "sidebar open" : "sidebar"} aria-label="Menu">
-        <a href="#/overview" className="home" aria-label="PMX, visão geral"><Logo /></a>
+        <a href="#/servers" className="home" aria-label="PMX, servidores"><Logo /></a>
         <ul>
           {MENU.map(({ page: id, icon, label }) => (
             <li key={id}>

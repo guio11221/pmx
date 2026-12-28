@@ -30,6 +30,8 @@ export const paths = {
    * um processo abri-lo e o libera sozinho se esse processo cair.
    */
   pipe: `\\\\.\\pipe\\pmx-${homeId}`,
+  /** Por onde o módulo que roda dentro dos apps fala com o daemon. */
+  modulePipe: `\\\\.\\pipe\\pmx-module-${homeId}`,
   /** O mesmo, para o agente. */
   agentPipe: `\\\\.\\pipe\\pmx-agent-${homeId}`,
   /** Logs de um app; a chave "loja/api" vira logs/loja/api-out.log e api-error.log. */

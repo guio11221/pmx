@@ -1,0 +1,5 @@
+-- AlterTable
+ALTER TABLE "Metric" ADD COLUMN     "heapMax" BIGINT,
+ADD COLUMN     "loopDelayMax" DOUBLE PRECISION,
+ADD COLUMN     "p95Max" DOUBLE PRECISION,
+ADD COLUMN     "perMinute" DOUBLE PRECISION;

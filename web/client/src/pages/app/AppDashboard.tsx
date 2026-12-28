@@ -5,6 +5,7 @@ import { HourLegend, WeekMap } from "@/charts/HourMap.tsx";
 import { liveSpan, liveUsage } from "@/charts/live.ts";
 import { Plot } from "@/charts/Plot.tsx";
 import { AppFacts } from "@/components/AppFacts.tsx";
+import { MetricGrid, nodeMetrics, ownMetrics } from "@/components/MetricGrid.tsx";
 import { Panel, Waiting } from "@/components/Panel.tsx";
 import { Stat } from "@/components/Stat.tsx";
 import { Status } from "@/components/Status.tsx";
@@ -27,6 +28,11 @@ export function AppDashboard({ machine, app }: PlacedApp): ReactNode {
       {app.error && <p className="problem">{app.error}</p>}
       <NowStats machine={machine} app={app} />
       <Consumption machine={machine} app={app} />
+      {app.status === "online" && app.inside && (
+        <Panel title="Agora, por dentro" tools={<a href={appPath(machine.id, app.key, "actions")}>Ações e perfis</a>}>
+          <MetricGrid items={[...nodeMetrics(app.inside), ...ownMetrics(app.inside)]} />
+        </Panel>
+      )}
       <Panel title="Últimos 7 dias" tools={<HourLegend />}>{data ? <WeekMap points={week} /> : <Waiting problem={problem} />}</Panel>
       <div className="two">
         <Panel title="Erros nas últimas 24 horas" tools={<a href={appPath(machine.id, app.key, "issues")}>Ver problemas</a>}>{data ? <ErrorBars points={week} axis /> : <Waiting problem={problem} />}</Panel>

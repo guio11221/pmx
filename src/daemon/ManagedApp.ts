@@ -272,7 +272,7 @@ export class ManagedApp {
       if (app.port) await this.services.assertPortFree(app.port);
 
       const requestedAt = Date.now();
-      const child = await this.services.launcher.launch({ app, cwd, logs: this.logs, env: this.env });
+      const child = await this.services.launcher.launch({ key: this.key, app, cwd, logs: this.logs, env: this.env });
       this.child = child;
       this.tree = ProcessTree.startingAt(child.pid!, requestedAt);
       this.startedAt = requestedAt;

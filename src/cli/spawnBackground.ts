@@ -13,6 +13,7 @@ export function spawnBackground(part: "daemon" | "agent", logPath: string): void
   spawn(process.execPath, [main], {
     detached: true, // Continua vivo depois que este terminal fechar.
     windowsHide: true,
+    env: { ...process.env, PMX_APP: undefined }, // Aberto de dentro de um app, não é parte dele.
     cwd: paths.home, // Para não prender a pasta de onde foi chamado.
     stdio: ["ignore", log, log],
   }).unref();

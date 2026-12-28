@@ -2,6 +2,7 @@ import { createContext, useContext } from "react";
 import type { LinkAction } from "@pmx/link.ts";
 import type { IssueInfo, LogTarget, MachineInfo, UserInfo } from "@web/api.ts";
 import { targetId } from "@/lib/target.ts";
+import type { Live } from "./useLive.ts";
 
 /** O que quase toda tela usa. O log fica de fora, porque muda a todo instante. */
 export interface PanelState {
@@ -14,6 +15,7 @@ export interface PanelState {
   /** Ação em andamento, por app. */
   busy: ReadonlyMap<string, string>;
   act: (machineId: string, method: LinkAction, keys: string[]) => void;
+  run: Live["run"];
   /** Mostra uma falha à pessoa. */
   fail: (message: string) => void;
 }

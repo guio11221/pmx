@@ -18,7 +18,7 @@
 .tabs { display: flex; gap: 22px; overflow-x: auto; border-bottom: 1px solid var(--rule); }
 .tabs a { display: flex; align-items: center; gap: 8px; padding: 8px 0 10px; border-bottom: 2px solid transparent; color: var(--ink-2); }
 .tabs a:hover { color: var(--ink); text-decoration: none; }
-.tabs a[aria-current] { border-color: var(--ink); color: var(--ink); font-weight: 600; }
+.tabs a[aria-current] { border-color: var(--link); color: var(--ink); font-weight: 600; }
 .tabs a:focus-visible { outline-offset: -2px; }
 
 /* A forma do ponto também muda, para não depender só da cor. */
@@ -47,6 +47,13 @@ a.stat:focus-visible { outline-offset: -2px; }
 .facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 9px 40px; }
 .facts div { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 12px; }
 .facts dd { overflow-wrap: anywhere; }
+
+/* Números pequenos em colunas, com o valor à direita. */
+.metric-grid { display: grid; flex: 1; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 4px 28px; min-width: 0; }
+.metric-grid div { display: flex; justify-content: space-between; gap: 12px; min-width: 0; padding: 3px 0; }
+.metric-grid dt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.metric-grid dd { flex: none; max-width: 65%; overflow-wrap: anywhere; color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.output { max-height: 420px; overflow: auto; padding: 14px 16px; border-radius: var(--radius-small); background: var(--well); line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 .table { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }

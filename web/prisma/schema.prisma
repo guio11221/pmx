@@ -66,12 +66,19 @@ model App {
 
 /// Consumo de um app em um minuto.
 model Metric {
-  appId      String   @db.Uuid
-  app        App      @relation(fields: [appId], references: [id], onDelete: Cascade)
-  at         DateTime @db.Timestamptz
-  cpuAverage Float
-  cpuMax     Float
-  memoryMax  BigInt
+  appId        String   @db.Uuid
+  app          App      @relation(fields: [appId], references: [id], onDelete: Cascade)
+  at           DateTime @db.Timestamptz
+  cpuAverage   Float
+  cpuMax       Float
+  memoryMax    BigInt
+  /// Do módulo que roda dentro dos apps Node. Vazios nos outros.
+  heapMax      BigInt?
+  /// p95 do atraso do event loop, em ms.
+  loopDelayMax Float?
+  /// Pedidos HTTP por minuto e o p95 do tempo de resposta, em ms.
+  perMinute    Float?
+  p95Max       Float?
 
   @@id([appId, at])
   @@index([at])

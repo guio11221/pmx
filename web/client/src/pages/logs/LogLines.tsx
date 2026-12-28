@@ -1,6 +1,7 @@
 import { Fragment, useCallback, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { targetId } from "@/lib/target.ts";
 import type { LogRecord } from "./records.ts";
+import { PlainLine } from "./PlainLine.tsx";
 import { LogRow } from "./LogRow.tsx";
 
 /** Perto do fim ainda conta como no fim. */
@@ -9,6 +10,8 @@ const BOTTOM_PX = 24;
 const PAGE = 800;
 
 interface Props {
+  /** Como no terminal, sem colunas nem detalhes. */
+  plain: boolean;
   records: LogRecord[];
   /** O nome de cada app, por alvo. Vazio se só há um no log. */
   names: ReadonlyMap<string, string>;
@@ -30,7 +33,7 @@ const DAY = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", 
 const dayOf = (at: number) => new Date(at).setHours(0, 0, 0, 0);
 
 /** As linhas. Acompanha o final, a não ser que a pessoa role para cima ou abra uma linha. */
-export function LogLines({ records, names, empty, filtering, paused, waiting, focus, onFocused, onPause, onAround, onOnly, onHide }: Props): ReactNode {
+export function LogLines({ plain, records, names, empty, filtering, paused, waiting, focus, onFocused, onPause, onAround, onOnly, onHide }: Props): ReactNode {
   const box = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const [limit, setLimit] = useState(PAGE);
@@ -94,7 +97,7 @@ export function LogLines({ records, names, empty, filtering, paused, waiting, fo
   let day = 0;
   return (
     <div className="log-box">
-      <div ref={box} className="log" tabIndex={0} role="log" aria-live="off" aria-label="Log" onScroll={onScroll}>
+      <div ref={box} className={plain ? "log plain" : "log"} tabIndex={0} role="log" aria-live="off" aria-label="Log" onScroll={onScroll}>
         {visible.length < records.length && (
           <button type="button" className="log-older" onClick={() => { height.current = box.current!.scrollHeight; onPause(true); setLimit(limit + PAGE); }}>Mostrar mais antigas</button>
         )}
@@ -105,8 +108,8 @@ export function LogLines({ records, names, empty, filtering, paused, waiting, fo
           return (
             <Fragment key={record.id}>
               {changed && <p className="log-day">{DAY.format(own)}</p>}
-              <LogRow record={record} size={record.more.length} app={names.get(targetId(record))} open={open.has(record.id)} marked={marked === record.id} filtering={filtering}
-                onToggle={toggle} onAround={onAround} onOnly={onOnly} onHide={onHide} />
+              {plain ? <PlainLine record={record} size={record.more.length} app={names.get(targetId(record))} /> : <LogRow record={record} size={record.more.length} app={names.get(targetId(record))} open={open.has(record.id)} marked={marked === record.id} filtering={filtering}
+                onToggle={toggle} onAround={onAround} onOnly={onOnly} onHide={onHide} />}
             </Fragment>
           );
         })}

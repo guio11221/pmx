@@ -63,5 +63,5 @@ test("arquivo gerado: mostra todos os controles do esquema, e os desligados são
   const schema = JSON.parse(fs.readFileSync("schema/pmx.schema.json", "utf8"));
   const fields = schema.properties.apps.additionalProperties.properties;
   assert.deepEqual(Object.keys(file.apps.api), Object.keys(fields));
-  assert.deepEqual(parseApps(file.apps, "x").get("api"), { command: "x", cwd: ".", autorestart: true, env: {} });
+  assert.deepEqual(parseApps(file.apps, "x").get("api"), { command: "x", cwd: ".", autorestart: true, metrics: true, env: {} });
 });

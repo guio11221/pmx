@@ -12,9 +12,10 @@ import { issuesOf, usePanel } from "@/live/PanelContext.ts";
 import type { LogEntry } from "@/live/useLive.ts";
 import { IssueList } from "@/pages/issues/IssueList.tsx";
 import { LogExplorer } from "@/pages/logs/LogExplorer.tsx";
+import { ActionsTab } from "./ActionsTab.tsx";
 import { AppDashboard } from "./AppDashboard.tsx";
 
-const TABS: Record<Tab, string> = { dashboard: "Painel", issues: "Problemas", logs: "Logs", events: "Eventos" };
+const TABS: Record<Tab, string> = { dashboard: "Painel", issues: "Problemas", logs: "Logs", actions: "Ações", events: "Eventos" };
 
 /** Um app só, com uma aba para cada assunto. */
 export function AppPage({ target, tab, log, targets }: { target: LogTarget; tab: Tab; log: LogEntry[]; targets: LogTarget[] }): ReactNode {
@@ -43,6 +44,7 @@ export function AppPage({ target, tab, log, targets }: { target: LogTarget; tab:
     if (tab === "issues") return <IssueList key={id} target={target} />;
     if (!machine || !app) return <Panel><Empty>{machine && !machine.online ? "O servidor está desconectado. O app volta a aparecer quando ele se conectar." : "Este app não existe mais."} <a href="#/servers">Ver servidores</a></Empty></Panel>;
     if (tab === "logs") return <LogExplorer key={id} log={log} targets={targets} online={machine.online} />;
+    if (tab === "actions") return <ActionsTab key={id} machine={machine} app={app} />;
     if (tab === "events") return <Panel><EventTable target={target} /></Panel>;
     return <AppDashboard key={id} machine={machine} app={app} />;
   }

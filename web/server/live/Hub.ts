@@ -10,7 +10,7 @@ import type { Database } from "../database.ts";
 import type { Machine } from "../generated/client.ts";
 import type { IssueStore } from "./IssueStore.ts";
 import type { Notifier } from "./Notifier.ts";
-import { number, readApps, readEvents, readIssues, readKey, readLogLines, readSystem, text } from "./readState.ts";
+import { number, readApps, readEvents, readIssues, readKey, readLogLines, readOutput, readRun, readSystem, text } from "./readState.ts";
 import type { Recorder } from "./Recorder.ts";
 
 const HELLO_TIMEOUT_MS = 10_000;
@@ -28,8 +28,14 @@ interface Agent {
   apps: LinkApp[];
   events: AppEvent[];
   /** Quem espera a resposta de cada ação. */
-  pending: Map<string, (errors: string[]) => void>;
+  pending: Map<string, (result: Result) => void>;
   alive: boolean;
+}
+
+/** O que a máquina respondeu a uma ação. */
+interface Result {
+  errors: string[];
+  output?: string;
 }
 
 interface Page {
@@ -180,7 +186,7 @@ export class Hub {
         return;
       }
       case "result":
-        agent.pending.get(message.id)?.(Array.isArray(message.errors) ? message.errors.map(text) : []);
+        agent.pending.get(message.id)?.({ errors: Array.isArray(message.errors) ? message.errors.map(text) : [], output: readOutput(message.output) });
     }
   }
 
@@ -194,21 +200,40 @@ export class Hub {
       this.updateWatches();
     } else if (message.type === "action") {
       const id = String(message.id);
-      send<LiveMessage>(page.socket, { type: "result", id, errors: await this.act(page, message) });
+      send<LiveMessage>(page.socket, { type: "result", id, ...(await this.act(page, message)) });
+    } else if (message.type === "run") {
+      const id = String(message.id);
+      send<LiveMessage>(page.socket, { type: "result", id, ...(await this.run(page, message)) });
     }
   }
 
-  private async act(page: Page, { machineId, method, keys }: PageMessage & { type: "action" }): Promise<string[]> {
-    if (!ACTIONS.includes(method) || !Array.isArray(keys) || !keys.length || !keys.every(readKey)) return ["Pedido inválido."];
+  private async act(page: Page, { machineId, method, keys }: PageMessage & { type: "action" }): Promise<Result> {
+    if (!ACTIONS.includes(method) || !Array.isArray(keys) || !keys.length || !keys.every(readKey)) return failed("Pedido inválido.");
     const agent = this.agentOf(page, machineId);
-    if (!agent) return ["A máquina está desconectada."];
-    const id = randomUUID();
+    if (!agent) return failed("A máquina está desconectada.");
     this.log.info({ user: page.session.user.id, machineId, method, keys }, "ação");
+    return this.ask(agent, (id) => ({ type: "action", id, method, keys }));
+  }
+
+  /** Só o que o app ofereceu: a página não consegue executar outra coisa nele. */
+  private async run(page: Page, { machineId, key, run }: PageMessage & { type: "run" }): Promise<Result> {
+    const request = readRun(run);
+    if (!request || !readKey(key)) return failed("Pedido inválido.");
+    const agent = this.agentOf(page, machineId);
+    if (!agent) return failed("A máquina está desconectada.");
+    const inside = agent.apps.find((a) => a.key === key)?.inside;
+    if (!inside || (request.type === "action" && !inside.actions.includes(request.name))) return failed("O app não oferece isto agora.");
+    this.log.info({ user: page.session.user.id, machineId, key, run: request }, "ação do app");
+    return this.ask(agent, (id) => ({ type: "run", id, key, run: request }));
+  }
+
+  private async ask(agent: Agent, message: (id: string) => PanelMessage): Promise<Result> {
+    const id = randomUUID();
     try {
-      return await new Promise<string[]>((resolve) => {
+      return await new Promise<Result>((resolve) => {
         agent.pending.set(id, resolve);
-        setTimeout(resolve, ACTION_TIMEOUT_MS, ["A máquina não respondeu a tempo. Confira a situação do app."]).unref();
-        send<PanelMessage>(agent.socket, { type: "action", id, method, keys });
+        setTimeout(resolve, ACTION_TIMEOUT_MS, failed("A máquina não respondeu a tempo. Confira a situação do app.")).unref();
+        send(agent.socket, message(id));
       });
     } finally {
       agent.pending.delete(id);
@@ -222,7 +247,7 @@ export class Hub {
   }
 
   private removeAgent(agent: Agent): void {
-    for (const resolve of agent.pending.values()) resolve(["A máquina se desconectou."]);
+    for (const resolve of agent.pending.values()) resolve(failed("A máquina se desconectou."));
     const { id, userId } = agent.machine;
     if (this.agents.get(id) !== agent) return; // Outra conexão já assumiu.
     this.agents.delete(id);
@@ -278,6 +303,8 @@ export class Hub {
     await this.recheckSessions();
   }
 }
+
+const failed = (error: string): Result => ({ errors: [error] });
 
 function send<T>(socket: WebSocket, message: T): void {
   if (socket.readyState === socket.OPEN) socket.send(JSON.stringify(message));

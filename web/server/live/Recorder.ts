@@ -16,7 +16,13 @@ interface Minute {
   cpuMax: number;
   memoryMax: number;
   count: number;
+  heapMax?: number;
+  loopDelayMax?: number;
+  perMinute?: number;
+  p95Max?: number;
 }
+
+const larger = (a: number | undefined, b: number | undefined): number | undefined => (a === undefined || b === undefined ? (a ?? b) : Math.max(a, b));
 
 /** Grava no banco o consumo, resumido por minuto, e os eventos dos apps. */
 export class Recorder {
@@ -43,11 +49,15 @@ export class Recorder {
     for (const app of apps) {
       if (app.status !== "online") continue;
       const id = `${machineId} ${app.key} ${at}`;
-      const minute = this.minutes.get(id) ?? { machineId, key: app.key, at, cpuSum: 0, cpuMax: 0, memoryMax: 0, count: 0 };
+      const minute: Minute = this.minutes.get(id) ?? { machineId, key: app.key, at, cpuSum: 0, cpuMax: 0, memoryMax: 0, count: 0 };
       minute.cpuSum += app.cpuPercent;
       minute.cpuMax = Math.max(minute.cpuMax, app.cpuPercent);
       minute.memoryMax = Math.max(minute.memoryMax, app.memoryBytes);
       minute.count++;
+      minute.heapMax = larger(minute.heapMax, app.inside?.heapUsedBytes);
+      minute.loopDelayMax = larger(minute.loopDelayMax, app.inside?.loopDelayP95Ms);
+      minute.p95Max = larger(minute.p95Max, app.inside?.http?.p95Ms);
+      minute.perMinute = app.inside?.http?.perMinute ?? minute.perMinute; // Já é a soma do último minuto.
       this.minutes.set(id, minute);
     }
   }
@@ -77,6 +87,10 @@ export class Recorder {
         cpuAverage: m.cpuSum / m.count,
         cpuMax: m.cpuMax,
         memoryMax: BigInt(Math.round(m.memoryMax)),
+        heapMax: m.heapMax === undefined ? undefined : BigInt(Math.round(m.heapMax)),
+        loopDelayMax: m.loopDelayMax,
+        perMinute: m.perMinute,
+        p95Max: m.p95Max,
       })),
     );
     await this.db.metric.createMany({ data, skipDuplicates: true });

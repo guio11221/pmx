@@ -77,7 +77,7 @@ pmx describe api
 
 ![Detalhes do app: configuração, processos, consumo e últimos eventos](../imagens/describe.svg)
 
-Os gráficos cobrem os últimos 5 minutos.
+Os gráficos cobrem os últimos 5 minutos. Nos apps em Node.js aparecem também o heap, o event loop e os pedidos HTTP. Veja [Métricas e ações](metricas-e-acoes.md).
 
 ## Saber se o app responde
 

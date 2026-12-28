@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { LinkAction, LinkLogLine } from "@pmx/link.ts";
+import type { InsideRequest } from "@pmx/protocol.ts";
 import { targetId } from "@/lib/target.ts";
 import type { LiveMessage, LogTarget, MachineInfo, PageMessage } from "@web/api.ts";
 
@@ -15,6 +16,12 @@ export interface LogEntry extends LinkLogLine, LogTarget {
   at?: number;
 }
 
+/** O que voltou de uma ação. `output` é o texto que o app devolveu, ou um perfil em JSON. */
+export interface RunResult {
+  errors: string[];
+  output?: string;
+}
+
 export interface Live {
   /** Ausente até a primeira resposta. */
   machines?: MachineInfo[];
@@ -25,6 +32,8 @@ export interface Live {
   /** Ação em andamento, por "máquina projeto/app". */
   busy: ReadonlyMap<string, string>;
   act: (machineId: string, method: LinkAction, keys: string[]) => Promise<string[]>;
+  /** Executa algo que o próprio app oferece. */
+  run: (machineId: string, key: string, run: InsideRequest) => Promise<RunResult>;
 }
 
 /** Junta as linhas novas de um app e tira as mais antigas dele que passarem do limite. */
@@ -45,7 +54,7 @@ export function useLive(targets: LogTarget[], onSignedOut: () => void): Live {
   const [log, setLog] = useState<LogEntry[]>([]);
   const [busy, setBusy] = useState<ReadonlyMap<string, string>>(new Map());
   const socket = useRef<WebSocket>(undefined);
-  const pending = useRef(new Map<string, (errors: string[]) => void>());
+  const pending = useRef(new Map<string, (result: RunResult) => void>());
   const nextId = useRef(0);
   const following = useRef<string[]>([]);
   const signedOut = useRef(onSignedOut);
@@ -68,7 +77,7 @@ export function useLive(targets: LogTarget[], onSignedOut: () => void): Live {
         const message = JSON.parse(data as string) as LiveMessage;
         if (message.type === "machines") setMachines(message.machines);
         else if (message.type === "machine") setMachines((old) => old?.map((m) => (m.id === message.machine.id ? message.machine : m)));
-        else if (message.type === "result") pending.current.get(message.id)?.(message.errors);
+        else if (message.type === "result") pending.current.get(message.id)?.(message);
         else if (message.type === "issues") setIssuesVersion((n) => n + 1);
         else if (following.current.includes(targetId(message))) {
           const { machineId, key, reset } = message;
@@ -81,7 +90,7 @@ export function useLive(targets: LogTarget[], onSignedOut: () => void): Live {
       ws.onclose = () => {
         if (closed) return;
         setConnected(false);
-        for (const resolve of pending.current.values()) resolve(["A conexão caiu antes da resposta. Confira a situação do app."]);
+        for (const resolve of pending.current.values()) resolve({ errors: ["A conexão caiu antes da resposta. Confira a situação do app."] });
         // O navegador não diz por que a conexão foi recusada: pergunta se o login ainda vale.
         void fetch("/api/session")
           .then((r) => (r.ok ? r.json() : undefined))
@@ -107,23 +116,33 @@ export function useLive(targets: LogTarget[], onSignedOut: () => void): Live {
     if (connected) send({ type: "logs", targets: available });
   }, [wanted, connected, send]);
 
+  /** Envia um pedido e espera a resposta com o mesmo id. */
+  const ask = useCallback(async (message: (id: string) => PageMessage): Promise<RunResult> => {
+    const id = crypto.randomUUID?.() ?? String(Math.random());
+    try {
+      return await new Promise<RunResult>((resolve) => {
+        pending.current.set(id, resolve);
+        if (!send(message(id))) resolve({ errors: ["Sem conexão com o painel."] });
+      });
+    } finally {
+      pending.current.delete(id);
+    }
+  }, [send]);
+
+  const run = useCallback((machineId: string, key: string, request: InsideRequest) => ask((id) => ({ type: "run", id, machineId, key, run: request })), [ask]);
+
   const act = useCallback(
     async (machineId: string, method: LinkAction, keys: string[]) => {
       const ids = keys.map((key) => targetId({ machineId, key }));
-      const id = crypto.randomUUID?.() ?? String(Math.random());
       setBusy((old) => new Map([...old, ...ids.map((i) => [i, BUSY[method]] as const)]));
       try {
-        return await new Promise<string[]>((resolve) => {
-          pending.current.set(id, resolve);
-          if (!send({ type: "action", id, machineId, method, keys })) resolve(["Sem conexão com o painel."]);
-        });
+        return (await ask((id) => ({ type: "action", id, machineId, method, keys }))).errors;
       } finally {
-        pending.current.delete(id);
         setBusy((old) => new Map([...old].filter(([i]) => !ids.includes(i))));
       }
     },
-    [send],
+    [ask],
   );
 
-  return { machines, connected, issuesVersion, log, busy, act };
+  return { machines, connected, issuesVersion, log, busy, act, run };
 }

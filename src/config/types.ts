@@ -12,6 +12,8 @@ export interface AppConfig {
   maxMemory?: string;
   /** Reiniciar se cair. Padrão: true. */
   autorestart?: boolean;
+  /** Carregar o módulo do PMX no app, se ele for Node. Padrão: true. */
+  metrics?: boolean;
 }
 
 /** Uma pasta com um ou mais apps. */

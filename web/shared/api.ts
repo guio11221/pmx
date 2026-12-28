@@ -1,5 +1,5 @@
 import type { LinkAction, LinkApp, LinkLogLine, LinkSystem } from "../../src/shared/link.ts";
-import type { AppEvent } from "../../src/shared/protocol.ts";
+import type { AppEvent, InsideRequest } from "../../src/shared/protocol.ts";
 
 /** O contrato entre o servidor do painel e a página. */
 
@@ -50,6 +50,12 @@ export interface HistoryPoint {
   cpuAverage: number;
   cpuMax: number;
   memoryMax: number;
+  /** Ausentes se o app não tinha o módulo do PMX. */
+  heapMax?: number;
+  loopDelayMax?: number;
+  /** Ausentes também se o app não respondeu pedidos. */
+  perMinute?: number;
+  p95Max?: number;
 }
 
 /** GET /api/machines/:id/history?key=...&range=... */
@@ -129,7 +135,9 @@ export interface ApiError {
 export type PageMessage =
   /** Acompanha estes logs, e só eles. */
   | { type: "logs"; targets: LogTarget[] }
-  | { type: "action"; id: string; machineId: string; method: LinkAction; keys: string[] };
+  | { type: "action"; id: string; machineId: string; method: LinkAction; keys: string[] }
+  /** Uma ação do próprio app, ou um perfil dele. */
+  | { type: "run"; id: string; machineId: string; key: string; run: InsideRequest };
 
 /** Do servidor para a página, em /live. */
 export type LiveMessage =
@@ -139,4 +147,4 @@ export type LiveMessage =
   | { type: "log"; machineId: string; key: string; reset: boolean; lines: LinkLogLine[] }
   /** Os problemas mudaram: busque de novo. */
   | { type: "issues" }
-  | { type: "result"; id: string; errors: string[] };
+  | { type: "result"; id: string; errors: string[]; output?: string };

@@ -43,4 +43,4 @@ Os arquivos JSON são gravados em um temporário e depois renomeados, então uma
 | `PMX_HOME` | Usa outra pasta de dados, com um daemon separado |
 | `NO_COLOR` | Desliga as cores |
 
-O PMX define para os apps `PORT`, se houver `port` na configuração, e `PYTHONUNBUFFERED=1`, para o Python não atrasar os logs.
+O PMX define para os apps `PORT`, se houver `port` na configuração, e `PYTHONUNBUFFERED=1`, para o Python não atrasar os logs. Para as [métricas de dentro do app](../guia/metricas-e-acoes.md), define também `PMX_APP` e `PMX_PIPE` e acrescenta um `--require` ao `NODE_OPTIONS`, sem apagar o que já estiver lá.

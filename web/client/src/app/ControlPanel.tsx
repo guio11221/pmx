@@ -43,7 +43,7 @@ export function ControlPanel({ user, onSignedOut }: { user: UserInfo; onSignedOu
     () => (route.page === "logs" ? logs.chosen : appRoute?.tab === "logs" ? [{ machineId: appRoute.machineId, key: appRoute.key }] : NO_LOGS),
     [route.page, logs.chosen, appRoute?.tab, appRoute?.machineId, appRoute?.key],
   );
-  const { machines, connected, issuesVersion, log, busy, act } = useLive(targets, onSignedOut);
+  const { machines, connected, issuesVersion, log, busy, act, run } = useLive(targets, onSignedOut);
   const issues = useApi<IssueInfo[]>("/api/issues?status=open", issuesVersion).data ?? NO_ISSUES;
   const bad = machines ? placedApps(machines).filter(({ app }) => statusOf(app).kind === "bad").length : 0;
 
@@ -76,7 +76,7 @@ export function ControlPanel({ user, onSignedOut }: { user: UserInfo; onSignedOu
   const close = () => setOverlay(undefined);
   const signOut = () => void api("POST", "/api/logout").then(onSignedOut, (e: Error) => setFailure(e.message));
   const state: PanelState = {
-    user, machines, issues, issuesVersion, busy, fail: setFailure,
+    user, machines, issues, issuesVersion, busy, run, fail: setFailure,
     // Uma ação que deu certo não apaga a falha de outra, feita quase junto.
     act: (machineId, method, keys) => void act(machineId, method, keys).then((errors) => errors.length && setFailure(errors.join("\n"))),
   };

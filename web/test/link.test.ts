@@ -20,6 +20,7 @@ describe("conexão com o PMX", { skip }, () => {
   let page: TestPage;
   before(async () => {
     await Promise.all([panel.open(), box.open()]);
+    fs.appendFileSync(path.join(box.project, "server.js"), `\npmx.metric("fila", 7); pmx.action("limpar", () => "limpo: ação");`);
     cookie = await panel.signUp();
     await box.addApi();
   });
@@ -65,6 +66,22 @@ describe("conexão com o PMX", { skip }, () => {
     assert.match(page.result("2")![0]!, /não encontrado/);
   });
 
+  test("a página vê o app por dentro e executa só o que ele oferece", async () => {
+    const inside = () => page.machine(machine.id)!.apps[0]!.inside;
+    await until("módulo", () => inside()?.actions.includes("limpar") === true);
+    assert.deepEqual(inside()!.metrics.map(({ name, value }) => [name, value]), [["fila", 7]]);
+    const run = (id: string, name: string) => page.send({ type: "run", id, machineId: machine.id, key: KEY, run: { type: "action", name } });
+    run("r1", "limpar");
+    run("r2", "formatar");
+    const answer = (id: string) => page.messages.find((m) => m.type === "result" && m.id === id);
+    await until("respostas", () => answer("r1") !== undefined && answer("r2") !== undefined);
+    assert.deepEqual(answer("r1"), { type: "result", id: "r1", errors: [], output: "limpo: ação" });
+    assert.match(page.result("r2")![0]!, /não oferece/);
+    page.send({ type: "run", id: "r3", machineId: machine.id, key: KEY, run: { type: "profile", kind: "cpu" } });
+    await until("perfil", () => answer("r3") !== undefined);
+    assert.deepEqual(page.result("r3"), []);
+  });
+
   test("os eventos vão para o banco sem repetir, e o histórico os devolve", async () => {
     await until("evento gravado", async () => (await panel.db.event.count({ where: { type: "started" } })) > 0);
     await box.pmx("kill"); // Também encerra o agente.
@@ -94,6 +111,9 @@ describe("conexão com o PMX", { skip }, () => {
     theirs.send({ type: "action", id: "1", machineId: machine.id, method: "start", keys: [KEY] });
     await until("resposta", () => theirs.result("1") !== undefined);
     assert.match(theirs.result("1")![0]!, /desconectada/);
+    theirs.send({ type: "run", id: "2", machineId: machine.id, key: KEY, run: { type: "profile", kind: "memory" } });
+    await until("recusa", () => theirs.result("2") !== undefined);
+    assert.match(theirs.result("2")![0]!, /desconectada/);
     assert.deepEqual(theirs.logLines(), []);
     for (const [method, route] of [["DELETE", ""], ["POST", "/token"]] as const) {
       assert.equal((await panel.request(method, `/api/machines/${machine.id}${route}`, { cookie: "pmx_session=bia" })).status, 404);

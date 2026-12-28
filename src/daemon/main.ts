@@ -7,6 +7,7 @@ import { ProcessReader } from "../system/ProcessReader.ts";
 import { AppLauncher } from "./AppLauncher.ts";
 import { AppManager } from "./AppManager.ts";
 import { DaemonServer } from "./DaemonServer.ts";
+import { ModuleServer } from "./ModuleServer.ts";
 import { RequestHandler } from "./RequestHandler.ts";
 import { StateStore } from "./StateStore.ts";
 
@@ -25,7 +26,8 @@ const manager = new AppManager({
   ports: new PortScanner(),
   launcher: new AppLauncher(),
 });
-const handler = new RequestHandler(projects, new IdRegistry(paths.ids), manager);
+const modules = new ModuleServer(paths.modulePipe);
+const handler = new RequestHandler(projects, new IdRegistry(paths.ids), manager, modules);
 
 // Um erro inesperado em um app não pode derrubar o daemon, que cuida de todos os outros.
 process.on("uncaughtException", (e) => console.error(e));
@@ -47,6 +49,7 @@ try {
   // Abre o pipe antes de tudo: é ele que garante um único daemon.
   if (!(await server.listen())) process.exit(0);
   console.log(`[${new Date().toISOString()}] daemon iniciado, PID ${process.pid}`);
+  modules.listen();
   manager.load().then(loaded.resolve, (e) => {
     console.error("Falha ao carregar o estado:", e);
     loaded.reject(e);

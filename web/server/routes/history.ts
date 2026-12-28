@@ -30,14 +30,18 @@ export function historyRoutes(app: FastifyInstance, db: Database): void {
       if (!found) return result;
 
       const [rows, events] = await Promise.all([
-        db.$queryRaw<Array<{ at: Date; cpuAverage: number; cpuMax: number; memoryMax: bigint }>>`
+        db.$queryRaw<Array<{ at: Date; cpuAverage: number; cpuMax: number; memoryMax: bigint; heapMax: bigint | null; loopDelayMax: number | null; perMinute: number | null; p95Max: number | null }>>`
           SELECT date_bin(make_interval(secs => ${step}::int), "at", 'epoch'::timestamptz) AS "at",
-                 avg("cpuAverage") AS "cpuAverage", max("cpuMax") AS "cpuMax", max("memoryMax") AS "memoryMax"
+                 avg("cpuAverage") AS "cpuAverage", max("cpuMax") AS "cpuMax", max("memoryMax") AS "memoryMax",
+                 max("heapMax") AS "heapMax", max("loopDelayMax") AS "loopDelayMax", avg("perMinute") AS "perMinute", max("p95Max") AS "p95Max"
           FROM "Metric" WHERE "appId" = ${found.id}::uuid AND "at" >= ${from}
           GROUP BY 1 ORDER BY 1`,
         db.event.findMany({ where: { appId: found.id, at: { gte: from } }, orderBy: { at: "desc" }, take: MAX_EVENTS }),
       ]);
-      result.points = rows.map((r) => ({ at: r.at.getTime(), cpuAverage: r.cpuAverage, cpuMax: r.cpuMax, memoryMax: Number(r.memoryMax) }));
+      result.points = rows.map((r) => ({
+        at: r.at.getTime(), cpuAverage: r.cpuAverage, cpuMax: r.cpuMax, memoryMax: Number(r.memoryMax),
+        heapMax: r.heapMax === null ? undefined : Number(r.heapMax), loopDelayMax: r.loopDelayMax ?? undefined, perMinute: r.perMinute ?? undefined, p95Max: r.p95Max ?? undefined,
+      }));
       result.events = events.reverse().map((e) => ({ app: key, at: e.at.getTime(), type: e.type as AppEvent["type"], detail: e.detail ?? undefined }));
       return result;
     },

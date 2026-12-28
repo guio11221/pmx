@@ -1,7 +1,7 @@
 import { styleText } from "node:util";
 import { EventLog } from "../../storage/EventLog.ts";
 import { paths } from "../../storage/paths.ts";
-import type { AppDetails } from "../../shared/protocol.ts";
+import type { AppDetails, HttpUsage } from "../../shared/protocol.ts";
 import type { Command, CommandContext } from "../Command.ts";
 import { parseTargets } from "../targetArgs.ts";
 import { formatEvent } from "../ui/events.ts";
@@ -29,6 +29,11 @@ export class DescribeCommand implements Command {
   }
 }
 
+function httpText({ perMinute, failuresPerMinute, p95Ms }: HttpUsage): string {
+  const time = p95Ms === undefined ? "" : `, p95 ${Math.round(p95Ms)} ms`;
+  return `${perMinute} por minuto${time}${failuresPerMinute ? `, ${failuresPerMinute} com erro` : ""}`;
+}
+
 function describe(app: AppDetails): string {
   const online = app.status === "online";
   const cpu = app.samples.map((s) => s.cpuPercent);
@@ -48,6 +53,11 @@ function describe(app: AppDetails): string {
     ["cpu", online && `${app.cpuPercent.toFixed(1)}%  ${sparkline(cpu, CHART_WIDTH, MIN_CPU_SCALE)}`],
     ["ram", online && `${formatMegabytes(app.memoryBytes)}${limit}  ${sparkline(memory, CHART_WIDTH)}`],
     ["pico de ram", online && formatMegabytes(app.peakMemoryBytes)],
+    ["heap", online && app.inside && `${formatMegabytes(app.inside.heapUsedBytes)} de ${formatMegabytes(app.inside.heapTotalBytes)}`],
+    ["event loop", online && app.inside && `${app.inside.loopDelayMs.toFixed(1)} ms de atraso, p95 ${app.inside.loopDelayP95Ms.toFixed(1)} ms`],
+    ["http", online && app.inside?.http && httpText(app.inside.http)],
+    ["métricas", online && app.inside?.metrics.map((m) => `${m.name}: ${m.value}${m.unit ? ` ${m.unit}` : ""}`).join("\n")],
+    ["ações", online && app.inside?.actions.join(", ")],
     ["processos", app.processes.map((p) => `${p.name} (PID ${p.pid}, ${formatMegabytes(p.memoryBytes)})`).join("\n")],
     ["log normal", app.outLogPath],
     ["log de erros", app.errorLogPath],

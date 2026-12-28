@@ -51,6 +51,11 @@
             "default": true,
             "description": "Reinicia o app se ele cair, até 5 vezes seguidas."
           },
+          "metrics": {
+            "type": ["boolean", "null"],
+            "default": true,
+            "description": "Mede o app por dentro (heap, event loop, HTTP) e habilita ações pelo painel, se ele for Node."
+          },
           "env": {
             "type": ["object", "null"],
             "additionalProperties": { "type": "string" },

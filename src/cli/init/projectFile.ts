@@ -23,6 +23,7 @@ function withAllControls(app: AppConfig): Record<keyof AppConfig, unknown> {
     health: app.health ?? null,
     maxMemory: app.maxMemory ?? null,
     autorestart: app.autorestart ?? true,
+    metrics: app.metrics ?? true,
     env: app.env ?? {},
   };
 }

@@ -1,11 +1,12 @@
 import { useState, type ReactNode } from "react";
 import type { LinkAction, LinkApp } from "@pmx/link.ts";
 import type { MachineInfo } from "@web/api.ts";
+import { Icon, type IconName } from "@/components/Icon.tsx";
 import { Empty } from "@/components/Panel.tsx";
 import { isActive } from "@/lib/appStatus.ts";
-import { duration, plural, splitKey } from "@/lib/format.ts";
+import { count, duration, gigabytes, plural, splitKey } from "@/lib/format.ts";
 import { usePanel } from "@/live/PanelContext.ts";
-import { AppRow, AppRowTitles } from "./AppRow.tsx";
+import { AppRow } from "./AppRow.tsx";
 import { RemoveMachine, RenewToken } from "./ServerDialogs.tsx";
 import { ServerMeters, ServerStatus } from "./ServerStatus.tsx";
 
@@ -14,19 +15,20 @@ export function ServerPanel({ machine, openApps }: { machine: MachineInfo; openA
   const { system } = machine;
   const projects = [...Map.groupBy(machine.apps, (a) => splitKey(a.key).project)];
   const specs = [
-    machine.hostname,
-    system && `${system.cpuModel} x${system.cores}`,
-    system && `Node ${system.node}`,
-    machine.version && `PMX ${machine.version}`,
-    system && `ligado há ${duration(system.uptimeMs)}`,
-  ].filter(Boolean);
+    { name: "Processos", icon: "apps", value: machine.apps.length > 0 && count(machine.apps.reduce((sum, a) => sum + a.processes.length, 0)) },
+    { name: "Memória", icon: "memory", value: system && gigabytes(system.totalMemoryBytes) },
+    { name: "Processador", icon: "cpu", value: system && `${system.cpuModel} x${system.cores}` },
+    { name: "Ligado há", icon: "events", value: system && duration(system.uptimeMs) },
+    { name: "Versão do Node", icon: "check", value: system && `Node ${system.node}` },
+    { name: "Versão do PMX", icon: "check", value: machine.version && `PMX ${machine.version}` },
+  ].filter((spec): spec is { name: string; icon: IconName; value: string } => Boolean(spec.value));
   return (
-    <section className="panel flush server" aria-label={`Servidor ${machine.name}`}>
+    <section className="server" aria-label={`Servidor ${machine.name}`}>
       <header className="server-head">
         <div className="server-name">
-          <h2>{machine.name}</h2>
+          <h2><Icon name="servers" />{machine.name}</h2>
           <ServerStatus machine={machine} />
-          {specs.length > 0 && <p className="muted">{specs.map((spec) => <span key={spec}>{spec}</span>)}</p>}
+          {specs.length > 0 && <p>{specs.map(({ name, icon, value }) => <span key={name} title={name}><Icon name={icon} />{value}</span>)}</p>}
         </div>
         <ServerMeters machine={machine} />
         <div className="buttons quiet">
@@ -34,14 +36,13 @@ export function ServerPanel({ machine, openApps }: { machine: MachineInfo; openA
           <button type="button" className="danger" onClick={() => setDialog("remove")}>Remover</button>
         </div>
       </header>
-      {machine.apps.length > 0 && <AppRowTitles />}
       {projects.map(([project, apps]) => (
         <section key={project} aria-label={`Projeto ${project}`}>
           <ProjectHead machine={machine} project={project} apps={apps} />
           {apps.map((app) => <AppRow key={app.key} machine={machine} app={app} startOpen={openApps} />)}
         </section>
       ))}
-      {!machine.apps.length && <Empty>{emptyText(machine)}</Empty>}
+      {!machine.apps.length && <div className="row"><Empty>{emptyText(machine)}</Empty></div>}
       {dialog === "token" && <RenewToken machine={machine} onClose={() => setDialog(undefined)} />}
       {dialog === "remove" && <RemoveMachine machine={machine} onClose={() => setDialog(undefined)} />}
     </section>

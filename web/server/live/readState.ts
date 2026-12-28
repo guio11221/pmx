@@ -1,5 +1,5 @@
 import type { LinkApp, LinkIssue, LinkLogLine, LinkSystem } from "../../../src/shared/link.ts";
-import type { AppEvent } from "../../../src/shared/protocol.ts";
+import type { AppEvent, AppInside, HttpUsage, InsideRequest } from "../../../src/shared/protocol.ts";
 
 /**
  * Confere o que vem de uma máquina antes de guardar e repassar. Quem tem um token pode enviar
@@ -13,6 +13,10 @@ const MAX_APPS = 500;
 const MAX_ITEMS = 1000;
 const MAX_TEXT = 2000;
 const MAX_LOG_TEXT = 20_000;
+/** Métricas e ações que um app pode publicar. */
+const MAX_CUSTOM = 60;
+const MAX_NAME = 80;
+const MAX_OUTPUT = 16 * 1024 * 1024;
 
 type Fields = Record<string, unknown>;
 
@@ -40,8 +44,54 @@ export function readApps(value: unknown): LinkApp[] {
       peakMemoryBytes: number(app.peakMemoryBytes),
       processes: list(app.processes, MAX_ITEMS).map((p) => ({ pid: number(p.pid), name: text(p.name), memoryBytes: number(p.memoryBytes) })),
       samples: list(app.samples, MAX_ITEMS).map((s) => ({ at: number(s.at), cpuPercent: number(s.cpuPercent), memoryBytes: number(s.memoryBytes) })),
+      inside: readInside(app.inside),
     }];
   });
+}
+
+function readInside(value: unknown): AppInside | undefined {
+  const [inside] = list([value], 1);
+  return inside && {
+    pid: number(inside.pid),
+    node: text(inside.node),
+    heapUsedBytes: number(inside.heapUsedBytes),
+    heapTotalBytes: number(inside.heapTotalBytes),
+    loopDelayMs: number(inside.loopDelayMs),
+    loopDelayP95Ms: number(inside.loopDelayP95Ms),
+    loopUse: optional(inside.loopUse, number),
+    handles: optional(inside.handles, number),
+    http: readHttp(inside.http),
+    metrics: list(inside.metrics, MAX_CUSTOM).map((m) => ({
+      name: clean(m.name, MAX_NAME),
+      value: typeof m.value === "number" ? (Number.isFinite(m.value) ? m.value : 0) : clean(m.value, 200),
+      unit: optional(m.unit, (unit) => clean(unit, 20)),
+    })),
+    actions: (Array.isArray(inside.actions) ? inside.actions : []).slice(0, MAX_CUSTOM).filter((name) => typeof name === "string" && name.length <= MAX_NAME),
+    samples: list(inside.samples, MAX_ITEMS).map((s) => ({
+      at: number(s.at),
+      heapUsedBytes: number(s.heapUsedBytes),
+      loopDelayMs: number(s.loopDelayMs),
+      perMinute: optional(s.perMinute, number),
+      p95Ms: optional(s.p95Ms, number),
+    })),
+  };
+}
+
+function readHttp(value: unknown): HttpUsage | undefined {
+  const [http] = list([value], 1);
+  return http && { perMinute: number(http.perMinute), failuresPerMinute: number(http.failuresPerMinute), p50Ms: optional(http.p50Ms, number), p95Ms: optional(http.p95Ms, number) };
+}
+
+/** O que uma página pede a um app. */
+export function readRun(value: unknown): InsideRequest | undefined {
+  const [run] = list([value], 1);
+  if (run?.type === "action" && typeof run.name === "string" && run.name.length <= MAX_NAME) return { type: "action", name: run.name };
+  if (run?.type === "profile" && (run.kind === "cpu" || run.kind === "memory")) return { type: "profile", kind: run.kind };
+  return undefined;
+}
+
+export function readOutput(value: unknown): string | undefined {
+  return optional(value, (output) => clean(output, MAX_OUTPUT));
 }
 
 export function readEvents(value: unknown): AppEvent[] {
