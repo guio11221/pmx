@@ -57,7 +57,7 @@ export function Inspector({ target, tab, log, onClose }: { target: LogTarget; ta
           </nav>
           <div className="inspector-body" data-tab={tab}>
             {tab === "summary" && <Summary machine={machine} app={app} />}
-            {tab === "logs" && <LogPane key={targetId(target)} log={log} target={target} online={machine.online} search />}
+            {tab === "logs" && <LogPane key={targetId(target)} log={log} target={target} online={machine.online} />}
             {tab === "processes" && <ProcessList machine={machine} app={app} />}
             {tab === "settings" && <AppSettingsForm key={targetId(target)} machine={machine} app={app} />}
           </div>

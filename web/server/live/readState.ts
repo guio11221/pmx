@@ -245,7 +245,7 @@ export function readIssues(value: unknown): LinkIssue[] {
 }
 
 export function readLogLines(value: unknown): LinkLogLine[] {
-  return list(value, 5000).map((line) => ({ source: line.source === "error" ? "error" : "out", text: clean(line.text, MAX_LOG_TEXT) }));
+  return list(value, 5000).map((line) => ({ source: line.source === "error" ? "error" : "out", text: clean(line.text, MAX_LOG_TEXT), at: optional(line.at, number) || undefined }));
 }
 
 export function readKey(value: unknown): string | undefined {

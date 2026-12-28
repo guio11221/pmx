@@ -27,6 +27,8 @@ export interface LinkApp extends AppView {
 export interface LinkLogLine {
   source: "out" | "error";
   text: string;
+  /** Quando foi escrita, em uma linha antiga. Ausente se o PMX não estava olhando. */
+  at?: number;
 }
 
 export interface LogFileInfo {

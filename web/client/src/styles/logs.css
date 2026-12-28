@@ -6,6 +6,15 @@ main:has(.explorer) { max-width: none; }
 .picker { align-self: start; position: sticky; top: 72px; max-height: calc(100vh - 96px); padding: 8px !important; overflow-y: auto !important; }
 .picker section + section { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--rule); }
 .picker-project { justify-content: flex-start; width: 100%; min-height: 30px; padding: 3px 8px; border-color: transparent; background: none; }
+.picker > .picker-project + section { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--rule); }
+/* A caixa tem a cor do nome do app no log. */
+.picker input { accent-color: var(--app, var(--action)); }
+[data-app="0"] { --app: var(--app-0); }
+[data-app="1"] { --app: var(--app-1); }
+[data-app="2"] { --app: var(--app-2); }
+[data-app="3"] { --app: var(--app-3); }
+[data-app="4"] { --app: var(--app-4); }
+[data-app="5"] { --app: var(--app-5); }
 .picker-project[aria-pressed="true"] { background: var(--raised); }
 .picker label { display: flex; align-items: center; gap: 10px; min-height: 30px; padding: 3px 8px; border-radius: var(--radius-small); cursor: pointer; }
 .picker label:hover { background: color-mix(in srgb, var(--raised) 55%, transparent); }
@@ -20,7 +29,13 @@ main:has(.explorer) { max-width: none; }
 .filters button { max-width: 100%; min-height: 28px; padding: 2px 8px 2px 10px; font-weight: 400; }
 .filters button > span:last-of-type { overflow: hidden; font: 12px var(--mono); text-overflow: ellipsis; }
 .filters .icon { width: 13px; height: 13px; }
-.log-count { font-size: 12px; font-variant-numeric: tabular-nums; }
+/* Os controles, as linhas e a situação em um quadro só. */
+.log-head { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 12px 14px; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--panel); box-shadow: var(--lift); }
+.explorer[data-lines] { gap: 0; }
+.explorer[data-lines] .log-head { border-radius: var(--radius) var(--radius) 0 0; box-shadow: none; }
+.explorer[data-lines] .log { border-top: 0; border-radius: 0; }
+.log-foot { display: flex; justify-content: space-between; gap: 16px; color: var(--ink-2); font-size: 12px; font-variant-numeric: tabular-nums; }
+.explorer[data-lines] .log-foot { padding: 7px 14px; border: 1px solid var(--rule); border-top: 0; border-radius: 0 0 var(--radius) var(--radius); background: var(--panel); }
 
 .log-buckets { position: relative; display: flex; gap: 2px; height: 44px; border-bottom: 1px solid var(--rule-strong); }
 .log-buckets button { flex: 1; flex-direction: column; justify-content: flex-end; gap: 0; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; }
@@ -35,6 +50,8 @@ main:has(.explorer) { max-width: none; }
 .log-box { position: relative; flex: 1; min-height: 320px; }
 /* Sem âncora: quando linhas antigas saem do topo, o navegador rolaria sozinho e pareceria que a pessoa rolou. */
 .log { position: absolute; inset: 0; overflow: auto; overflow-anchor: none; padding: 0 0 6px; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--panel); }
+/* Um terminal, escuro nos dois temas, como o da sincronização. */
+.log { --panel: #0f1720; --well: #17212c; --raised: #202c39; color-scheme: dark; color: #d7e0e8; }
 .log-line { display: flex; align-items: center; gap: 12px; min-height: 26px; padding: 0 12px 0 0; font: 12.5px/1.6 var(--mono); cursor: pointer; }
 .log-line:hover, [data-open] > .log-line { background: var(--raised); }
 .log-line > :not(.log-text) { flex: none; }
@@ -51,7 +68,7 @@ main:has(.explorer) { max-width: none; }
 [data-event] .log-line { font-family: var(--sans); font-weight: 600; }
 [data-marked] .log-line { box-shadow: inset 0 0 0 1.5px var(--link); }
 .log-line time { width: 62px; color: var(--ink-2); }
-.log-app { width: 150px; overflow: hidden; color: var(--ink-2); text-overflow: ellipsis; white-space: nowrap; }
+.log-app { width: calc(var(--name) + 4px); overflow: hidden; color: var(--app); text-overflow: ellipsis; white-space: nowrap; }
 .log-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: pre; }
 .log-text b { font-weight: 600; }
 .log-context { margin-right: 10px; padding: 1px 6px; border-radius: 4px; background: var(--raised); color: var(--ink-2); font-size: 11.5px; font-weight: 400; }
@@ -73,23 +90,13 @@ main:has(.explorer) { max-width: none; }
 
 /* Tudo menos o log some. */
 .explorer[data-full] { position: fixed; inset: 0; z-index: 8; padding: 12px; background: var(--page); }
-.explorer[data-nowrap] .plain-line { width: max-content; min-width: 100%; }
+.explorer[data-nowrap] .plain-line { grid-template-columns: auto auto 1fr; width: max-content; min-width: 100%; }
+.explorer[data-nowrap] .plain-line:not(:has(.plain-app)) { grid-template-columns: auto 1fr; }
 .explorer[data-nowrap] .plain-line pre { white-space: pre; }
-.explorer[data-nowrap] .plain-side { position: sticky; left: 0; }
 
 .log-pane { display: flex; flex: 1; flex-direction: column; gap: 10px; min-width: 0; min-height: 0; }
 .log-pane .log-box { min-height: 200px; }
-.log-pane .plain-side:not(:has(span)) { width: 78px; padding-inline: 8px; }
-.log-pane .plain-line pre { padding-inline: 10px; font-size: 12px; }
-.log-split { display: grid; flex: 1; grid-auto-rows: minmax(300px, 1fr); gap: 10px; min-height: 0; }
-.log-split[data-count="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.log-split[data-count="3"] { grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); }
-.log-split section { display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--panel); }
-.log-split header { display: flex; align-items: center; gap: 12px; min-height: 38px; padding: 0 6px 0 12px; }
-.log-split h3 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.log-split h3 a { color: inherit; }
-.log-split .log { border-width: 1px 0 0; border-radius: 0; }
-.explorer[data-full] .log-split { overflow-y: auto; }
+.log-pane .plain-line { column-gap: 10px; padding-inline: 10px; font-size: 12px; }
 
 .found { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
 /* Muitos resultados não empurram a lista de arquivos para longe. */
@@ -103,16 +110,24 @@ main:has(.explorer) { max-width: none; }
 .match[data-error] code { color: var(--bad); }
 .match .output { margin: 4px 0 10px; }
 
-/* Como no terminal: a hora e o app em uma coluna, e o texto inteiro ao lado. */
-.plain-line { display: grid; grid-template-columns: auto minmax(0, 1fr); }
-.plain-line:hover pre { background: color-mix(in srgb, var(--raised) 55%, transparent); }
-.plain-side { display: flex; gap: 10px; width: 224px; padding: 1px 12px; background: var(--well); color: var(--ink-2); font: 12px/1.6 var(--mono); white-space: nowrap; user-select: none; }
-.plain-side time { flex: none; width: 60px; }
-.plain-side span { overflow: hidden; text-overflow: ellipsis; }
-.plain-side:not(:has(span)) { width: 84px; }
-.plain-line pre { padding: 1px 14px; font: 12.5px/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+/* Como no terminal: a hora, o app na cor dele, e o texto inteiro ao lado. */
+.log.plain { padding-block: 0 8px; }
+.plain-line { display: grid; grid-template-columns: auto auto minmax(0, 1fr); column-gap: 14px; padding: 1px 14px; font: 12.5px/1.6 var(--mono); }
+.plain-line:not(:has(.plain-app)) { grid-template-columns: auto minmax(0, 1fr); }
+.plain-line:hover { background: var(--raised); }
+.plain-line time { width: 8ch; color: #7d8fa0; user-select: none; }
+.plain-app { width: calc(var(--name) + 15px); overflow: hidden; padding-right: 14px; border-right: 1px solid var(--rule-strong); color: var(--app, var(--link)); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; user-select: none; }
+.plain-line pre { font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+.plain-context { color: #9fb0c0; }
+.plain-method { font-weight: 600; }
+.plain-line .log-status { width: auto; font-weight: 600; }
+.plain-more { color: #9fb0c0; }
+.plain-line[data-level-name="error"]:not([data-event]) { background: color-mix(in srgb, var(--bad) 9%, transparent); box-shadow: inset 3px 0 var(--bad); }
+.plain-line[data-level-name="error"]:not([data-event]):hover { background: color-mix(in srgb, var(--bad) 16%, transparent); }
 .plain-line[data-level-name="error"] pre { color: var(--bad); }
+.plain-line[data-level-name="error"] .plain-more { color: color-mix(in srgb, var(--bad) 45%, #d7e0e8); }
 .plain-line[data-level-name="warn"] pre { color: var(--wait); }
+.plain-line[data-level-name="debug"] pre { color: #9fb0c0; }
 .plain-line[data-event] pre { color: var(--link); }
 
 .log-detail { display: grid; gap: 14px; padding: 14px 16px 18px 26px; border-bottom: 1px solid var(--rule); background: var(--well); }
@@ -132,8 +147,9 @@ main:has(.explorer) { max-width: none; }
 
 @media (max-width: 1100px) {
   .logs-layout { display: flex; flex-direction: column; }
-  .picker { position: static; align-self: stretch; display: flex; flex: none; gap: 4px 16px; max-height: 150px; }
-  .picker section + section { margin: 0; padding: 0 0 0 16px; border-top: 0; border-left: 1px solid var(--rule); }
+  .picker { position: static; align-self: stretch; display: flex; flex: none; flex-flow: row wrap; align-items: flex-start; gap: 4px 16px; max-height: 150px; }
+  .picker > .picker-project { width: auto; }
+  .picker section + section, .picker > .picker-project + section { margin: 0; padding: 0; border: 0; }
   .picker section { flex: none; min-width: 150px; }
 }
 @media (max-width: 860px) {
@@ -146,9 +162,9 @@ main:has(.explorer) { max-width: none; }
   .log-text { order: 1; flex: 0 0 100%; padding-left: 14px; }
   .log-line:not(:has(.log-app)) time { flex: 1; }
   .log-detail { padding-left: 16px; }
-  .log-split[data-count] { grid-template-columns: minmax(0, 1fr); }
   .match summary { flex-wrap: wrap; gap: 0 14px; }
-  .plain-line { grid-template-columns: minmax(0, 1fr); padding: 3px 0; }
-  .plain-side, .plain-side:not(:has(span)) { width: auto; background: none; }
+  .explorer .plain-line:has(.plain-app) { grid-template-columns: auto minmax(0, 1fr); padding-block: 4px; }
+  .explorer .plain-line:has(.plain-app) pre { grid-column: 1 / 3; }
+  .plain-line .plain-app { width: auto; border: 0; }
   .routes td:first-child { min-width: 220px; }
 }

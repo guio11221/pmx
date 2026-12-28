@@ -19,6 +19,8 @@ export interface ParsedLine {
   message: string;
   http?: HttpCall;
   fields: Array<[string, string]>;
+  /** Quantos caracteres do começo só repetem o horário, que já aparece ao lado. */
+  cut?: number;
 }
 
 const LEVELS: Record<string, Level> = {
@@ -60,7 +62,10 @@ function parseNest(text: string): ParsedLine | undefined {
   const match = NEST.exec(text);
   if (!match) return undefined;
   const [, time, level, context, rest] = match;
-  return withDetails(rest!.replace(NEST_ELAPSED, ""), { level: LEVELS[level!.toLowerCase()] ?? "info", at: localTime(time!), context });
+  // Um "LOG" em cada linha não diz nada. Os outros níveis ficam.
+  const start = text.indexOf(level!, text.indexOf(time!) + time!.length);
+  const cut = level === "LOG" ? text.length - text.slice(start + level.length).trimStart().length : start;
+  return { ...withDetails(rest!.replace(NEST_ELAPSED, ""), { level: LEVELS[level!.toLowerCase()] ?? "info", at: localTime(time!), context }), cut };
 }
 
 /** O NestJS escreve no formato do computador: dia/mês ou, com AM e PM, mês/dia. */
@@ -127,7 +132,7 @@ function parseGeneric(text: string, source: "out" | "error"): ParsedLine {
   const tag = LEVEL_TAG.exec(rest) ?? BRACKET_LEVEL.exec(rest);
   if (tag) rest = rest.slice(tag[0].length);
   const word = tag?.slice(1).find(Boolean)?.toLowerCase();
-  return withDetails(rest, { level: word ? LEVELS[word]! : guessLevel(rest, source), at: Number.isFinite(at) ? at : undefined, context: name?.[1] });
+  return { ...withDetails(rest, { level: word ? LEVELS[word]! : guessLevel(rest, source), at: Number.isFinite(at) ? at : undefined, context: name?.[1] }), cut: time?.[0].length };
 }
 
 /** Sem um nível escrito, vale o lugar de onde veio. O npm e o Node usam a saída de erros para avisos comuns. */

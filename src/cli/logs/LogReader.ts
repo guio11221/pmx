@@ -23,6 +23,11 @@ export class LogReader {
     return fs.statSync(this.file, { throwIfNoEntry: false })?.mtimeMs ?? 0;
   }
 
+  /** Em que byte do arquivo termina a última linha completa já lida. */
+  get end(): number {
+    return this.position - Buffer.byteLength(this.partial);
+  }
+
   /** As últimas `count` linhas completas. Se o log acabou de ser rotacionado, o resto vem da última cópia. */
   tail(count: number): string[] {
     const lines = this.tailOfFile(count);

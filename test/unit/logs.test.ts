@@ -3,6 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test, type TestContext } from "node:test";
+import { LogClock } from "../../src/agent/LogClock.ts";
 import { LogReader } from "../../src/cli/logs/LogReader.ts";
 import { LogCleaner } from "../../src/storage/LogCleaner.ts";
 import { LogFile } from "../../src/storage/LogFile.ts";
@@ -105,4 +106,29 @@ test("limpeza: alcança apps parados, cópias soltas e os logs do PMX, e só mex
   assert.equal(fs.readFileSync(recent, "utf8"), "linha\n");
   assert.equal(fs.readFileSync(other, "utf8"), "linha\n");
   new LogCleaner({ folder: path.join(dir, "nao-existe"), own: [] }).run();
+});
+
+test("as linhas antigas ganham o horário em que foram escritas", (t) => {
+  const file = tempLog(t);
+  const clock = new LogClock();
+  const times = () => {
+    const reader = new LogReader(file);
+    const lines = reader.tail(10);
+    return clock.timesOf(file, lines, reader.end, 900);
+  };
+  fs.writeFileSync(file, "antes\n");
+  clock.look([file], 100);
+  fs.appendFileSync(file, "não sei\ndois\n");
+  clock.look([file], 200);
+  clock.look([file], 300);
+  fs.appendFileSync(file, "três\npela met");
+  clock.look([file], 400);
+  assert.deepEqual(times(), [undefined, 200, 200, 400]);
+  fs.appendFileSync(file, "ade\n"); // Ainda não vista: acabou de chegar.
+  assert.deepEqual(times(), [undefined, 200, 200, 400, 900]);
+
+  assert.equal(new LogFile(file, { maxBytes: 1 }).rotateIfNeeded(), true);
+  fs.appendFileSync(file, "nova\n");
+  clock.look([file], 500);
+  assert.deepEqual(times(), [undefined, undefined, undefined, undefined, undefined, 500]);
 });

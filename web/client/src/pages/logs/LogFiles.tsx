@@ -6,6 +6,7 @@ import { Icon } from "@/components/Icon.tsx";
 import { Panel, Waiting } from "@/components/Panel.tsx";
 import { Table } from "@/components/Table.tsx";
 import { download, fileTime } from "@/lib/download.ts";
+import type { AppLabel } from "./appLabels.ts";
 import { dateTime, plural, splitKey } from "@/lib/format.ts";
 import { targetId, type PlacedApp } from "@/lib/target.ts";
 import { usePanel } from "@/live/PanelContext.ts";
@@ -20,7 +21,7 @@ interface Found {
 const fileSize = (bytes: number) => (bytes < 1024 ** 2 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 ** 2).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} MB`);
 
 /** O histórico em disco: busca em todos os arquivos de log, inclusive os antigos, e baixa os inteiros. */
-export function LogFiles({ targets, names }: { targets: LogTarget[]; names: ReadonlyMap<string, string> }): ReactNode {
+export function LogFiles({ targets, labels }: { targets: LogTarget[]; labels: ReadonlyMap<string, AppLabel> }): ReactNode {
   const { machines, manage, fail } = usePanel();
   const { clearLogs } = useAppControls();
   const [query, setQuery] = useState("");
@@ -32,7 +33,7 @@ export function LogFiles({ targets, names }: { targets: LogTarget[]; names: Read
   const [downloading, setDownloading] = useState("");
   const [version, setVersion] = useState(0);
   const terms = useMemo(() => found?.query.split(/\s+/) ?? [], [found?.query]);
-  const nameOf = (target: LogTarget) => names.get(targetId(target)) ?? splitKey(target.key).name;
+  const nameOf = (target: LogTarget) => labels.get(targetId(target))?.name ?? splitKey(target.key).name;
 
   const ask = async <T,>(target: LogTarget, request: LinkManage): Promise<T> => {
     const { errors, output } = await manage(target.machineId, target.key, request);

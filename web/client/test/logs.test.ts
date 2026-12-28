@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import type { MachineInfo } from "@web/api.ts";
 import type { LogEntry } from "@/live/useLive.ts";
+import { appLabels } from "../src/pages/logs/appLabels.ts";
 import { parseLine } from "../src/pages/logs/parseLine.ts";
 import { buildRecords, matcher, routeOf, routes, timeline } from "../src/pages/logs/records.ts";
 
@@ -53,6 +55,26 @@ test("logs: os dois arquivos de um app são intercalados pelo horário", () => {
     line("sem horário", { source: "error" }), line("2025-01-01T10:00:05Z b", { source: "error" }), line("logo depois de b", { source: "error" }),
   ]);
   assert.deepEqual(records.map((r) => r.message), ["sem horário", "a", "b", "logo depois de b", "c"]);
+});
+
+test("logs: apps diferentes ficam juntos, na ordem em que escreveram", () => {
+  const at = new Date(2025, 0, 1, 10, 0, 0).getTime();
+  const records = buildRecords([
+    line("[Nest] 1  - 01/01/2025, 10:00:01     LOG [HTTP] GET /a 200"), line("[Nest] 1  - 01/01/2025, 10:00:05   ERROR [HTTP] caiu"),
+    line("GET /b 304", { key: "loja/site", at: at + 3000 }), line("GET /c 304", { key: "loja/site", at: at + 7000 }),
+  ]);
+  // O horário já aparece ao lado, então sai do texto. O nível só fica quando diz algo.
+  assert.deepEqual(records.map((r) => r.raw.slice(r.cut)), ["[HTTP] GET /a 200", "GET /b 304", "ERROR [HTTP] caiu", "GET /c 304"]);
+  assert.equal(buildRecords([line("2099-01-01T00:00:00Z oi")])[0]!.cut, undefined);
+});
+
+test("logs: cada app tem um nome só dele e uma cor que não muda com a escolha", () => {
+  const app = (id: number, key: string) => ({ id, key }) as MachineInfo["apps"][number];
+  const machines = [{ id: "a", name: "um", apps: [app(0, "loja/api"), app(1, "blog/api")] }, { id: "b", name: "dois", apps: [app(0, "loja/api")] }] as MachineInfo[];
+  const [api, blog, other] = [{ machineId: "a", key: "loja/api" }, { machineId: "a", key: "blog/api" }, { machineId: "b", key: "loja/api" }];
+  assert.deepEqual([...appLabels(machines, [api!, blog!, other!]).values()].map((l) => l.text), ["0|api · um", "1|api · blog", "0|api · dois"]);
+  const [alone] = appLabels(machines, [blog!]).values();
+  assert.deepEqual(alone, { name: "api", text: "1|api", tone: 1 });
 });
 
 test("logs: a busca aceita várias palavras, aspas e exclusão", () => {
