@@ -5,25 +5,34 @@
 .token { display: grid; gap: 16px; }
 .command { padding: 14px 16px; border-radius: var(--radius-small); background: var(--well); font-size: 13px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; }
 
-/* A entrada: a marca de um lado e o formulário do outro. */
-.entry { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); min-height: 100vh; background: var(--panel); }
-.entry-brand { color-scheme: dark; display: flex; flex-direction: column; justify-content: center; gap: 28px; padding: 48px clamp(32px, 7vw, 110px); background: var(--side); color: var(--ink); }
-.entry-brand .logo { align-self: flex-start; height: 34px; }
-.entry-title { max-width: 14em; font: 600 clamp(26px, 2.6vw, 38px)/1.2 var(--display); letter-spacing: -0.015em; text-wrap: balance; }
-.entry-brand ul { display: grid; gap: 18px; padding-top: 28px; border-top: 1px solid var(--rule); }
-.entry-brand li { display: flex; align-items: center; gap: 14px; }
-.entry-brand li .tile { width: 38px; height: 38px; }
-.entry-brand li :is(b, small) { display: block; }
-.entry-brand li b { font-weight: 600; }
-.entry-brand small { font-size: 13px; }
-main.entry-form { align-self: center; gap: 24px; width: min(380px, 100% - 40px); margin: 0 auto; padding: 32px 0; }
-.entry-form header { display: grid; gap: 4px; }
-.entry-form .form button { width: 100%; min-height: 40px; }
+.two-factor { display: grid; justify-items: start; gap: 16px; }
+.qr { width: 196px; border-radius: var(--radius-small); }
+.secret { display: block; margin-top: 4px; color: var(--ink); font-size: 14px; user-select: all; }
+.recovery { display: grid; grid-template-columns: repeat(2, auto); gap: 6px 28px; padding: 14px 18px; border-radius: var(--radius-small); background: var(--well); }
+.recovery code { font-size: 14px; }
+.accesses li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding: 11px 20px; border-bottom: 1px solid var(--rule); }
+.accesses li:last-child { border-bottom: 0; }
+.accesses li > span:first-child { flex: 1; min-width: 200px; }
+.accesses b { display: block; font-weight: 600; }
+
+/* A entrada: a marca de um lado, com o X do logo cortado pela borda, e o formulário do outro. */
+.entry { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 100vh; background: var(--panel); }
+.entry-brand { color-scheme: dark; position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; gap: 28px; padding: clamp(28px, 4vw, 56px); background: var(--side); color: var(--ink); }
+.entry-brand .logo { align-self: flex-start; height: 30px; }
+.entry-title { position: relative; z-index: 1; order: 1; max-width: 9em; font: 600 clamp(30px, 3.6vw, 52px)/1.1 var(--display); letter-spacing: -0.025em; text-wrap: balance; }
+.entry-brand .logo-short { position: absolute; top: 47%; right: -7%; height: min(60%, 34vw); color: rgb(255 255 255 / 0.06); transform: translateY(-50%); }
+main.entry-form { align-self: center; gap: 28px; width: min(360px, 100% - 40px); margin: 0 auto; padding: 32px 0; }
+.entry-form header { display: grid; gap: 6px; }
+.entry-form h1 { font-size: 28px; letter-spacing: -0.02em; }
+.entry-form .form { gap: 18px; }
+.entry-form .field input:not(.code-field input) { min-height: 44px; }
+.entry-form .form > button { width: 100%; min-height: 44px; font-size: 14px; }
+.entry-links { display: flex; justify-content: space-between; gap: 16px; }
 @media (max-width: 860px) {
   .entry { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
-  .entry-brand { gap: 12px; padding: 24px 20px; }
+  .entry-brand { padding: 22px 20px; }
   .entry-brand .logo { height: 24px; }
-  .entry-brand ul { display: none; }
-  .entry-title { font-size: 20px; }
-  main.entry-form { align-self: start; }
+  .entry-title { display: none; }
+  .entry-brand .logo-short { right: -20px; height: 200%; }
+  main.entry-form { align-self: start; padding-top: 40px; }
 }

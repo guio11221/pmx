@@ -6,6 +6,8 @@ import type { AppEvent, EventType, InsideRequest } from "../../src/shared/protoc
 export interface UserInfo {
   name: string;
   email: string;
+  /** Se o login pede também um código do celular. */
+  twoFactor: boolean;
 }
 
 /** GET /api/session */
@@ -13,6 +15,18 @@ export interface SessionInfo {
   user?: UserInfo;
   /** Ainda não há nenhuma conta: a página mostra a criação da primeira. */
   setup: boolean;
+  /** A senha está certa, e falta o código. */
+  needsCode?: boolean;
+}
+
+/** GET /api/sessions: um navegador em que a conta está aberta. */
+export interface AccessInfo {
+  id: string;
+  current: boolean;
+  ip?: string;
+  userAgent?: string;
+  createdAt: number;
+  lastSeenAt: number;
 }
 
 /** POST /api/machines e POST /api/machines/:id/token. O token só aparece nesta resposta. */

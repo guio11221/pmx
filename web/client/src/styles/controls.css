@@ -54,10 +54,20 @@ input[type="checkbox"] { min-height: 0; width: 16px; height: 16px; margin: 0; ac
 .settings > p { padding: 12px 0; }
 
 .form { display: grid; gap: 16px; width: 100%; max-width: 380px; }
-.form button { justify-self: start; }
+.form > button { justify-self: start; }
 .field { display: grid; gap: 6px; font-weight: 600; }
 .field input { width: 100%; min-height: 38px; font-weight: 400; }
 .field input[type="number"] { width: 120px; }
+.field small[data-kind="wait"] { color: var(--wait); }
+.field small[data-kind="good"] { color: var(--good); }
+.password { position: relative; display: grid; }
+.password input { padding-right: 42px; }
+.password button.icon-button { position: absolute; top: 50%; right: 4px; transform: translateY(-50%); }
+.password input::-ms-reveal { display: none; }
+.code-field input { min-height: 52px; font: 500 24px/1 var(--mono); letter-spacing: 0.4em; text-align: center; text-indent: 0.4em; }
+.remember { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+.remember input { flex: none; margin-top: 3px; }
+.remember small { display: block; }
 
 .switch { display: flex; align-items: flex-start; gap: 14px; cursor: pointer; }
 .switch b { font-weight: 600; }

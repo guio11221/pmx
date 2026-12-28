@@ -217,6 +217,7 @@ A conta é feita a cada minuto e recomeça se o painel reiniciar.
 | Pasta, ramo, endereço do repositório e os últimos commits de cada projeto | Sim | Não |
 | Senha ou token do Git | Só passa por ele | Não |
 | O que cada pessoa fez pelo painel | – | 30 dias |
+| Navegador e IP de cada login aberto | – | Enquanto ele valer. Os vencidos são apagados no login seguinte |
 | `env` do `pmx.json` | Não | Não |
 
 Se os seus apps escrevem senhas ou dados de clientes nas mensagens de erro, eles vão junto para o banco e para o webhook.
@@ -226,16 +227,45 @@ O painel só age sobre apps já cadastrados na máquina. Ele só executa as aç�
 ## Deixar na internet
 
 1. Ponha um proxy com https na frente, como o Caddy ou o Nginx, repassando também WebSocket.
-2. No `web/.env`, ponha o endereço público em `PUBLIC_URL` e ligue `TRUST_PROXY`.
+2. No `web/.env`, ponha o endereço público em `PUBLIC_URL` e `TRUST_PROXY="true"`. Se o proxy estiver em outra máquina, ponha o endereço dele no lugar de `true`, como `"10.0.0.5"`.
 3. Reinicie o painel.
+4. Ligue a [verificação em duas etapas](#verificação-em-duas-etapas).
+
+O painel só acredita no IP informado pelo seu proxy. Sem o `TRUST_PROXY` certo, todos os visitantes parecem vir do mesmo lugar e dividem o limite de tentativas de login.
 
 Sem https, o `pmx link` recusa endereços de fora do próprio computador, porque o token passaria aberto pela rede. Em uma rede de confiança, `--insecure` permite.
 
-## Senhas e tokens
+## Login e senhas
 
-O banco guarda só o hash das senhas, dos logins e dos tokens. Dez senhas erradas seguidas bloqueiam novas tentativas por 15 minutos.
+O banco guarda só o hash das senhas, dos logins e dos tokens. A senha precisa de pelo menos 10 caracteres, e as fáceis de adivinhar são recusadas, como sequências, repetições e o seu nome.
 
-Se um token vazar, use **⋯ › Gerar outro token**, no quadro do servidor: o antigo para de valer na hora. Trocar a senha tira da conta os outros navegadores.
+Dez erros do mesmo endereço em 15 minutos bloqueiam novas tentativas dele. Cinquenta erros na mesma conta, somando todos os endereços, bloqueiam novos logins nela. Quem já entrou continua usando o painel.
+
+O login termina em 12 horas ou ao fechar o navegador. Com **Manter conectado**, dura 30 dias, mas uma semana sem uso o encerra. Alguns navegadores guardam o login ao fechar se estiverem configurados para reabrir as abas.
+
+Em **Sua conta**, **Onde sua conta está aberta** mostra cada navegador, com o IP e o último uso, e permite sair de um ou de todos os outros. Trocar a senha também tira os outros.
+
+### Verificação em duas etapas
+
+Com ela, entrar pede também um código de 6 dígitos do celular. Ligue em **Sua conta**: confirme a senha, leia o QR Code com o Google Authenticator, o Microsoft Authenticator ou outro parecido e digite o código que aparecer.
+
+Guarde os 8 códigos de recuperação que aparecem no fim. Sem o celular, cada um deles entra uma vez, em **Estou sem o celular**.
+
+A chave que gera os códigos fica no banco sem criptografia, porque o painel precisa dela para conferir. Proteja o banco e os backups dele.
+
+### Perdi a senha ou o celular
+
+No servidor do painel, dentro da pasta `web`:
+
+```powershell
+npm run reset-access -- voce@exemplo.com
+```
+
+O comando mostra uma senha nova, desliga a verificação em duas etapas e tira todos os navegadores da conta.
+
+## Tokens
+
+Se um token vazar, use **⋯ › Gerar outro token**, no quadro do servidor: o antigo para de valer na hora.
 
 ## Atualizar
 
