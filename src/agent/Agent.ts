@@ -113,7 +113,7 @@ export class Agent {
         if (message.request.type !== "overview") await this.report();
         return this.answer(message.id, result);
       }
-      case "files": return this.answer(message.id, this.files.handle(message.request));
+      case "files": return this.answer(message.id, await this.files.answer(message.request));
       case "terminal-open":
         return this.answer(message.id, await this.terminals.start(message).then(() => ({ errors: [] }), (e: Error) => ({ errors: [e.message] })));
       case "terminal-attach": {

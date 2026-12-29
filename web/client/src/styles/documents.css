@@ -1,0 +1,88 @@
+/* A barra de cima de cada documento: onde se está, o tamanho e a busca. */
+.doc-bar { display: flex; flex: none; align-items: center; gap: 6px; min-height: 42px; padding: 4px 12px; overflow-x: auto; border-bottom: 1px solid var(--rule); color: var(--ink-2); font-size: 13px; white-space: nowrap; scrollbar-width: none; }
+.doc-bar input { width: 180px; min-height: 30px; padding: 2px 10px; font-size: 13px; }
+.doc-bar .icon-button { flex: none; width: 30px; min-height: 30px; font-size: 16px; }
+.doc-bar > span:not(.footer-gap) { padding: 0 4px; font-variant-numeric: tabular-nums; }
+.page-number { display: flex; align-items: center; gap: 6px; margin-right: 10px; font-variant-numeric: tabular-nums; }
+.page-number input { width: 48px; text-align: center; }
+.zoom { display: flex; align-items: center; }
+.zoom .link-button { min-width: 48px; min-height: 30px; justify-content: center; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.doc-progress { width: 220px; height: 6px; margin-top: 12px; accent-color: var(--action); }
+
+/* O papel fica branco também no tema escuro: é assim que o documento foi feito. */
+.doc-pdf, .doc-pages { flex: 1; min-height: 0; background: var(--well); }
+.doc-pages { overflow: auto; scrollbar-width: thin; }
+.doc-pages[hidden] { display: none; }
+
+.sheet { position: relative; flex: 1; min-height: 0; overflow: auto; outline: 0; background: var(--page); scrollbar-width: thin; scrollbar-color: var(--rule-strong) transparent; }
+.sheet-all { position: relative; }
+.sheet-head, .sheet-row { display: flex; height: 26px; }
+.sheet-head { position: sticky; top: 0; z-index: 2; }
+.sheet-row { position: absolute; left: 0; }
+.sheet :is([role="gridcell"], [role="columnheader"], [role="rowheader"]) { flex: none; box-sizing: border-box; padding: 0 7px; overflow: hidden; border: solid var(--rule); border-width: 0 1px 1px 0; font-size: 13px; line-height: 25px; text-overflow: ellipsis; white-space: pre; }
+.sheet :is([role="columnheader"], [role="rowheader"]) { background: var(--canvas); color: var(--ink-2); font-size: 12px; text-align: center; }
+.sheet [role="rowheader"], .sheet-head > :first-child { position: sticky; left: 0; z-index: 1; width: 56px; font-variant-numeric: tabular-nums; }
+.sheet [role="gridcell"] { cursor: cell; }
+.sheet [data-number] { text-align: right; font-variant-numeric: tabular-nums; }
+.sheet [data-bold] { font-weight: 650; }
+.sheet [data-found] { background: color-mix(in srgb, var(--wait) 28%, transparent); }
+.sheet [role="gridcell"][aria-selected="true"] { box-shadow: inset 0 0 0 2px var(--link); }
+.sheet-place { flex: none; min-width: 52px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.doc-bar .sheet-value { flex: 1; min-width: 60px; overflow: hidden; color: var(--ink); text-overflow: ellipsis; user-select: text; }
+.sheet-value code { margin-right: 14px; color: var(--ink-2); }
+.sheet-tabs { display: flex; flex: none; overflow-x: auto; border-top: 1px solid var(--rule); background: var(--canvas); scrollbar-width: none; }
+.sheet-tabs button { flex: none; min-height: 34px; padding: 0 16px; border: 0; border-right: 1px solid var(--rule); border-radius: 0; background: none; color: var(--ink-2); font-size: 13px; font-weight: 400; }
+.sheet-tabs button[aria-selected="true"] { background: var(--page); box-shadow: inset 0 -2px var(--link); color: var(--ink); font-weight: 600; }
+
+.doc-slides { flex: 1; min-height: 0; margin: 0; padding: 24px; overflow-y: auto; background: var(--well); list-style: none; }
+.doc-slides li { position: relative; display: flex; flex-direction: column; gap: 6px; max-width: 800px; margin: 0 auto 18px; padding: 28px 36px; border: 1px solid var(--rule); border-radius: 10px; background: var(--panel); overflow-wrap: anywhere; }
+.doc-slides li > small { position: absolute; top: 10px; right: 14px; }
+.doc-slides h2 { margin-bottom: 6px; font-size: 20px; }
+.doc-slides img { max-width: 100%; max-height: 420px; margin-top: 8px; object-fit: contain; object-position: left; }
+
+.doc-archive { flex: 1; min-height: 0; margin: 0; padding: 4px 0; overflow-y: auto; list-style: none; }
+.doc-archive li { display: flex; align-items: center; gap: 11px; min-height: 32px; padding: 0 16px; font-size: 13.5px; }
+.doc-archive li > .empty { flex: 1; }
+.doc-archive li > span:nth-child(2) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+
+/* O texto e como ele fica, lado a lado. */
+.editor-main { display: grid; flex: 1; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); min-height: 0; }
+.editor-main[data-preview] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.preview { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-left: 1px solid var(--rule); }
+.preview > footer { display: none; }
+.markdown { flex: 1; min-height: 0; padding: 22px 28px 60px; overflow-y: auto; overflow-wrap: anywhere; line-height: 1.65; scrollbar-width: thin; }
+.markdown > * { max-width: 780px; }
+.markdown :is(p, ul, ol, pre, blockquote, .markdown-table) { margin: 0 0 14px; }
+.markdown :is(h1, h2, h3, h4, h5, h6) { margin: 26px 0 10px; line-height: 1.3; }
+.markdown > :first-child { margin-top: 0; }
+.markdown h1 { font-size: 26px; }
+.markdown h2 { padding-bottom: 6px; border-bottom: 1px solid var(--rule); font-size: 20px; }
+.markdown h3 { font-size: 16.5px; }
+.markdown :is(h4, h5, h6) { font-size: 14.5px; }
+.markdown :is(ul, ol) { padding-left: 24px; list-style: revert; }
+.markdown li > :is(ul, ol) { margin: 4px 0; }
+.markdown li[data-task] { list-style: none; }
+.markdown li[data-task] > input { margin: 0 8px 0 -20px; pointer-events: none; }
+.markdown code { padding: 2px 5px; border-radius: 4px; background: var(--raised); font: 0.9em var(--mono); }
+.markdown pre { padding: 12px 16px; overflow-x: auto; border-radius: 8px; background: var(--raised); }
+.markdown pre code { padding: 0; background: none; white-space: pre; }
+.markdown blockquote { padding: 2px 16px; border-left: 3px solid var(--rule-strong); color: var(--ink-2); }
+.markdown-table { overflow-x: auto; }
+.markdown table { width: auto; border-collapse: collapse; }
+.markdown .markdown-table tr:nth-child(n) > :is(th, td) { padding: 6px 12px; border: 1px solid var(--rule); }
+.markdown img { max-width: 100%; }
+.markdown hr { margin: 22px 0; border: 0; border-top: 1px solid var(--rule); }
+
+@media (max-width: 860px) {
+  /* Com menos de 16px, o iPhone aproxima a página ao tocar no campo. */
+  .doc-bar input { width: 120px; font-size: 16px; }
+  .page-number input { width: 48px; }
+  .doc-slides { padding: 12px; }
+  .doc-slides li { padding: 24px 18px; }
+}
+/* Sem espaço para os dois, fica só o pronto. */
+@container pane (max-width: 600px) {
+  .editor-main[data-preview] { grid-template-columns: minmax(0, 1fr); }
+  .editor-main[data-preview] > .editor-body { display: none; }
+  .preview { border-left: 0; }
+}

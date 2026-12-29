@@ -35,7 +35,7 @@ function forget(id: string): void {
 }
 
 /** Se `path` é `top` ou está dentro dela. */
-const isUnder = (path: string, top: string): boolean => path === top || path.startsWith(joinPath(top, ""));
+export const isUnder = (path: string, top: string): boolean => path === top || path.startsWith(joinPath(top, ""));
 
 /** Depois de renomear um arquivo ou uma pasta: as abas e o que não foi salvo vão junto. */
 export function moveTabs(machineId: string, from: string, to: string): void {

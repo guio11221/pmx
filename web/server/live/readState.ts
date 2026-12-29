@@ -143,15 +143,20 @@ const MAX_PATH = 4096;
 export function readFileRequest(value: unknown): FileRequest | undefined {
   const [request] = list([value], 1);
   const path = whole(request?.path, MAX_PATH);
-  if (!request || path === undefined || path.includes("\0") || (!path && request.type !== "list")) return undefined;
+  if (!request || path === undefined || path.includes("\0") || (!path && !["list", "find", "search"].includes(String(request.type)))) return undefined;
   const offset = number(request.offset);
   if (!Number.isSafeInteger(offset)) return undefined;
   switch (request.type) {
     case "list":
     case "read":
     case "backups":
+    case "find":
     case "create-folder":
     case "delete": return { type: request.type, path };
+    case "search": {
+      const query = whole(request.query, 300);
+      return query?.trim() && !/[\r\n]/.test(query) ? { type: "search", path, query, matchCase: request.matchCase === true, wholeWord: request.wholeWord === true } : undefined;
+    }
     case "read-backup": return { type: "read-backup", path, at: Math.floor(number(request.at)) };
     case "download": return { type: "download", path, offset };
     case "rename": {

@@ -10,7 +10,7 @@ export function FileTabs({ machineId, current, onClose }: { machineId: string; c
   const paths = openTabs(machineId);
   const list = useRef<HTMLUListElement>(null);
   // As chaves importam: no Chrome novo, scrollIntoView devolve uma promessa, e o React a tomaria pela limpeza do efeito.
-  useEffect(() => { list.current?.querySelector("[aria-current]")?.scrollIntoView({ block: "nearest", inline: "nearest" }); }, [current]);
+  useEffect(() => { list.current?.querySelector("[aria-current]")?.scrollIntoView({ block: "nearest", inline: "nearest" }); }, [current, paths.length]);
   if (!paths.length) return null;
   const names = paths.map((path) => splitPath(path).name);
   return (

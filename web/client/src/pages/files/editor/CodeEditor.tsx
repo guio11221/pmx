@@ -22,6 +22,16 @@ export interface CursorInfo {
   errors: number;
 }
 
+/** Para onde ir no texto, vindo de uma busca. Cada pedido é um objeto novo, e só vale uma vez. */
+export interface Jump {
+  path: string;
+  line: number;
+  column?: number;
+  /** Quanto selecionar. */
+  length?: number;
+}
+const done = new WeakSet<Jump>();
+
 export interface EditorHandle {
   search: () => void;
   focus: () => void;
@@ -37,6 +47,7 @@ interface Props {
   original: string;
   comparing: boolean;
   wrap: boolean;
+  jump?: Jump;
   onChange: (text: string) => void;
   onCursor: (info: CursorInfo) => void;
 }
@@ -44,7 +55,7 @@ interface Props {
 const HISTORY = { history: historyField };
 
 /** O editor de código. Fica em um shadow root porque a política de segurança do painel recusa os estilos que ele criaria na página. */
-export default function CodeEditor({ ref, id, name, value, original, comparing, wrap, onChange, onCursor }: Props): ReactNode {
+export default function CodeEditor({ ref, id, name, value, original, comparing, wrap, jump, onChange, onCursor }: Props): ReactNode {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView>(undefined);
   const shown = useRef(value);
@@ -100,7 +111,7 @@ export default function CodeEditor({ ref, id, name, value, original, comparing, 
     });
     view.current = editor;
     tell(editor.state);
-    if (old) requestAnimationFrame(() => { editor.scrollDOM.scrollTop = kept!.scrollTop; });
+    if (old && !(jump && !done.has(jump))) requestAnimationFrame(() => { editor.scrollDOM.scrollTop = kept!.scrollTop; });
     // No celular, focar abriria o teclado por cima do arquivo.
     if (matchMedia("(hover: hover)").matches) editor.focus();
     let closed = false;
@@ -126,6 +137,18 @@ export default function CodeEditor({ ref, id, name, value, original, comparing, 
     view.current!.dispatch({ effects: compare.reconfigure([]) });
     if (comparing) view.current!.dispatch({ effects: compare.reconfigure(unifiedMergeView({ original, mergeControls: revertButton, collapseUnchanged: { margin: 3, minSize: 8 } })) });
   }, [comparing, original, id, name]);
+
+  useEffect(() => {
+    if (!jump || done.has(jump)) return;
+    done.add(jump);
+    const { doc } = view.current!.state;
+    // O texto pode ter mudado depois da busca.
+    const line = doc.line(Math.min(jump.line, doc.lines));
+    const from = Math.min(line.from + (jump.column ?? 1) - 1, line.to);
+    const to = Math.min(from + (jump.length ?? 0), line.to);
+    view.current!.dispatch({ selection: { anchor: from, head: to }, effects: EditorView.scrollIntoView(from, { y: "center" }) });
+    view.current!.focus();
+  }, [jump, id, name]);
 
   return <div ref={host} className="editor-body" />;
 }
