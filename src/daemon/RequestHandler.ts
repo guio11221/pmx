@@ -29,7 +29,7 @@ export class RequestHandler {
   async handle(request: DaemonRequest): Promise<DaemonReply> {
     switch (request.method) {
       case "ping":
-        return reply({ protocol: PROTOCOL_VERSION });
+        return reply({ protocol: PROTOCOL_VERSION, logLimits: true });
       case "add": {
         const key = this.projects.addApp(request);
         return reply({ apps: await this.view([key]), message: key });

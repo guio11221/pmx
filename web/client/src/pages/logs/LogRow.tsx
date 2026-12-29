@@ -10,7 +10,7 @@ import type { LogRecord } from "./records.ts";
 export const SLOW_MS = 1000;
 const LEVEL_NAMES = { error: "Erro", warn: "Aviso", info: "Informação", debug: "Detalhe" };
 
-interface Props {
+export interface RowProps {
   record: LogRecord;
   /** Quantas linhas o registro tem além da primeira. Muda quando uma pilha continua chegando. */
   size: number;
@@ -20,12 +20,12 @@ interface Props {
   marked: boolean;
   filtering: boolean;
   onToggle: (record: LogRecord) => void;
-  onAround: (record: LogRecord) => void;
-  onOnly: (record: LogRecord) => void;
-  onHide: (record: LogRecord) => void;
+  onAround?: (record: LogRecord) => void;
+  onOnly?: (record: LogRecord) => void;
+  onHide?: (record: LogRecord) => void;
 }
 
-export const LogRow = memo(function LogRow({ record, size, app, open, marked, filtering, onToggle, onAround, onOnly, onHide }: Props): ReactNode {
+export const LogRow = memo(function LogRow({ record, size, app, open, marked, filtering, onToggle, onAround, onOnly, onHide }: RowProps): ReactNode {
   const { id, level, at, key, context, message, http, event } = record;
   // Selecionar um trecho para copiar não pode abrir a linha.
   const onClick = () => {
@@ -41,6 +41,7 @@ export const LogRow = memo(function LogRow({ record, size, app, open, marked, fi
           {event && <span className="log-context">PMX</span>}
           {context && <span className="log-context">{context}</span>}
           {http ? <Call http={http} message={message} /> : message}
+          {record.group && <Times count={record.group.ids.length} />}
           {size > 0 && <span className="log-more">+{size}</span>}
         </span>
         {http?.status !== undefined && <span className="log-status" data-class={Math.floor(http.status / 100)}>{http.status}</span>}
@@ -52,9 +53,14 @@ export const LogRow = memo(function LogRow({ record, size, app, open, marked, fi
   );
 }, same);
 
+/** Quantas linhas iguais esta representa. */
+export function Times({ count }: { count: number }): ReactNode {
+  return <span className="log-times" title={`${count} linhas iguais seguidas`}>×{count}</span>;
+}
+
 /** Uma linha fechada só usa `onToggle`, que é sempre a mesma função. As outras são da linha aberta. */
-function same(a: Props, b: Props): boolean {
-  return !a.open && !b.open && a.record.id === b.record.id && a.size === b.size && a.app?.text === b.app?.text && a.app?.tone === b.app?.tone && a.marked === b.marked;
+export function same(a: RowProps, b: RowProps): boolean {
+  return !a.open && !b.open && a.record.id === b.record.id && a.record.group?.ids.length === b.record.group?.ids.length && a.size === b.size && a.app?.text === b.app?.text && a.app?.tone === b.app?.tone && a.marked === b.marked;
 }
 
 /** Método e rota em destaque. O status e a duração têm coluna própria, então saem do texto. */

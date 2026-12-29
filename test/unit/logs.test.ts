@@ -108,6 +108,25 @@ test("limpeza: alcança apps parados, cópias soltas e os logs do PMX, e só mex
   new LogCleaner({ folder: path.join(dir, "nao-existe"), own: [] }).run();
 });
 
+test("limpeza: cada app guarda o que escolheu, e diminuir apaga as cópias que sobram", (t) => {
+  const folder = path.dirname(tempLog(t));
+  const write = (name: string, size = 10) => {
+    fs.mkdirSync(path.join(folder, "loja"), { recursive: true });
+    fs.writeFileSync(path.join(folder, "loja", name), "x".repeat(size));
+  };
+  for (const app of ["api", "web"]) {
+    write(`${app}-out.log`, 100);
+    for (let i = 1; i <= 5; i++) write(`${app}-out.log.${i}`);
+  }
+  const asked: string[] = [];
+  new LogCleaner({ folder, own: [], limitsOf: (key) => { asked.push(key); return key === "loja/api" ? { maxBytes: 50, backups: 2, days: 7 } : {}; } }).run();
+  assert.deepEqual(asked.sort(), ["loja/api", "loja/web"]);
+  const left = (app: string) => fs.readdirSync(path.join(folder, "loja")).filter((name) => name.startsWith(app)).sort();
+  assert.deepEqual(left("api"), ["api-out.log", "api-out.log.1", "api-out.log.2"]);
+  assert.equal(fs.statSync(path.join(folder, "loja", "api-out.log.1")).size, 100, "passou do limite dele e foi rotacionado");
+  assert.equal(left("web").length, 6);
+});
+
 test("as linhas antigas ganham o horário em que foram escritas", (t) => {
   const file = tempLog(t);
   const clock = new LogClock();

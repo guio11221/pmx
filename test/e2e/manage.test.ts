@@ -94,6 +94,16 @@ test("zera os reinícios e limpa os logs", async () => {
   assert.equal((await describe()).restarts, 1);
   assert.deepEqual(await manage({ type: "reset" }), []);
   assert.equal((await describe()).restarts, 0);
+  const limits = { megabytes: 20, copies: 3, days: 30 };
+  assert.deepEqual(await read({ type: "log-limits" }), { megabytes: 10, copies: 5, days: 90, applied: true });
+  assert.deepEqual(await manage({ type: "set-log-limits", limits }), []);
+  assert.deepEqual(await read({ type: "log-limits" }), { ...limits, applied: true });
+  assert.match((await manage({ type: "set-log-limits", limits: { ...limits, days: 0 } }))[0]!, /de 1 a 365 dias/);
+  const folder = path.join(box.home, "logs", "loja-virtual");
+  assert.deepEqual(await manage({ type: "delete-log", name: "api-out.log.1" }), []);
+  assert.deepEqual(await manage({ type: "delete-log", name: "api-out.log" }), []);
+  assert.ok(!fs.existsSync(path.join(folder, "api-out.log.1")) && fs.existsSync(path.join(folder, "api-out.log")), "o app ainda escreve no arquivo em uso");
+  assert.match((await manage({ type: "delete-log", name: "../../config.json" }))[0]!, /não existe/);
   assert.deepEqual(await manage({ type: "clear-logs" }), []);
   assert.deepEqual(await read<LogFileInfo[]>({ type: "log-files" }), []);
 });

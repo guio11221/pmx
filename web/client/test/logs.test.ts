@@ -5,7 +5,9 @@ import type { LogEntry } from "@/live/useLive.ts";
 import { logsPath } from "../src/lib/route.ts";
 import { appLabels } from "../src/pages/logs/appLabels.ts";
 import { parseLine } from "../src/pages/logs/parseLine.ts";
-import { buildRecords, matcher, routeOf, routes, timeline } from "../src/pages/logs/records.ts";
+import { addBatches } from "../src/live/logBuffer.ts";
+import { matcher, termsOf } from "../src/pages/logs/query.ts";
+import { buildRecords, joinRepeated, patterns, pulse, routeOf, routes, timeline } from "../src/pages/logs/records.ts";
 
 let id = 0;
 const line = (text: string, more: Partial<LogEntry> = {}): LogEntry => ({ id: id++, machineId: "m", key: "loja/api", source: "out", text, ...more });
@@ -101,4 +103,49 @@ test("logs: resume as rotas e a linha do tempo", () => {
   const records = buildRecords(["200 10ms", "200 30ms", "500 20ms", "404 20ms"].map((end, i) => line(`2025-01-01T10:00:0${i}Z GET /pedidos/${i} ${end}`)));
   assert.deepEqual(routes(records), [{ signature: "GET /pedidos/:id", calls: 4, failures: 1, refused: 1, average: 20, p95: 30 }]);
   assert.deepEqual(timeline(records).map((b) => [b.error, b.warn, b.other]), [[0, 0, 1], [0, 0, 1], [1, 0, 0], [0, 1, 0]]);
+});
+
+test("logs: a busca filtra por status, tempo, nível, app e expressão", () => {
+  const [ok, slow, broken, plainText] = buildRecords([line("GET /a 200 35ms"), line("GET /b 503 1200ms"), line("Error: caiu", { source: "error" }), line("veja http://loja id:42")]);
+  const finds = (query: string) => [ok!, slow!, broken!, plainText!].map((r) => (matcher(query)(r) ? "x" : "-")).join("");
+  assert.equal(finds("status:5xx"), "-x--");
+  assert.equal(finds("status:200"), "x---");
+  assert.equal(finds("-status:200"), "-xxx");
+  assert.equal(finds("status:>=400"), "-x--");
+  assert.equal(finds("tempo:>1s"), "-x--");
+  assert.equal(finds("tempo:<100"), "x---");
+  assert.equal(finds("nível:erro"), slow!.level === "error" ? "-xx-" : "--x-");
+  assert.equal(finds("app:api"), "xxxx");
+  assert.equal(finds("re:^get.*ms$"), "xx--");
+  assert.equal(finds('re:"GET /[ab] 2"'), "x---");
+  // O que não é um filtro continua sendo texto.
+  assert.equal(finds("http://loja"), "---x");
+  assert.equal(finds("id:42"), "---x");
+  assert.equal(finds("status:abc"), "----");
+  assert.equal(finds("re:("), "----");
+  assert.deepEqual(termsOf('caiu -b status:500 "a b"'), ["caiu", "a b"]);
+});
+
+test("logs: junta as repetidas seguidas, sem misturar respostas diferentes", () => {
+  const records = buildRecords([line("GET /a/1 200", { at: 1000 }), line("GET /a/2 200", { at: 2000 }), line("GET /a/3 200", { at: 3000 }), line("GET /a/4 500", { at: 4000 }), line("outra", { at: 5000 })]);
+  const joined = joinRepeated(records);
+  assert.deepEqual(joined.map((r) => [r.http?.path ?? r.message, r.group?.ids.length]), [["/a/3", 3], ["/a/4", undefined], ["outra", undefined]]);
+  assert.equal(joined[0]!.id, records[0]!.id);
+  assert.equal(joined[0]!.group!.since, 1000);
+});
+
+test("logs: soma as mensagens iguais e o ritmo de cada segundo", () => {
+  const now = 1_700_000_000_000;
+  const records = buildRecords([line("pedido 1 pago", { at: now - 90_000 }), line("pedido 2 pago", { at: now - 2000 }), line("caiu", { at: now, source: "error" })]);
+  assert.deepEqual(patterns(records).map((p) => [p.sample, p.count, p.last]), [["pedido 2 pago", 2, now - 2000], ["caiu", 1, now]]);
+  assert.deepEqual(pulse(records, 3, now), [{ total: 1, error: 0 }, { total: 0, error: 0 }, { total: 1, error: 1 }]);
+});
+
+test("logs: um app que escreve muito não tira as linhas dos outros", () => {
+  const [a, b] = [{ machineId: "m", key: "loja/api" }, { machineId: "m", key: "loja/site" }];
+  const lines = (n: number, target: { key: string }) => Array.from({ length: n }, (_, i) => line(`${target.key} ${i}`, target));
+  const first = addBatches([], [{ ...a, reset: true, lines: lines(3, a) }, { ...b, reset: true, lines: lines(1, b) }], 4);
+  const next = addBatches(first, [{ ...a, reset: false, lines: lines(3, a) }], 4);
+  assert.deepEqual(next.map((l) => l.text), ["loja/api 2", "loja/site 0", "loja/api 0", "loja/api 1", "loja/api 2"]);
+  assert.deepEqual(addBatches(next, [{ ...a, reset: true, lines: lines(1, a) }], 4).map((l) => l.text), ["loja/site 0", "loja/api 0"]);
 });

@@ -66,6 +66,13 @@ export class LogArchive {
     }
   }
 
+  /** Apaga uma cópia. O arquivo em uso é só esvaziado, porque o app continua escrevendo nele. */
+  delete(name: string): void {
+    if (!this.files().some((file) => file.name === name)) throw new Error("Este arquivo de log não existe mais.");
+    if (/\.\d+$/.test(name)) fs.rmSync(this.pathOf(name));
+    else fs.truncateSync(this.pathOf(name), 0);
+  }
+
   private pathOf(name: string): string {
     return path.join(path.dirname(paths.appLogs(this.key).out), name);
   }

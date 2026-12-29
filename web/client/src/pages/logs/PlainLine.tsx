@@ -1,35 +1,37 @@
 import { memo, type ReactNode } from "react";
 import { Highlight } from "@/components/Highlight.tsx";
 import { clock } from "@/lib/format.ts";
-import type { AppLabel } from "./appLabels.ts";
+import { LogDetail } from "./LogDetail.tsx";
+import { same, Times, type RowProps } from "./LogRow.tsx";
 import type { LogRecord } from "./records.ts";
 
-interface Props {
-  record: LogRecord;
-  /** Ausente se só há um app no log. */
-  app?: AppLabel;
-  /** Muda quando uma pilha continua chegando. */
-  size: number;
+/** Uma linha como no terminal: a hora, o app na cor dele, e o texto como o app escreveu. Um clique abre os detalhes. */
+export const PlainLine = memo(function PlainLine({ record, app, terms, open, marked, filtering, onToggle, onAround, onOnly, onHide }: RowProps & {
   /** O que destacar. A mesma lista enquanto a busca não muda. */
-  terms: string[];
-}
-
-/** Uma linha como no terminal: a hora, o app na cor dele, e o texto como o app escreveu. */
-export const PlainLine = memo(function PlainLine({ record, app, terms }: Props): ReactNode {
-  const { id, at, level, event, more, raw, cut = 0 } = record;
+  terms: Array<string | RegExp>;
+}): ReactNode {
+  const { id, at, level, event, more, raw, group, cut = 0 } = record;
   const first = raw.split("\n", 1)[0]!.slice(cut);
+  // Selecionar um trecho para copiar não pode abrir a linha.
+  const onClick = () => {
+    if (getSelection()?.isCollapsed !== false) onToggle(record);
+  };
   return (
-    <div className="plain-line" data-id={id} data-level-name={level} data-event={event}>
-      <time>{at === undefined ? "" : clock(at)}</time>
-      {app && <span className="plain-app" data-app={event ? undefined : app.tone} title={record.key}>{event ? "PMX" : app.text}</span>}
-      <pre>
-        {event && !app && "[PMX] "}
-        {terms.length ? <Highlight text={first} terms={terms} /> : <Colored text={first} record={record} />}
-        {more.length > 0 && <span className="plain-more">{"\n"}<Highlight text={more.join("\n")} terms={terms} /></span>}
-      </pre>
-    </div>
+    <>
+      <div className="plain-line" data-id={id} data-level-name={level} data-event={event} data-open={open || undefined} data-marked={marked || undefined} onClick={onClick}>
+        <time>{at === undefined ? "" : clock(at)}</time>
+        {app && <span className="plain-app" data-app={event ? undefined : app.tone} title={record.key}>{event ? "PMX" : app.text}</span>}
+        <pre>
+          {event && !app && "[PMX] "}
+          {terms.length ? <Highlight text={first} terms={terms} /> : <Colored text={first} record={record} />}
+          {group && <Times count={group.ids.length} />}
+          {more.length > 0 && <span className="plain-more">{"\n"}<Highlight text={more.join("\n")} terms={terms} /></span>}
+        </pre>
+      </div>
+      {open && <LogDetail textShown record={record} filtering={filtering} onAround={onAround} onOnly={onOnly} onHide={onHide} />}
+    </>
   );
-}, (a, b) => a.record.id === b.record.id && a.size === b.size && a.app?.text === b.app?.text && a.app?.tone === b.app?.tone && a.terms === b.terms);
+}, (a, b) => a.terms === b.terms && same(a, b));
 
 /** Destaca quem escreveu, o método e o status, sem mudar o texto. */
 function Colored({ text, record: { context, http } }: { text: string; record: LogRecord }): ReactNode {

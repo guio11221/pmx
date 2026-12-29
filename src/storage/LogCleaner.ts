@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { LogFile } from "./LogFile.ts";
+import { LogFile, type RotationLimits } from "./LogFile.ts";
 
 const HOUR_MS = 60 * 60 * 1000;
 const LIVE_LOG = /-(out|error)\.log$/;
@@ -11,6 +11,8 @@ export interface CleanerPaths {
   folder: string;
   /** Os logs do próprio PMX, que só crescem. */
   own: string[];
+  /** Quanto guardar de um app, pela chave dele. */
+  limitsOf?: (key: string) => RotationLimits;
 }
 
 /**
@@ -31,15 +33,21 @@ export class LogCleaner {
   }
 
   run(now = Date.now()): void {
-    for (const file of [...this.appLogs(), ...this.paths.own]) {
+    const { own, limitsOf } = this.paths;
+    for (const file of [...this.appLogs(), ...own]) {
       try {
-        const log = new LogFile(file);
+        const log = new LogFile(file, limitsOf && !own.includes(file) ? limitsOf(this.keyOf(file)) : {});
         log.rotateIfNeeded();
         log.expire(now);
       } catch (e) {
         console.error(e); // Um arquivo preso por outro programa não impede a limpeza dos outros.
       }
     }
+  }
+
+  /** "logs/loja/api-out.log" é do app "loja/api". */
+  private keyOf(file: string): string {
+    return path.relative(this.paths.folder, file).replace(LIVE_LOG, "").replaceAll(path.sep, "/");
   }
 
   private appLogs(): string[] {

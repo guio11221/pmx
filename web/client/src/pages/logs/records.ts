@@ -14,6 +14,8 @@ export interface LogRecord extends ParsedLine {
   signature: string;
   /** Um aviso do PMX, e não algo que o app escreveu. */
   event?: boolean;
+  /** As linhas iguais e seguidas que esta representa, contando com ela. Só com as repetidas juntas. */
+  group?: { ids: string[]; since?: number };
   /** Onde fica na ordem. Uma linha sem horário acompanha a anterior do mesmo arquivo. */
   order: number;
 }
@@ -73,23 +75,6 @@ function signatureOf({ http, message }: Pick<ParsedLine, "http" | "message">): s
 export const LEVEL_FILTERS = { all: ["error", "warn", "info", "debug"], warn: ["error", "warn"], error: ["error"] } satisfies Record<string, Level[]>;
 export type LevelFilter = keyof typeof LEVEL_FILTERS;
 
-const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-
-const readTerms = (query: string) => [...query.matchAll(/(-?)(?:"([^"]+)"?|(\S+))/g)].map((m) => ({ not: m[1] === "-", text: m[2] ?? m[3]! }));
-
-/** O que destacar no texto: tudo o que foi buscado, menos o que foi excluído. */
-export const termsOf = (query: string): string[] => readTerms(query).filter((t) => !t.not).map((t) => t.text);
-
-/** Todas as palavras precisam aparecer. Com um "-" na frente, não podem. Aspas juntam palavras. */
-export function matcher(query: string): (record: LogRecord) => boolean {
-  const terms = readTerms(plain(query));
-  if (!terms.length) return () => true;
-  return (record) => {
-    const text = plain(`${record.raw} ${record.key}`);
-    return terms.every((t) => text.includes(t.text) !== t.not);
-  };
-}
-
 export interface Bucket {
   from: number;
   to: number;
@@ -140,4 +125,82 @@ export function routes(records: LogRecord[]): RouteStats[] {
       p95: times.length ? times[Math.ceil(times.length * 0.95) - 1] : undefined,
     };
   });
+}
+
+/** Junta as linhas iguais e seguidas em uma só, que mostra a última e quantas foram. */
+export function joinRepeated(records: LogRecord[]): LogRecord[] {
+  const joined: LogRecord[] = [];
+  for (const record of records) {
+    const last = joined.at(-1);
+    const same = last && !record.event && !last.event && !record.more.length && !last.more.length && last.signature === record.signature && last.level === record.level
+      && last.key === record.key && last.machineId === record.machineId && statusClass(last) === statusClass(record);
+    if (!same) joined.push(record);
+    // O id é o da primeira, para o que já está na tela não ser trocado a cada linha nova.
+    else {
+      const group = last.group ?? { ids: [last.id], since: last.at };
+      group.ids.push(record.id);
+      joined[joined.length - 1] = { ...record, id: last.id, group };
+    }
+  }
+  return joined;
+}
+
+const statusClass = ({ http }: LogRecord) => http?.status && Math.floor(http.status / 100);
+
+export interface Pattern {
+  /** Um para cada mensagem de cada app. */
+  id: string;
+  signature: string;
+  level: Level;
+  machineId: string;
+  key: string;
+  count: number;
+  last?: number;
+  /** A mais recente. */
+  sample: string;
+}
+
+/** As mensagens que mais aparecem. As que só mudam nos números contam como uma. */
+export function patterns(records: LogRecord[]): Pattern[] {
+  const found = new Map<string, Pattern>();
+  for (const { signature, level, machineId, key, at, message, event } of records) {
+    if (event) continue;
+    const id = `${machineId} ${key} ${level} ${signature}`;
+    const old = found.get(id);
+    if (!old) found.set(id, { id, signature, level, machineId, key, count: 1, last: at, sample: message });
+    else {
+      old.count++;
+      old.last = at ?? old.last;
+      old.sample = message;
+    }
+  }
+  return [...found.values()].sort((a, b) => b.count - a.count);
+}
+
+export interface Beat {
+  total: number;
+  error: number;
+}
+
+/** Quantas linhas chegaram em cada um dos últimos segundos, do mais antigo para o atual. */
+export function pulse(records: LogRecord[], seconds: number, now = Date.now()): Beat[] {
+  const beats = Array.from({ length: seconds }, (): Beat => ({ total: 0, error: 0 }));
+  const newest = Math.floor(now / SECOND);
+  for (let i = records.length - 1; i >= 0; i--) {
+    const { order, at, level, event } = records[i]!;
+    // Estão em ordem, então daqui para trás só há mais antigas.
+    if (Math.floor(order / SECOND) <= newest - seconds) break;
+    const beat = at === undefined || event ? undefined : beats[seconds - 1 - Math.max(0, newest - Math.floor(at / SECOND))];
+    if (!beat) continue;
+    beat.total++;
+    if (level === "error") beat.error++;
+  }
+  return beats;
+}
+
+/** Quantas linhas, e quantos erros, chegaram depois das que estão paradas na tela. */
+export function newsSince(frozen: LogRecord[], live: LogRecord[]): { lines: number; errors: number } {
+  const last = frozen.reduce((max, r) => (r.event ? max : Math.max(max, Number(r.id))), -1);
+  const news = live.filter((r) => !r.event && Number(r.id) > last);
+  return { lines: news.length, errors: news.filter((r) => r.level === "error").length };
 }
