@@ -45,7 +45,7 @@ Os apps aparecem no painel na mesma hora. Gere um token para cada computador: do
 
 | Tela | O que mostra |
 | --- | --- |
-| **Processos** | A tela inicial, ao vivo. Em cima, o resumo: apps rodando, disponibilidade, erros, consumo somado e o que precisa de atenção. Depois, os computadores e todos os apps em uma tabela, com os controles |
+| **Processos** | A tela inicial, ao vivo. Um bloco por servidor, com CPU, memória e disco no topo e os apps dele embaixo, com os controles |
 | **Visão geral** | A saúde de cada projeto em 24 horas, 7 ou 30 dias: tempo no ar, quedas, erros e consumo. Também mostra o que precisa de atenção, os computadores e o que aconteceu por último |
 | **Apps** | As últimas 24 horas de todos os apps: um quadrado por hora, erros, CPU e memória |
 | **Problemas** | Erros e quedas, com os iguais agrupados |
@@ -56,9 +56,9 @@ Os apps aparecem no painel na mesma hora. Gere um token para cada computador: do
 | **Terminal** | O [terminal](#terminal) dos servidores, em abas |
 | **Avisos** | O que avisar, para onde, e os limites de consumo |
 
-Se o PMX de um servidor estiver desligado ou sem contato, os apps dele continuam no menu e na tabela, como **desligado**, e os botões de iniciar e parar ficam desativados. O painel não consegue abrir o PMX à distância: rode `pmx list` no servidor, e ele se reconecta sozinho.
+Se o PMX de um servidor estiver desligado ou sem contato, os apps dele continuam no menu e em **Processos**, como **desligado**, e os botões de iniciar e parar ficam desativados. O painel não consegue abrir o PMX à distância: rode `pmx list` no servidor, e ele se reconecta sozinho.
 
-Em **Processos**, o botão **Mostrar resumo** abre os números, os gráficos e o que precisa de atenção acima da tabela. A escolha fica guardada no navegador.
+Em **Processos**, se algo precisar de atenção, o aviso ao lado do título leva à **Visão geral**, onde ficam os números e a lista completa.
 
 O sino, no alto do menu, conta o que precisa de atenção: servidores desconectados, apps caídos ou acima do limite e problemas em aberto. Clique nele para ver a lista e abrir cada um.
 
@@ -69,7 +69,7 @@ O menu também tem os servidores. Cada um abre os projetos dele, e cada projeto,
 
 Na **Visão geral**, os números são comparados com o período anterior quando ele foi medido o bastante. Em 30 dias não há comparação, porque o painel guarda só 30 dias de histórico.
 
-Para o histórico de um computador, use **⋯ › Ver o histórico** na linha dele em **Processos**, ou clique no nome na **Visão geral**. A tela tem CPU, memória e disco de até 30 dias.
+Para o histórico de um computador, clique no nome dele em **Processos** ou na **Visão geral**. A tela tem CPU, memória e disco de até 30 dias.
 
 **Buscar**, no menu, ou `Ctrl K` abre a busca, que leva direto a um app, projeto, servidor, banco ou tela.
 
@@ -102,9 +102,9 @@ Na página do projeto, **⋯ › Remover o projeto** para os apps e tira o proje
 
 Na tela **Processos**:
 
-- **Ache** pelo nome, porta, PID ou comando (atalho `/`), pela situação ou clicando em um servidor. Os apps vêm separados por servidor. Em **Agrupar por**, dá para separar por projeto ou não agrupar. Clique no título de uma coluna para ordenar. Ao agrupar por projeto, um projeto com um app só aparece em uma linha, sem título.
+- **Ache** pelo nome, porta, PID ou comando (atalho `/`) ou pela situação. Com um filtro, só aparecem os servidores que têm algum app nele.
 - **Aja em um** pelos botões da linha. O **⋯** tem o resto: logs, processos, configurações, zerar os reinícios e limpar os logs.
-- **Aja em vários** marcando as linhas, ou pelo **⋯** do projeto ou do servidor.
+- **Aja em vários** pelo **⋯** do servidor. Na tela de um projeto, dá para marcar as linhas, ordenar as colunas e ver as outras medidas de cada app.
 - **Clique na linha** para abrir o app ao lado, sem sair da lista.
 
 O painel ao lado tem quatro abas:
