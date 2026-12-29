@@ -1,4 +1,5 @@
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyRequest } from "fastify";
+import type { PageKeys } from "../auth/PageKeys.ts";
 import type { OpenSession, Sessions } from "../auth/Sessions.ts";
 import type { Config } from "../config.ts";
 import { HttpError } from "./HttpError.ts";
@@ -10,11 +11,11 @@ declare module "fastify" {
   }
 }
 
-const PUBLIC_ROUTES = new Set(["/api/session", "/api/setup", "/api/login", "/api/logout"]);
+const PUBLIC_ROUTES = new Set(["/api/session", "/api/setup", "/api/login", "/api/logout", "/api/enter"]);
 const LOCAL_HOSTS = ["localhost", "127.0.0.1"];
 
-/** O que vale para todo pedido: cabeçalhos de proteção, origem e login. */
-export function protect(app: FastifyInstance, sessions: Sessions, config: Config): void {
+/** O que vale para todo pedido: cabeçalhos de proteção, origem, login e a chave da tela. */
+export function protect(app: FastifyInstance, sessions: Sessions, keys: PageKeys, config: Config): void {
   app.decorateRequest("session", undefined);
   app.addHook("onRequest", async (request, reply) => {
     reply.headers({
@@ -24,6 +25,8 @@ export function protect(app: FastifyInstance, sessions: Sessions, config: Config
       "Referrer-Policy": "no-referrer",
       "Content-Security-Policy": "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
     });
+    // Depois da primeira visita, o navegador nem tenta mais o endereço sem https.
+    if (config.publicUrl.startsWith("https:")) reply.header("Strict-Transport-Security", "max-age=31536000");
     const route = request.routeOptions.url ?? "";
     // Depois de sair, o botão de voltar não pode trazer dados guardados pelo navegador.
     if (route.startsWith("/api/")) reply.header("Cache-Control", "no-store");
@@ -34,7 +37,25 @@ export function protect(app: FastifyInstance, sessions: Sessions, config: Config
     if (route !== "/live" && (!route.startsWith("/api/") || PUBLIC_ROUTES.has(route))) return;
     request.session = await sessions.find(request);
     if (!request.session) throw new HttpError(401, "Entre na sua conta.");
+    const key = pageKeyOf(request, route);
+    if (keys.isValid(request.session.id, key)) return;
+    // Uma tela do painel sempre manda alguma chave, mesmo vencida. Sem nenhuma, é alguém com o cookie na mão.
+    if (!key) request.log.warn({ ip: request.ip, route, user: request.session.user.id }, "acesso recusado: sem a chave da tela");
+    throw new HttpError(401, "O acesso desta tela venceu. Recarregue a página.");
   });
+}
+
+/** Um WebSocket do navegador não leva cabeçalhos próprios, então a chave vai como o segundo protocolo. */
+function pageKeyOf({ headers }: FastifyRequest, route: string): string | undefined {
+  if (route === "/live") return headers["sec-websocket-protocol"]?.split(",")[1]?.trim() || undefined;
+  const key = headers["x-pmx-key"];
+  return typeof key === "string" && key ? key : undefined;
+}
+
+/** Só com https, ou no próprio computador, o navegador consegue criar a chave dele. */
+export function canHaveDeviceKey({ publicUrl }: Config): boolean {
+  const { protocol, hostname } = new URL(publicUrl);
+  return protocol === "https:" || LOCAL_HOSTS.includes(hostname);
 }
 
 function isOwnOrigin(origin: string | undefined, { publicUrl }: Config): boolean {

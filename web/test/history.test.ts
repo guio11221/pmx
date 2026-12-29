@@ -7,7 +7,7 @@ import { Recorder } from "../server/live/Recorder.ts";
 import { readApps, readSystem } from "../server/live/readState.ts";
 import { UptimeStore } from "../server/live/UptimeStore.ts";
 import type { LimitRule, MachineHistory, NewToken } from "../shared/api.ts";
-import { skip, TestPage, TestPanel } from "./TestPanel.ts";
+import { deviceKey, skip, TestPage, TestPanel } from "./TestPanel.ts";
 
 const HOUR = 60 * 60_000;
 
@@ -22,7 +22,7 @@ describe("histórico, disponibilidade e limites", { skip }, () => {
     machine = (await panel.request("POST", "/api/machines", { cookie, body: { name: "Servidor" } })).body;
     const { hashSecret } = await import("../server/auth/secrets.ts");
     const other = await panel.db.user.create({ data: { name: "Bia", email: "bia@teste.dev", passwordHash: "x" } });
-    await panel.db.session.create({ data: { tokenHash: hashSecret("bia"), userId: other.id, expiresAt: new Date(Date.now() + 60_000) } });
+    await panel.db.session.create({ data: { tokenHash: hashSecret("bia"), deviceKey, userId: other.id, expiresAt: new Date(Date.now() + 60_000) } });
   });
   after(() => panel.close());
   const fail = (e: unknown) => assert.fail(String(e));

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import type { MachineInfo, SessionInfo } from "@web/api.ts";
+import type { MachineInfo, UserInfo } from "@web/api.ts";
 import { CodeField, Field, Form } from "@/components/Form.tsx";
 import { Icon } from "@/components/Icon.tsx";
 import { Menu } from "@/components/Menu.tsx";
@@ -97,8 +97,8 @@ function Shell({ center, tab, name, machine }: { center: TerminalCenter; tab: Te
 
 /** Quem achou o navegador aberto não chega ao servidor: a senha é pedida de novo. */
 function Unlock({ center }: { center: TerminalCenter }): ReactNode {
-  const session = useApi<SessionInfo>("/api/session").data;
-  if (!session) return null;
+  const user = useApi<UserInfo>("/api/account").data;
+  if (!user) return null;
   return (
     <div className="term-card">
       <h2><Icon name="key" />Confirme que é você</h2>
@@ -106,7 +106,7 @@ function Unlock({ center }: { center: TerminalCenter }): ReactNode {
       {isUnsafe && <p className="term-warning"><Icon name="issues" />Este painel está sem https: a senha e o que você digitar passam abertos pela rede.</p>}
       <Form submit="Abrir o terminal" onSubmit={async (fields) => { await api("POST", "/api/terminal/unlock", fields); center.unlocked(); }}>
         <Field label="Sua senha" name="password" type="password" autoComplete="current-password" autoFocus />
-        {session.user?.twoFactor && <CodeField waits />}
+        {user.twoFactor && <CodeField waits />}
       </Form>
     </div>
   );

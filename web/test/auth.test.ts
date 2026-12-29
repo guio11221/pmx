@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
+import { generateKeyPairSync } from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
 import { after, before, describe, test } from "node:test";
 import { matchTotp, stepAt, totpCode } from "../server/auth/totp.ts";
 import { passwordProblem } from "../shared/password.ts";
-import { skip, TestPage, TestPanel } from "./TestPanel.ts";
+import { deviceKey, signChallenge, skip, TestPage, TestPanel } from "./TestPanel.ts";
 
 test("os códigos são os da RFC 6238, com um período de folga", () => {
   const secret = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";
@@ -49,6 +52,47 @@ describe("login", { skip }, () => {
     assert.equal(await new TestPage(panel, cookie, "https://site.test").opened(), false);
   });
 
+  test("o cookie copiado não abre nada sem a chave da tela", async () => {
+    const seen = await panel.request("GET", "/api/session", { cookie });
+    assert.deepEqual(Object.keys(seen.body).sort(), ["challenge", "setup"], "nem o nome da conta aparece");
+    // Toda rota que existe no código, para uma nova não nascer aberta.
+    const dir = path.join(import.meta.dirname, "..", "server", "routes");
+    const routes = fs.readdirSync(dir).flatMap((file) => [...fs.readFileSync(path.join(dir, file), "utf8").matchAll(/app\.(get|post|put|delete)(?:<.*>)?\(\s*"(\/api\/[^"]+)"/g)].map((m) => [m[1]!.toUpperCase(), m[2]!.replaceAll(/:\w+/g, "x")] as const));
+    const closed = routes.filter(([, route]) => !["/api/session", "/api/setup", "/api/login", "/api/logout", "/api/enter"].includes(route));
+    assert.ok(closed.length > 20, `só ${closed.length} rotas achadas`);
+    for (const [method, route] of closed) {
+      for (const as of [{}, { cookie, key: "" }, { cookie, key: "inventada" }, { key: panel.keys.get(cookie)! }]) {
+        assert.equal((await panel.request(method, route, as)).status, 401, `${method} ${route} ${JSON.stringify(Object.keys(as))}`);
+      }
+    }
+    assert.equal(await new TestPage(panel, cookie, panel.url, "").opened(), false);
+    assert.equal(await new TestPage(panel, cookie, panel.url, "inventada").opened(), false);
+    assert.equal(await new TestPage(panel, cookie).opened(), true);
+  });
+
+  test("a chave só sai para o navegador que fez o login, e o desafio vale uma vez", async () => {
+    const challenge = async () => (await panel.request("GET", "/api/session", { cookie })).body.challenge as string;
+    const enter = (body: object, as = cookie) => panel.request("POST", "/api/enter", { cookie: as, body });
+    const thief = generateKeyPairSync("ec", { namedCurve: "P-256" }).privateKey;
+    const [first, second, third] = [await challenge(), await challenge(), await challenge()];
+    assert.equal((await enter({ challenge: first, signature: signChallenge(first, thief) })).status, 401);
+    assert.equal((await enter({ challenge: first, signature: signChallenge(first) })).status, 401, "a tentativa errada gastou o desafio");
+    assert.equal((await enter({ challenge: second })).status, 401);
+    assert.equal((await enter({ challenge: "inventado", signature: signChallenge("inventado") })).status, 401);
+    const right = await enter({ challenge: third, signature: signChallenge(third) });
+    assert.equal(right.status, 200);
+    assert.equal((await enter({ challenge: third, signature: signChallenge(third) })).status, 401, "repetido");
+    // A chave de um login não serve em outro.
+    const { email } = (await panel.db.user.findFirst())!;
+    const other = await panel.request("POST", "/api/login", { body: { email, password: "senha-de-teste" } });
+    assert.equal(other.status, 200);
+    assert.equal((await panel.request("GET", "/api/sessions", { cookie: other.cookie, key: right.body.key })).status, 401);
+    await panel.request("POST", "/api/logout", { cookie: other.cookie });
+    for (const bad of [undefined, "abc", deviceKey.slice(4)]) {
+      assert.equal((await panel.request("POST", "/api/login", { body: { email, password: "senha-de-teste", deviceKey: bad } })).status, 400);
+    }
+  });
+
   test("trocar a senha tira os outros navegadores, inclusive os que estão abertos", async () => {
     const email = (await panel.db.user.findFirst())!.email;
     const login = (password: string) => panel.request("POST", "/api/login", { body: { email: email.toUpperCase(), password } });
@@ -59,8 +103,8 @@ describe("login", { skip }, () => {
     const change = (current: string) => panel.request("POST", "/api/password", { cookie, body: { current, next: "outra-senha-boa" } });
     assert.equal((await change("errada")).status, 400);
     assert.equal((await change("senha-de-teste")).status, 200);
-    assert.equal((await panel.request("GET", "/api/session", { cookie: other.cookie })).body.user, undefined);
-    assert.ok((await panel.request("GET", "/api/session", { cookie })).body.user);
+    assert.equal((await panel.request("GET", "/api/session", { cookie: other.cookie })).body.challenge, undefined);
+    assert.ok((await panel.request("GET", "/api/session", { cookie })).body.challenge);
     await new Promise((r) => setTimeout(r, 200));
     assert.equal(page.closeCode, 4401);
     assert.equal((await login("senha-de-teste")).status, 401);

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import type { SessionInfo } from "@web/api.ts";
 import { Logo } from "@/components/Logo.tsx";
-import { api } from "@/lib/api.ts";
+import { enter } from "@/lib/api.ts";
 import { SignIn } from "@/pages/account/SignIn.tsx";
 import { ControlPanel } from "./ControlPanel.tsx";
 
@@ -11,7 +11,7 @@ export function App(): ReactNode {
   const [problem, setProblem] = useState("");
   const load = useCallback(() => {
     setProblem("");
-    api<SessionInfo>("GET", "/api/session").then(setSession, (e: Error) => setProblem(e.message));
+    enter().then(setSession, (e: Error) => setProblem(e.message));
   }, []);
   useEffect(load, [load]);
 

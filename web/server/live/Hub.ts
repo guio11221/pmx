@@ -18,6 +18,8 @@ import { Terminals } from "./Terminals.ts";
 import type { UptimeStore } from "./UptimeStore.ts";
 
 const HELLO_TIMEOUT_MS = 10_000;
+/** Por endereço. Folga para muitos servidores da mesma rede voltarem juntos. */
+const MAX_STRANGERS = 100;
 /** Iniciar e parar um app pode demorar, mas não tanto. */
 const ACTION_TIMEOUT_MS = 60_000;
 const RECENT_EVENTS = 200;
@@ -70,6 +72,8 @@ export interface Stores {
 /** Liga as máquinas às páginas abertas: repassa a situação, os logs e as ações entre elas. */
 export class Hub {
   readonly terminals: Terminals;
+  /** Conexões de cada endereço que ainda não mostraram um token. */
+  private readonly strangers = new Map<string, number>();
   private readonly db: Database;
   private readonly sessions: Sessions;
   private readonly recorder: Recorder;
@@ -109,7 +113,19 @@ export class Hub {
   }
 
   /** Uma máquina chegou. Só vale depois de um "hello" com um token conhecido. */
-  addAgent(socket: WebSocket): void {
+  addAgent(socket: WebSocket, ip: string): void {
+    // Sem isto, um estranho abriria conexões sem fim só para ocupar o painel.
+    const waiting = this.strangers.get(ip) ?? 0;
+    if (waiting >= MAX_STRANGERS) return socket.terminate();
+    this.strangers.set(ip, waiting + 1);
+    let known = false;
+    const identified = () => {
+      if (known) return;
+      known = true;
+      const left = this.strangers.get(ip)! - 1;
+      if (left) this.strangers.set(ip, left);
+      else this.strangers.delete(ip);
+    };
     let agent: Agent | undefined;
     // Em ordem: a mensagem seguinte espera o "hello" terminar de consultar o banco.
     let queue = Promise.resolve();
@@ -130,6 +146,7 @@ export class Hub {
         if (agent) return this.onAgentMessage(agent, message);
         clearTimeout(timeout);
         agent = await this.welcome(socket, message);
+        if (agent) identified();
       }).catch((e) => {
         this.log.error(e);
         socket.close(1011);
@@ -139,6 +156,7 @@ export class Hub {
     socket.on("error", (e) => this.log.warn(e));
     socket.on("close", () => {
       clearTimeout(timeout);
+      identified();
       void queue.then(() => agent && this.removeAgent(agent));
     });
   }

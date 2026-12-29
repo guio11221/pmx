@@ -8,7 +8,7 @@ import { Sandbox, until } from "../../test/e2e/Sandbox.ts";
 import { Recorder } from "../server/live/Recorder.ts";
 import { readApps } from "../server/live/readState.ts";
 import type { NewToken } from "../shared/api.ts";
-import { skip, TestPage, TestPanel } from "./TestPanel.ts";
+import { deviceKey, skip, TestPage, TestPanel } from "./TestPanel.ts";
 
 const KEY = "loja-virtual/api";
 
@@ -130,7 +130,8 @@ describe("conexão com o PMX", { skip }, () => {
   test("uma pessoa não vê nem controla as máquinas de outra", async () => {
     const { hashSecret } = await import("../server/auth/secrets.ts");
     const other = await panel.db.user.create({ data: { name: "Bia", email: "bia@teste.dev", passwordHash: "x" } });
-    await panel.db.session.create({ data: { tokenHash: hashSecret("bia"), userId: other.id, expiresAt: new Date(Date.now() + 60_000) } });
+    await panel.db.session.create({ data: { tokenHash: hashSecret("bia"), deviceKey, userId: other.id, expiresAt: new Date(Date.now() + 60_000) } });
+    await panel.enter("pmx_session=bia");
     const theirs = new TestPage(panel, "pmx_session=bia");
     await until("lista", () => theirs.messages.length > 0);
     assert.deepEqual(theirs.messages[0], { type: "machines", machines: [] });

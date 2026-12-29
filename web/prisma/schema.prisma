@@ -41,6 +41,8 @@ model Session {
   lastSeenAt DateTime @default(now()) @db.Timestamptz
   ip         String?
   userAgent  String?
+  /// A chave pública deste navegador. A privada nunca sai dele. Vazia só em um painel sem https.
+  deviceKey  String?
 
   @@index([userId])
 }

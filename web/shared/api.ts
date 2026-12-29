@@ -13,6 +13,10 @@ export interface UserInfo {
 /** GET /api/session */
 export interface SessionInfo {
   user?: UserInfo;
+  /** A chave desta tela, exigida em todo pedido. */
+  key?: string;
+  /** Este navegador tem um login: a tela assina isto e manda para POST /api/enter. */
+  challenge?: string;
   /** Ainda não há nenhuma conta: a página mostra a criação da primeira. */
   setup: boolean;
   /** A senha está certa, e falta o código. */

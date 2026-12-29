@@ -4,11 +4,12 @@ import cookie from "@fastify/cookie";
 import fastifyStatic from "@fastify/static";
 import websocket from "@fastify/websocket";
 import fastify, { type FastifyInstance, type FastifyServerOptions } from "fastify";
+import { PageKeys } from "./auth/PageKeys.ts";
 import { Sessions } from "./auth/Sessions.ts";
 import type { Config } from "./config.ts";
 import { openDatabase } from "./database.ts";
 import { handleErrors } from "./http/errors.ts";
-import { protect } from "./http/security.ts";
+import { canHaveDeviceKey, protect } from "./http/security.ts";
 import { Hub } from "./live/Hub.ts";
 import { IssueStore } from "./live/IssueStore.ts";
 import { LimitWatcher } from "./live/LimitWatcher.ts";
@@ -36,6 +37,7 @@ export async function createServer(config: Config, logger: FastifyServerOptions[
   const app = fastify({ logger, trustProxy: config.trustProxy, bodyLimit: 64 * 1024 });
   const db = openDatabase(config.databaseUrl);
   const sessions = new Sessions(db, config.publicUrl.startsWith("https:"));
+  const keys = new PageKeys();
   const recorder = new Recorder(db, (e) => app.log.error(e));
   const notifier = new Notifier(db, (e) => app.log.warn(e));
   const uptime = new UptimeStore(db, recorder, (e) => app.log.error(e));
@@ -52,10 +54,10 @@ export async function createServer(config: Config, logger: FastifyServerOptions[
   await app.register(cookie);
   await app.register(websocket, { options: { maxPayload: MAX_MESSAGE_BYTES } });
 
-  protect(app, sessions, config);
+  protect(app, sessions, keys, config);
   handleErrors(app);
 
-  authRoutes(app, db, sessions, hub);
+  authRoutes(app, db, { sessions, keys, needsDeviceKey: canHaveDeviceKey(config) }, hub);
   machineRoutes(app, db, hub, { recorder, uptime, limits, notifier }, config.publicUrl);
   historyRoutes(app, db);
   hourRoutes(app, db);
@@ -65,7 +67,7 @@ export async function createServer(config: Config, logger: FastifyServerOptions[
   alertRoutes(app, db, notifier);
   limitRoutes(app, db, limits);
   releaseRoutes(app, releases, hub);
-  app.get("/agent", { websocket: true }, (socket) => hub.addAgent(socket));
+  app.get("/agent", { websocket: true }, (socket, request) => hub.addAgent(socket, request.ip));
   app.get("/live", { websocket: true }, (socket, request) => hub.addPage(socket, request.session!));
   if (fs.existsSync(PAGE_DIR)) await app.register(fastifyStatic, { root: PAGE_DIR });
   return app;
