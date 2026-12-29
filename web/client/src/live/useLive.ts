@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { LinkAction, LinkLogLine, LinkManage, RepoRequest } from "@pmx/link.ts";
 import type { InsideRequest } from "@pmx/protocol.ts";
+import { enter, liveProtocols } from "@/lib/api.ts";
 import { targetId } from "@/lib/target.ts";
 import { MAX_LOGS, type LiveMessage, type LogTarget, type MachineInfo, type PageMessage } from "@web/api.ts";
 
@@ -87,7 +88,7 @@ export function useLive(follow: (machines: MachineInfo[]) => LogTarget[], onSign
     let closed = false;
     let retry: ReturnType<typeof setTimeout>;
     const connect = () => {
-      const ws = new WebSocket(`${location.origin.replace(/^http/, "ws")}/live`);
+      const ws = new WebSocket(`${location.origin.replace(/^http/, "ws")}/live`, liveProtocols());
       socket.current = ws;
       ws.onopen = () => setConnected(true);
       ws.onmessage = ({ data }) => {
@@ -105,18 +106,23 @@ export function useLive(follow: (machines: MachineInfo[]) => LogTarget[], onSign
           setLog((old) => addLines(reset ? old.filter((l) => targetId(l) !== targetId(message)) : old, added, max));
         }
       };
-      ws.onclose = () => {
+      ws.onclose = ({ code }) => {
         if (closed) return;
         setConnected(false);
         for (const resolve of pending.current.values()) resolve({ errors: ["A conexão caiu antes da resposta. Confira a situação do app."] });
-        // O navegador não diz por que a conexão foi recusada: pergunta se o login ainda vale.
-        void fetch("/api/session")
-          .then((r) => (r.ok ? r.json() : undefined))
-          .then((session?: { user?: object }) => session && !session.user && signedOut.current())
-          .catch(() => {});
-        retry = setTimeout(connect, RETRY_MS);
+        // 4401: o servidor encerrou este login, então a tela sai na hora.
+        retry = setTimeout(renew, code === 4401 ? 0 : RETRY_MS);
       };
     };
+    // O navegador não diz por que a conexão foi recusada, e a chave da tela pode ter vencido: pede outra antes de voltar.
+    const renew = () => void enter().then(
+      (session) => {
+        if (closed) return;
+        if (session.user) connect();
+        else signedOut.current();
+      },
+      () => { if (!closed) retry = setTimeout(renew, RETRY_MS); },
+    );
     connect();
     return () => {
       closed = true;

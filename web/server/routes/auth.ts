@@ -1,4 +1,4 @@
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { AccessInfo, SessionInfo, UserInfo } from "../../shared/api.ts";
 import { MIN_PASSWORD, passwordProblem } from "../../shared/password.ts";
 import type { Database } from "../database.ts";
@@ -7,19 +7,28 @@ import { HttpError } from "../http/HttpError.ts";
 import type { Hub } from "../live/Hub.ts";
 import { AttemptLimiter } from "../auth/AttemptLimiter.ts";
 import { checkPassword, hashPassword, randomSecret } from "../auth/secrets.ts";
+import { isDeviceKey, type PageKeys } from "../auth/PageKeys.ts";
 import type { Sessions } from "../auth/Sessions.ts";
 import { TwoFactor } from "../auth/TwoFactor.ts";
 
 const password = { type: "string", minLength: MIN_PASSWORD, maxLength: 200 };
 const typedPassword = { type: "string", maxLength: 200 };
 const code = { type: "string", maxLength: 40 };
+const deviceKey = { type: "string", maxLength: 400 };
 const TOO_MANY = "Muitas tentativas. Espere 15 minutos.";
 const email = { type: "string", maxLength: 200, pattern: "^\\s*[^\\s@]+@[^\\s@]+\\s*$" };
 const body = (properties: Record<string, object>, optional: Record<string, object> = {}) => ({
   schema: { body: { type: "object", required: Object.keys(properties), additionalProperties: false, properties: { ...properties, ...optional } } },
 });
 
-export function authRoutes(app: FastifyInstance, db: Database, sessions: Sessions, hub: Hub): void {
+interface Access {
+  sessions: Sessions;
+  keys: PageKeys;
+  /** O navegador consegue criar a chave dele neste endereço, então ela é exigida. */
+  needsDeviceKey: boolean;
+}
+
+export function authRoutes(app: FastifyInstance, db: Database, { sessions, keys, needsDeviceKey }: Access, hub: Hub): void {
   const limiter = new AttemptLimiter(10, 15 * 60 * 1000);
   // Para quem troca de endereço a cada tentativa. É mais folgado, para ninguém trancar a conta alheia com poucos erros.
   const accountLimiter = new AttemptLimiter(50, 15 * 60 * 1000);
@@ -29,16 +38,44 @@ export function authRoutes(app: FastifyInstance, db: Database, sessions: Session
 
   app.get("/api/session", async (request): Promise<SessionInfo> => {
     const session = await sessions.find(request);
-    if (session) return { user: toInfo(session.user), setup: false };
+    // Só com o cookie, nem o nome da conta aparece.
+    if (session) return { challenge: keys.challenge(session.id), setup: false };
     return { setup: (await db.user.count()) === 0 };
   });
 
+  /** Uma tela abriu: ela prova que está no navegador que fez o login e recebe a chave dela. */
+  app.post<{ Body: { challenge: string; signature?: string } }>(
+    "/api/enter",
+    body({ challenge: { type: "string", maxLength: 100 } }, { signature: { type: "string", maxLength: 200 } }),
+    async (request): Promise<SessionInfo> => {
+      const session = await sessions.find(request);
+      const known = session && (session.deviceKey !== null || !needsDeviceKey);
+      const key = known && keys.answer(session.id, session.deviceKey, request.body.challenge, request.body.signature);
+      if (!session || !key) {
+        if (session) request.log.warn({ ip: request.ip, user: session.user.id }, "acesso recusado: a tela não provou de qual navegador é");
+        throw new HttpError(401, "Entre na sua conta.");
+      }
+      return { user: toInfo(session.user), key, setup: false };
+    },
+  );
+
+  const checkDeviceKey = (deviceKey: string | undefined) => {
+    if (deviceKey === undefined ? needsDeviceKey : !isDeviceKey(deviceKey)) throw new HttpError(400, "Este navegador não criou a chave de acesso. Recarregue a página ou atualize o navegador.");
+  };
+  const signIn = async (request: FastifyRequest, reply: FastifyReply, user: User, remember: boolean, deviceKey?: string): Promise<SessionInfo> => {
+    const id = await sessions.open(request, reply, user.id, remember, deviceKey);
+    return { user: toInfo(user), key: keys.open(id), setup: false };
+  };
+
+  app.get("/api/account", async (request): Promise<UserInfo> => toInfo(request.session!.user));
+
   /** Cria a primeira conta, e só ela. */
-  app.post<{ Body: { name: string; email: string; password: string } }>(
+  app.post<{ Body: { name: string; email: string; password: string; deviceKey?: string } }>(
     "/api/setup",
-    body({ name: { type: "string", minLength: 1, maxLength: 100, pattern: "\\S" }, email, password }),
+    body({ name: { type: "string", minLength: 1, maxLength: 100, pattern: "\\S" }, email, password }, { deviceKey }),
     async (request, reply): Promise<SessionInfo> => {
-      const { name, email, password } = request.body;
+      const { name, email, password, deviceKey } = request.body;
+      checkDeviceKey(deviceKey);
       // Antes do hash, que é caro: sem isso, qualquer visitante ocuparia o servidor com ele.
       if (await db.user.count()) throw new HttpError(409, "A conta já foi criada. Entre com ela.");
       refuseWeak(password, name, email);
@@ -49,15 +86,15 @@ export function authRoutes(app: FastifyInstance, db: Database, sessions: Session
         if (await tx.user.count()) throw new HttpError(409, "A conta já foi criada. Entre com ela.");
         return tx.user.create({ data: { name: name.trim(), email: normalize(email), passwordHash } });
       });
-      await sessions.open(request, reply, user.id, false);
-      return { user: toInfo(user), setup: false };
+      return signIn(request, reply, user, false, deviceKey);
     },
   );
 
-  app.post<{ Body: { email: string; password: string; remember?: boolean; code?: string } }>(
+  app.post<{ Body: { email: string; password: string; remember?: boolean; code?: string; deviceKey?: string } }>(
     "/api/login",
-    body({ email: typedPassword, password: typedPassword }, { remember: { type: "boolean" }, code }),
+    body({ email: typedPassword, password: typedPassword }, { remember: { type: "boolean" }, code, deviceKey }),
     async (request, reply): Promise<SessionInfo> => {
+      checkDeviceKey(request.body.deviceKey);
       const email = normalize(request.body.email);
       if (limiter.isBlocked(request.ip) || accountLimiter.isBlocked(email)) throw new HttpError(429, TOO_MANY);
       limiter.count(request.ip);
@@ -72,8 +109,7 @@ export function authRoutes(app: FastifyInstance, db: Database, sessions: Session
       }
       limiter.clear(request.ip);
       accountLimiter.clear(email);
-      await sessions.open(request, reply, user.id, request.body.remember ?? false);
-      return { user: toInfo(user), setup: false };
+      return signIn(request, reply, user, request.body.remember ?? false, request.body.deviceKey);
     },
   );
 

@@ -9,7 +9,7 @@ import { Sandbox, until } from "../../test/e2e/Sandbox.ts";
 import { IssueStore } from "../server/live/IssueStore.ts";
 import { Recorder } from "../server/live/Recorder.ts";
 import type { AlertSettings, AppHours, IssueInfo, NewToken } from "../shared/api.ts";
-import { skip, TestPage, TestPanel } from "./TestPanel.ts";
+import { deviceKey, skip, TestPage, TestPanel } from "./TestPanel.ts";
 
 describe("problemas e avisos", { skip }, () => {
   const panel = new TestPanel();
@@ -118,7 +118,7 @@ setInterval(() => { console.log("antes"); boom(); console.log("depois"); }, 400)
   test("os problemas de uma pessoa não aparecem para outra", async () => {
     const { hashSecret } = await import("../server/auth/secrets.ts");
     const other = await panel.db.user.create({ data: { name: "Bia", email: "bia@teste.dev", passwordHash: "x" } });
-    await panel.db.session.create({ data: { tokenHash: hashSecret("bia"), userId: other.id, expiresAt: new Date(Date.now() + 60_000) } });
+    await panel.db.session.create({ data: { tokenHash: hashSecret("bia"), deviceKey, userId: other.id, expiresAt: new Date(Date.now() + 60_000) } });
     const theirs = { cookie: "pmx_session=bia" };
     const [mine] = await issues();
     assert.deepEqual((await panel.request("GET", "/api/issues?status=open", theirs)).body, []);

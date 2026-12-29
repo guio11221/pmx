@@ -363,7 +363,7 @@ A conta é feita a cada minuto e recomeça se o painel reiniciar.
 | Consultas, conexões e tabelas de um banco aberto no painel, que podem trazer dados | Só passam por ele | Não |
 | Backups que você baixa | Só passam por ele | Não, só o nome do arquivo |
 | O que cada pessoa fez pelo painel | – | 30 dias |
-| Navegador e IP de cada login aberto | – | Enquanto ele valer. Os vencidos são apagados no login seguinte |
+| Navegador, IP e chave pública de cada login aberto | – | Enquanto ele valer. Os vencidos são apagados no login seguinte |
 | `env` do `pmx.json` | Não | Não |
 
 Se os seus apps escrevem senhas ou dados de clientes nas mensagens de erro, eles vão junto para o banco e para o webhook.
@@ -392,6 +392,20 @@ Dez erros do mesmo endereço em 15 minutos bloqueiam novas tentativas dele. Cinq
 O login termina em 12 horas ou ao fechar o navegador. Com **Manter conectado**, dura 30 dias, mas uma semana sem uso o encerra. Alguns navegadores guardam o login ao fechar se estiverem configurados para reabrir as abas.
 
 Em **Sua conta**, **Onde sua conta está aberta** mostra cada navegador, com o IP e o último uso, e permite sair de um ou de todos os outros. Trocar a senha também tira os outros.
+
+### A chave de cada tela
+
+O cookie do login sozinho não abre a API nem a conexão ao vivo. Cada pedido precisa também da chave da tela que o fez:
+
+1. Ao entrar, o navegador cria uma chave privada que não pode ser copiada dele. O painel guarda só a parte pública.
+2. Cada tela, ao abrir, assina com ela um desafio que vale uma vez e recebe uma chave própria.
+3. Essa chave fica só na memória da tela, vale 15 minutos e é trocada sozinha.
+
+Quem copiar o cookie, ou chamar a API por fora, recebe o erro 401. Se o cookie era válido, a tentativa aparece no log do painel com o IP. Limpar os dados do site no navegador apaga a chave, e aí é preciso entrar de novo.
+
+**Isso precisa de https**, ou do painel aberto no próprio computador. Em um endereço `http://` da rede, o navegador não cria a chave privada: cada tela ainda tem a chave dela, mas quem copiar o cookie consegue pedir uma.
+
+A chave não substitui a senha: quem souber a sua senha consegue entrar. Contra isso, ligue a verificação em duas etapas.
 
 ### Verificação em duas etapas
 

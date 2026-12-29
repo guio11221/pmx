@@ -16,6 +16,7 @@ const SEEN_EVERY_MS = 5 * 60 * 1000;
 export interface OpenSession {
   id: string;
   user: User;
+  deviceKey: string | null;
 }
 
 /** Quem está logado. O navegador guarda um valor aleatório, e o banco, só o hash dele. */
@@ -28,16 +29,18 @@ export class Sessions {
     this.secure = secure;
   }
 
-  async open(request: FastifyRequest, reply: FastifyReply, userId: string, remember: boolean): Promise<void> {
+  /** Devolve o id do login criado. */
+  async open(request: FastifyRequest, reply: FastifyReply, userId: string, remember: boolean, deviceKey?: string): Promise<string> {
     const secret = randomSecret();
     const expiresAt = new Date(Date.now() + (remember ? LONG_MS : SHORT_MS));
     await this.db.session.deleteMany({ where: { OR: [{ expiresAt: { lt: new Date() } }, { lastSeenAt: { lt: idleLimit() } }] } });
     // Quem entra de novo no mesmo navegador não deixa o acesso anterior aberto.
     const previous = request.cookies[COOKIE];
     if (previous) await this.db.session.deleteMany({ where: { tokenHash: hashSecret(previous) } });
-    await this.db.session.create({ data: { tokenHash: hashSecret(secret), userId, expiresAt, ip: request.ip, userAgent: request.headers["user-agent"]?.slice(0, 400) } });
+    await this.db.session.create({ data: { tokenHash: hashSecret(secret), userId, deviceKey, expiresAt, ip: request.ip, userAgent: request.headers["user-agent"]?.slice(0, 400) } });
     // Sem prazo no cookie, o navegador o esquece ao ser fechado.
     reply.setCookie(COOKIE, secret, { path: "/", httpOnly: true, sameSite: "strict", secure: this.secure, ...(remember && { expires: expiresAt }) });
+    return hashSecret(secret);
   }
 
   async find(request: FastifyRequest): Promise<OpenSession | undefined> {
@@ -49,7 +52,7 @@ export class Sessions {
     const session = await this.db.session.findUnique({ where: { tokenHash: id }, include: { user: true } });
     if (!session || session.expiresAt <= new Date() || session.lastSeenAt < idleLimit()) return undefined;
     if (session.lastSeenAt.getTime() < Date.now() - SEEN_EVERY_MS) await this.db.session.updateMany({ where: { tokenHash: id }, data: { lastSeenAt: new Date() } });
-    return { id, user: session.user };
+    return { id, user: session.user, deviceKey: session.deviceKey };
   }
 
   /** Os acessos abertos, do usado há menos tempo ao mais antigo. */

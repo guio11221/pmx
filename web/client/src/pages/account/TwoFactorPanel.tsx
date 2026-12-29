@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import type { SessionInfo } from "@web/api.ts";
+import type { UserInfo } from "@web/api.ts";
 import { CodeField, Field, Form } from "@/components/Form.tsx";
 import { Section } from "@/components/Panel.tsx";
 import { api } from "@/lib/api.ts";
@@ -13,7 +13,7 @@ type Step = { name: "idle" } | { name: "password" } | { name: "scan"; secret: st
 /** Liga e desliga o código do celular no login. */
 export function TwoFactorPanel({ version, onChange }: { version: number; onChange: () => void }): ReactNode {
   const { user } = usePanel();
-  const on = useApi<SessionInfo>("/api/session", version).data?.user?.twoFactor ?? user.twoFactor;
+  const on = useApi<UserInfo>("/api/account", version).data?.twoFactor ?? user.twoFactor;
   const [step, setStep] = useState<Step>({ name: "idle" });
   const cancel = <button type="button" className="link-button" onClick={() => setStep({ name: "idle" })}>Cancelar</button>;
   return (

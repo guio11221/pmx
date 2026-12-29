@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { randomUUID } from "node:crypto";
+import { generateKeyPairSync, randomUUID, sign } from "node:crypto";
 import net from "node:net";
 import path from "node:path";
 import type { FastifyInstance } from "fastify";
@@ -13,10 +13,19 @@ import { openDatabase, type Database } from "../server/database.ts";
 export const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
 export const skip = TEST_DATABASE_URL ? false : "defina TEST_DATABASE_URL";
 
+const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
+/** A chave do navegador dos testes, como o servidor a guarda. */
+export const deviceKey = publicKey.export({ type: "spki", format: "der" }).toString("base64");
+export const signChallenge = (challenge: string, key = privateKey) => sign("sha256", Buffer.from(`pmx-enter:${challenge}`), { key, dsaEncoding: "ieee-p1363" }).toString("base64");
+/** Como na página: estas não pedem a chave da tela. */
+const OPEN_ROUTES = ["/api/session", "/api/enter", "/api/login", "/api/logout", "/api/setup"];
+
 /** Um painel de verdade com um banco só dele, criado pelas migrações e apagado no fim. */
 export class TestPanel {
   url = "";
   db!: Database;
+  /** A chave da tela de cada cookie. */
+  readonly keys = new Map<string, string>();
   private server!: FastifyInstance;
   private readonly name = `pmx_test_${randomUUID().replaceAll("-", "")}`;
 
@@ -40,16 +49,31 @@ export class TestPanel {
     await this.admin(`DROP DATABASE IF EXISTS ${this.name} WITH (FORCE)`);
   }
 
-  async request(method: string, route: string, options: { body?: object; cookie?: string; origin?: string; ip?: string } = {}) {
-    const { body, cookie, origin = this.url } = options;
+  /** Abre uma tela: assina o desafio e guarda a chave dela. */
+  async enter(cookie: string): Promise<string | undefined> {
+    const { challenge } = (await this.request("GET", "/api/session", { cookie })).body;
+    const { key } = challenge ? (await this.request("POST", "/api/enter", { cookie, body: { challenge, signature: signChallenge(challenge) } })).body : {};
+    if (key) this.keys.set(cookie, key);
+    return key;
+  }
+
+  /** Um pedido como os da página. `key: ""` faz o pedido sem a chave da tela. */
+  async request(method: string, route: string, options: { body?: object; cookie?: string; origin?: string; ip?: string; key?: string } = {}) {
+    const { cookie, origin = this.url } = options;
+    const isEntry = route === "/api/login" || route === "/api/setup";
+    const body = isEntry ? { deviceKey, ...options.body } : options.body;
     const headers: Record<string, string> = { origin };
+    const key = options.key ?? (cookie && !OPEN_ROUTES.includes(route) ? this.keys.get(cookie) ?? (await this.enter(cookie)) : undefined);
+    if (key) headers["x-pmx-key"] = key;
     if (options.ip) headers["x-forwarded-for"] = options.ip;
     if (cookie) headers.cookie = cookie;
     if (body) headers["content-type"] = "application/json";
     const response = await fetch(this.url + route, { method, headers, body: body && JSON.stringify(body) });
     const setCookie = response.headers.get("set-cookie") ?? "";
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return { status: response.status, body: (await response.json().catch(() => undefined)) as any, cookie: setCookie.split(";")[0]!, setCookie };
+    const reply = { status: response.status, body: (await response.json().catch(() => undefined)) as any, cookie: setCookie.split(";")[0]!, setCookie };
+    if (isEntry && reply.body?.key) this.keys.set(reply.cookie, reply.body.key);
+    return reply;
   }
 
   async signUp(): Promise<string> {
@@ -74,8 +98,8 @@ export class TestPage {
   readonly socket: WebSocket;
   closeCode: number | undefined;
 
-  constructor(panel: TestPanel, cookie: string, origin = panel.url) {
-    this.socket = new WebSocket(`${panel.url.replace("http", "ws")}/live`, { headers: { cookie, origin } });
+  constructor(panel: TestPanel, cookie: string, origin = panel.url, key = panel.keys.get(cookie)) {
+    this.socket = new WebSocket(`${panel.url.replace("http", "ws")}/live`, key ? ["pmx", key] : [], { headers: { cookie, origin } });
     this.socket.on("message", (data) => this.messages.push(JSON.parse(String(data)) as LiveMessage));
     this.socket.on("error", () => {});
     this.socket.on("close", (code) => (this.closeCode = code));
