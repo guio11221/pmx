@@ -4,13 +4,10 @@ import { Icon } from "@/components/Icon.tsx";
 import { statusOf, type Kind } from "@/lib/appStatus.ts";
 import { plural, splitKey } from "@/lib/format.ts";
 import { appPath, projectPath, serverPath, type Route } from "@/lib/route.ts";
-import { useSaved } from "@/lib/saved.ts";
 import { placedApps, targetId, targetOf, type PlacedApp } from "@/lib/target.ts";
 import { SyncMark } from "@/pages/sync/SyncNotices.tsx";
 import { issuesOf, usePanel } from "@/live/PanelContext.ts";
 
-const isList = (value: unknown): value is string[] => Array.isArray(value) && value.every((item) => typeof item === "string");
-const toggle = (list: string[], id: string): string[] => (list.includes(id) ? list.filter((item) => item !== id) : [...list, id]);
 /** A altura máxima do quadro de um servidor, para ele caber na janela. */
 const FLYOUT_HEIGHT = 420;
 const WORST_FIRST: Kind[] = ["bad", "wait", "ok", "off"];
@@ -20,9 +17,13 @@ const worstOf = (apps: PlacedApp[]): Kind => WORST_FIRST.find((kind) => apps.som
 /** Os servidores, que abrem os projetos deles, que abrem os apps. */
 export function ServerNav({ route, folded, onConnect }: { route: Route; folded: boolean; onConnect: () => void }): ReactNode {
   const { machines } = usePanel();
-  // Os servidores começam abertos e os projetos fechados, então guarda o contrário de cada um.
-  const [closedServers, setClosedServers] = useSaved<string[]>("pmx-closed-servers", [], isList);
-  const [openProjects, setOpenProjects] = useSaved<string[]>("pmx-open-projects", [], isList);
+  // Fica aberto só o caminho até a tela atual. O que a pessoa abre ou fecha vale até ela ir para outro projeto ou servidor.
+  const place = placeOf(route);
+  const [manual, setManual] = useState<{ place: string; open: Record<string, boolean> }>({ place, open: {} });
+  if (manual.place !== place) setManual({ place, open: {} });
+  const chosen = manual.place === place ? manual.open : {};
+  const isOpen = (id: string) => chosen[id] ?? `${place} `.startsWith(`${id} `);
+  const onToggle = (id: string) => setManual({ place, open: { ...chosen, [id]: !isOpen(id) } });
   if (!machines.length) return null;
   const connect = <button type="button" className="icon-button" data-name="Conectar servidor" aria-label="Conectar servidor" title={folded ? undefined : "Conectar servidor"} onClick={onConnect}><Icon name="plus" /></button>;
   return (
@@ -30,9 +31,8 @@ export function ServerNav({ route, folded, onConnect }: { route: Route; folded: 
       <div className="nav-heading"><h2 className={folded ? "sr-only" : undefined}>Servidores</h2>{!folded && connect}</div>
       <ul>
         {machines.map((machine) => {
-          const props = { machine, route, openProjects, onToggleProject: (id: string) => setOpenProjects(toggle(openProjects, id)) };
-          return folded ? <ServerButton key={machine.id} {...props} />
-            : <ServerItem key={machine.id} {...props} open={!closedServers.includes(machine.id)} onToggle={() => setClosedServers(toggle(closedServers, machine.id))} />;
+          const props = { machine, route, isOpen, onToggle };
+          return folded ? <ServerButton key={machine.id} {...props} /> : <ServerItem key={machine.id} {...props} />;
         })}
       </ul>
       {folded && connect}
@@ -43,8 +43,9 @@ export function ServerNav({ route, folded, onConnect }: { route: Route; folded: 
 interface ServerProps {
   machine: MachineInfo;
   route: Route;
-  openProjects: string[];
-  onToggleProject: (id: string) => void;
+  /** De um servidor, pelo id, ou de um projeto, pelo id do servidor e o nome. */
+  isOpen: (id: string) => boolean;
+  onToggle: (id: string) => void;
 }
 
 function describe(machine: MachineInfo): { apps: PlacedApp[]; kind: Kind; state: string } {
@@ -54,18 +55,25 @@ function describe(machine: MachineInfo): { apps: PlacedApp[]; kind: Kind; state:
   return { apps, kind: worstOf(apps), state: apps.length ? `${runningIn(apps)} de ${apps.length} rodando` : "nenhum app" };
 }
 
-/** Se o que está aberto na tela é deste servidor. */
-const holds = (machine: MachineInfo, route: Route): boolean => (route.page === "server" ? route.id : "machineId" in route ? route.machineId : undefined) === machine.id;
+/** O servidor da tela atual e, se for o caso, o projeto. Vazio nas telas que são de todos. */
+function placeOf(route: Route): string {
+  if (route.page === "server") return route.id;
+  if (route.page === "project") return `${route.machineId} ${route.project ?? ""}`.trim();
+  return route.page === "app" ? `${route.machineId} ${splitKey(route.key).project}` : "";
+}
 
-function ServerItem({ open, onToggle, ...props }: ServerProps & { open: boolean; onToggle: () => void }): ReactNode {
-  const { machine, route } = props;
+const holds = (machine: MachineInfo, route: Route): boolean => placeOf(route).split(" ")[0] === machine.id;
+
+function ServerItem(props: ServerProps): ReactNode {
+  const { machine, route, isOpen, onToggle } = props;
+  const open = isOpen(machine.id);
   const { apps } = describe(machine);
   return (
-    <li className="nav-server">
+    <li className="nav-server" data-open={(open && apps.length > 0) || undefined}>
       <div className="nav-row">
         {/* Fechado, é ele que mostra onde a pessoa está. */}
         <ServerLink machine={machine} current={route.page === "server" && route.id === machine.id ? "page" : !open && holds(machine, route) ? "true" : undefined} />
-        {apps.length > 0 && <Toggle open={open} label={`Projetos de ${machine.name}`} onToggle={onToggle} />}
+        {apps.length > 0 && <Toggle open={open} label={`Projetos de ${machine.name}`} onToggle={() => onToggle(machine.id)} />}
       </div>
       {open && apps.length > 0 && <Projects {...props} />}
     </li>
@@ -103,12 +111,12 @@ function ServerButton(props: ServerProps): ReactNode {
   );
 }
 
-function Projects({ machine, route, openProjects, onToggleProject }: ServerProps): ReactNode {
+function Projects({ machine, route, isOpen, onToggle }: ServerProps): ReactNode {
   return (
     <ul className="nav-branch">
       {[...Map.groupBy(placedApps([machine]), ({ app }) => splitKey(app.key).project)].map(([project, own]) => {
         const id = `${machine.id} ${project}`;
-        return <ProjectItem key={id} machineId={machine.id} project={project} apps={own} route={route} open={openProjects.includes(id)} onToggle={() => onToggleProject(id)} />;
+        return <ProjectItem key={id} machineId={machine.id} project={project} apps={own} route={route} open={isOpen(id)} onToggle={() => onToggle(id)} />;
       })}
     </ul>
   );
