@@ -23,11 +23,13 @@ interface Props {
   here: string;
   list?: FileList;
   problem?: string;
+  /** A pasta de cima. Ausente na raiz do projeto, de onde não se sai por aqui. */
+  up?: string;
   menuOf: (folder: string, entry: FileEntry) => Array<MenuItem | false>;
 }
 
 /** Uma pasta, com o tamanho e a data de cada item. Aparece quando não há um arquivo aberto. */
-export function FolderList({ machineId, here, list, problem, menuOf }: Props): ReactNode {
+export function FolderList({ machineId, here, list, problem, up, menuOf }: Props): ReactNode {
   const [filter, setFilter] = useState("");
   const [order, setOrder] = useSaved<Order>("pmx-files-order", { by: "name", down: false }, isOrder);
   useEffect(() => setFilter(""), [here]);
@@ -44,7 +46,7 @@ export function FolderList({ machineId, here, list, problem, menuOf }: Props): R
       {problem && <p className="problem" role="alert">{problem}</p>}
       {!shown ? !problem && <Waiting /> : (
         <ul>
-          {list.parent && !words && <li><a href={filesPath(machineId, list.parent)}><span className="file-icon"><Icon name="up" /></span><span>Pasta de cima</span></a></li>}
+          {up && !words && <li><a href={filesPath(machineId, up)}><span className="file-icon"><Icon name="up" /></span><span>Pasta de cima</span></a></li>}
           {shown.map((entry) => {
             const { name, kind, link, changedAt } = entry;
             const inside = <><span className="file-icon" data-kind={kind === "folder" ? "folder" : kindOf(name)}><Icon name={kind === "folder" ? "folder" : iconOf(name)} /></span><span>{name}{link && <small>atalho</small>}{drafts.has(fileId(machineId, joinPath(here, name))) && <small className="unsaved">não salvo</small>}</span></>;

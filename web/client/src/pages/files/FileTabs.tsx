@@ -5,9 +5,9 @@ import { iconOf, kindOf } from "@/lib/fileKinds.ts";
 import { fileId, openTabs } from "@/lib/openFiles.ts";
 import { filesPath } from "@/lib/route.ts";
 
-/** Os arquivos abertos nesta máquina, de qualquer pasta. */
-export function FileTabs({ machineId, current, onClose }: { machineId: string; current?: string; onClose: (path: string) => void }): ReactNode {
-  const paths = openTabs(machineId);
+/** Os arquivos abertos neste projeto ou, fora de um, na máquina inteira. */
+export function FileTabs({ machineId, project, current, onClose }: { machineId: string; project?: string; current?: string; onClose: (path: string) => void }): ReactNode {
+  const paths = openTabs(machineId, project);
   const list = useRef<HTMLUListElement>(null);
   // As chaves importam: no Chrome novo, scrollIntoView devolve uma promessa, e o React a tomaria pela limpeza do efeito.
   useEffect(() => { list.current?.querySelector("[aria-current]")?.scrollIntoView({ block: "nearest", inline: "nearest" }); }, [current, paths.length]);

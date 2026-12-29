@@ -165,7 +165,11 @@ No Linux, o PMX usa o comando `script`, que vem no pacote `util-linux`. No Windo
 
 ## Arquivos
 
-A tela **Arquivos** mostra as pastas do servidor, a começar pelas dos seus apps. Dá para abrir e editar textos, ver documentos e imagens, criar, renomear, apagar, baixar e enviar, também arrastando para a lista. Ao abrir um projeto, ela vira um editor de código completo, com o Git e os apps dele ao lado. Clique em **Nome**, **Tamanho** ou **Mudou** para ordenar.
+A tela **Arquivos** mostra os projetos de cada servidor, para você escolher um. Dá para abrir e editar textos, ver documentos e imagens, criar, renomear, apagar, baixar e enviar, também arrastando para a lista. Ao abrir um projeto, ela vira um editor de código completo, com o Git e os apps dele ao lado. Clique em **Nome**, **Tamanho** ou **Mudou** para ordenar.
+
+Dentro de um projeto, a tela fica só nele: o caminho começa na raiz do projeto, e as abas são as dele. Para ir a outro, use **Abrir outro projeto**, no topo, ou clique no nome do servidor. As abas de cada projeto voltam quando você o abre de novo. O que fica fora dos projetos está em **Pasta do usuário**, na lista.
+
+Isso evita mexer no projeto errado, mas não limita o acesso: quem usa a tela ainda alcança o servidor inteiro, como no terminal.
 
 Ela usa a mesma permissão do [terminal](#terminal), porque quem grava um arquivo também controla o servidor: é preciso ter rodado `pmx link --terminal` e confirmar a senha, que vale por 30 minutos sem uso.
 
