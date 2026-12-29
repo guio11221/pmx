@@ -1,4 +1,4 @@
-import type { FileRequest, LinkAction, LinkApp, LinkLogLine, LinkManage, LinkProject, LinkRepo, LinkSystem, LinkSetup, LinkTerminal, ProjectRequest, RepoRequest } from "../../src/shared/link.ts";
+import type { DatabaseRequest, FileRequest, LinkAction, LinkApp, LinkDatabase, LinkLogLine, LinkManage, LinkProject, LinkRepo, LinkSystem, LinkSetup, LinkTerminal, ProjectRequest, RepoRequest } from "../../src/shared/link.ts";
 import type { AppEvent, EventType, InsideRequest } from "../../src/shared/protocol.ts";
 
 /** O contrato entre o servidor do painel e a página. */
@@ -73,6 +73,8 @@ export interface MachineInfo {
   setup?: LinkSetup;
   /** Onde fica cada projeto. Vazia com um PMX antigo. */
   projects: LinkProject[];
+  /** Os bancos que os apps usam. Vazia com um PMX antigo. */
+  databases: LinkDatabase[];
 }
 
 /** Por quanto tempo os apps são acompanhados depois de uma atualização. */
@@ -284,6 +286,8 @@ export type PageMessage =
   | { type: "repo"; id: string; machineId: string; root: string; request: RepoRequest }
   /** Cria ou remove um projeto. Pede a senha confirmada, como o terminal. */
   | { type: "project"; id: string; machineId: string; request: ProjectRequest }
+  /** Vê um banco, faz ou restaura um backup. Pede a senha confirmada, como o terminal. */
+  | { type: "database"; id: string; machineId: string; request: DatabaseRequest }
   /** Lê ou muda um arquivo da máquina. Pede a senha confirmada, como o terminal. */
   | { type: "files"; id: string; machineId: string; request: FileRequest }
   /** `terminal`: um UUID escolhido pela página. `key`: abre na pasta deste app. */

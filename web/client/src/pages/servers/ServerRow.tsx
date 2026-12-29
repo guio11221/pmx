@@ -30,6 +30,7 @@ export function ServerRow({ machine, chosen, onChoose }: { machine: MachineInfo;
       {empty ? <p className="muted">{empty}</p> : <ServerMeters machine={machine} />}
       <Menu label={`Ações de ${machine.name}`} items={[
         { label: "Ver o histórico", icon: "events", onSelect: () => { location.hash = serverPath(machine.id); } },
+        machine.databases.length > 0 && { label: "Ver os bancos de dados", icon: "database", onSelect: () => { location.hash = "#/databases"; } },
         machine.terminal?.enabled && machine.terminal.files && { label: "Ver os arquivos", icon: "folder", onSelect: () => { location.hash = `#/files/${machine.id}`; } },
         machine.terminal?.enabled && { label: "Abrir terminal", icon: "terminal", onSelect: () => openTerminal(machine.id) },
         machine.online && { label: "Novo projeto", icon: "plus", onSelect: () => openNewProject(machine.id) },

@@ -42,6 +42,10 @@ export const paths = {
   releases: path.join(home, "releases.json"),
   /** O que os arquivos mudados pelo painel tinham antes. */
   backups: path.join(home, "backups"),
+  /** Horários e resultados dos backups de banco de dados. Sem senhas. */
+  databases: path.join(home, "databases.json"),
+  /** Uma pasta por banco. */
+  databaseBackups: path.join(home, "databases"),
   /** O programa que o Git roda para perguntar algo. */
   askpass: path.join(home, "askpass.sh"),
   /** Log do agente que fala com o painel web. */

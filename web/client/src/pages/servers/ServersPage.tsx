@@ -11,6 +11,7 @@ import { placedApps, targetOf } from "@/lib/target.ts";
 import { usePanel } from "@/live/PanelContext.ts";
 import { useAppControls } from "@/live/useAppControls.ts";
 import { findAttention } from "@/pages/overview/Attention.tsx";
+import { BackupNotices } from "@/pages/databases/BackupNotices.tsx";
 import { SetupNotices } from "@/pages/project/SetupNotices.tsx";
 import { SyncNotices } from "@/pages/sync/SyncNotices.tsx";
 import { groupRows, matchesStatus, matchesText, sortRows, toRows, type Grouping, type Row, type Sorting, type StatusFilter } from "./processes.ts";
@@ -69,6 +70,7 @@ export function ServersPage({ opened }: { opened?: string }): ReactNode {
         <button type="button" className="primary" onClick={() => openNewProject()}><Icon name="plus" />Novo projeto</button>
       </PageHead>
       <SetupNotices />
+      <BackupNotices />
       <SyncNotices />
       {!brief && rows.length > 0 && <Summary rows={rows} attention={attention} />}
       <div className="server-rows">

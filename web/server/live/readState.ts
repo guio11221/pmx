@@ -1,5 +1,5 @@
-import { FILE_PART_BYTES, MAX_EDIT_BYTES, type FileRequest } from "../../../src/shared/link.ts";
-import type { LinkApp, LinkCommit, LinkIssue, LinkLogLine, LinkManage, LinkProject, LinkRepo, LinkSetup, LinkSystem, LinkTerminal, ProjectRequest, RepoProblem, RepoQuestion, RepoRelease, RepoRequest, RepoSync, SetupApp, SyncOptions } from "../../../src/shared/link.ts";
+import { FILE_PART_BYTES, MAX_EDIT_BYTES, MAX_KEPT_BACKUPS, type FileRequest } from "../../../src/shared/link.ts";
+import type { BackupSchedule, DatabaseRequest, LinkApp, LinkCommit, LinkDatabase, LinkIssue, LinkLogLine, LinkManage, LinkProject, LinkRepo, LinkSetup, LinkSystem, LinkTerminal, ProjectRequest, RepoProblem, RepoQuestion, RepoRelease, RepoRequest, RepoSync, SetupApp, SyncOptions } from "../../../src/shared/link.ts";
 import type { AppEvent, AppInside, AppSettings, HttpUsage, InsideRequest } from "../../../src/shared/protocol.ts";
 
 /**
@@ -18,6 +18,7 @@ const MAX_LOG_TEXT = 20_000;
 const MAX_CUSTOM = 60;
 const MAX_NAME = 80;
 const MAX_DISKS = 20;
+const MAX_DATABASES = 100;
 const MAX_COMMITS = 20;
 const MAX_STEPS = 40;
 const STEP_STATUSES = ["waiting", "running", "done", "skipped", "failed"] as const;
@@ -262,6 +263,66 @@ export function readSetup(value: unknown): LinkSetup | undefined {
   };
 }
 
+const JOB_KINDS = ["backup", "restore"] as const;
+const JOB_STEPS = ["waiting", "stop-apps", "backup", "restore", "finish"] as const;
+const BACKUP_KINDS = ["auto", "manual", "before"] as const;
+const DATABASE_ID = /^[0-9a-f]{16}$/;
+const BACKUP_FILE = /^\d{13}-(auto|manual|before)\.dump$/;
+
+/** Os bancos que os apps usam. */
+export function readDatabases(value: unknown): LinkDatabase[] {
+  return list(value, MAX_DATABASES).flatMap((db): LinkDatabase[] => {
+    const id = clean(db.id, 100);
+    if (!DATABASE_ID.test(id)) return [];
+    const [job] = list([db.job], 1);
+    const [last] = list([db.last], 1);
+    return [{
+      id, name: clean(db.name, 200), host: clean(db.host, 300), port: number(db.port),
+      user: optional(db.user, (user) => clean(user, 200)), file: optional(db.file, text),
+      apps: (Array.isArray(db.apps) ? db.apps : []).slice(0, MAX_APPS).flatMap((key) => readKey(key) ?? []),
+      bytes: optional(db.bytes, number), major: optional(db.major, number), problem: optional(db.problem, text),
+      schedule: readSchedule(db.schedule),
+      last: last && { kind: oneOf(JOB_KINDS, last.kind) ?? "backup", auto: last.auto === true, at: number(last.at), ms: number(last.ms), problem: optional(last.problem, text), retrying: last.retrying === true || undefined },
+      job: job && { kind: oneOf(JOB_KINDS, job.kind) ?? "backup", startedAt: number(job.startedAt), step: oneOf(JOB_STEPS, job.step) ?? "waiting", bytes: optional(job.bytes, number) },
+      folder: text(db.folder),
+      backups: list(db.backups, MAX_ITEMS).flatMap((b) => {
+        const kind = oneOf(BACKUP_KINDS, b.kind);
+        const file = clean(b.file, 100);
+        return kind && BACKUP_FILE.test(file) ? [{ file, kind, at: number(b.at), bytes: number(b.bytes) }] : [];
+      }),
+    }];
+  });
+}
+
+function readSchedule(value: unknown): BackupSchedule | undefined {
+  const [schedule] = list([value], 1);
+  if (!schedule || typeof schedule.time !== "string" || !/^([01]\d|2[0-3]):[0-5]\d$/.test(schedule.time)) return undefined;
+  const { time, keep } = schedule;
+  return Number.isInteger(keep) && Number(keep) >= 1 && Number(keep) <= MAX_KEPT_BACKUPS ? { time, keep: Number(keep) } : undefined;
+}
+
+/** O que uma página pede sobre um banco. A máquina confere de novo. */
+export function readDatabaseRequest(value: unknown): DatabaseRequest | undefined {
+  const [request] = list([value], 1);
+  if (!request || typeof request.id !== "string" || !DATABASE_ID.test(request.id)) return undefined;
+  const { id, file } = request;
+  const isFile = typeof file === "string" && BACKUP_FILE.test(file);
+  switch (request.type) {
+    case "overview":
+    case "backup":
+    case "cancel": return { type: request.type, id };
+    case "restore": return isFile ? { type: "restore", id, file, stopApps: request.stopApps !== false } : undefined;
+    case "delete-backup": return isFile ? { type: "delete-backup", id, file } : undefined;
+    case "schedule": {
+      const schedule = readSchedule(request.schedule);
+      // Um horário errado não pode virar "sem backup".
+      return request.schedule === undefined || schedule ? { type: "schedule", id, schedule } : undefined;
+    }
+    case "end-connection": return Number.isInteger(request.pid) && Number.isInteger(request.since) ? { type: "end-connection", id, pid: Number(request.pid), since: Number(request.since) } : undefined;
+    default: return undefined;
+  }
+}
+
 /** O que uma página pede sobre um projeto inteiro. A máquina confere de novo. */
 export function readProjectRequest(value: unknown): ProjectRequest | undefined {
   const [request] = list([value], 1);
@@ -371,8 +432,8 @@ export function readLogLines(value: unknown): LinkLogLine[] {
 
 export function readTerminal(value: unknown): LinkTerminal | undefined {
   if (typeof value !== "object" || value === null) return undefined;
-  const { enabled, user, files, projects } = value as Fields;
-  return { enabled: enabled === true, user: text(user), files: files === true, projects: projects === true };
+  const { enabled, user, files, projects, databases } = value as Fields;
+  return { enabled: enabled === true, user: text(user), files: files === true, projects: projects === true, databases: databases === true };
 }
 
 export function readKey(value: unknown): string | undefined {

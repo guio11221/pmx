@@ -7,6 +7,7 @@ import { parseMemory } from "../config/memory.ts";
 import type { AgentMessage, LinkAction, LinkApp, LinkLogLine, LinkManage, LogChunk, LogFileInfo, LogSearch, RepoRequest } from "../shared/link.ts";
 import type { AppDetails, AppEvent, InsideRequest } from "../shared/protocol.ts";
 import { paths } from "../storage/paths.ts";
+import { Databases } from "./databases/Databases.ts";
 import { DiskReader } from "./DiskReader.ts";
 import { ErrorCollector } from "./ErrorCollector.ts";
 import { RepoWatcher } from "./git/RepoWatcher.ts";
@@ -32,12 +33,15 @@ export class AppReporter {
   private readonly disks = new DiskReader();
   private readonly repos: RepoWatcher;
   readonly projects: Projects;
+  readonly databases: Databases;
+  private running: string[] = [];
 
   /** `onProgress`: uma sincronização andou, e vale enviar a situação antes da hora. */
   constructor(client: DaemonClient, onProgress: () => void = () => {}) {
     this.client = client;
     this.repos = new RepoWatcher((keys) => this.act("restart", keys), onProgress);
     this.projects = new Projects(client, this.repos.answers, onProgress);
+    this.databases = new Databases({ act: (method, keys) => this.act(method, keys), running: () => this.running }, onProgress);
     this.clock.start(() => [...this.keys].flatMap((key) => Object.values(paths.appLogs(key))));
   }
 
@@ -53,6 +57,7 @@ export class AppReporter {
     const apps = (reply?.details ?? []).map(toLinkApp);
     if (reply) {
       this.keys = new Set(apps.map((app) => app.key));
+      this.running = apps.filter((app) => app.status === "online" || app.status === "restarting").map((app) => app.key);
       this.folders = apps.flatMap((app) => app.cwd ?? []);
     }
     return {
@@ -66,6 +71,7 @@ export class AppReporter {
       repos: this.repos.read(apps),
       setup: this.projects.setup,
       projects: this.projects.list(),
+      databases: this.databases.read(),
     };
   }
 

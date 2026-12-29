@@ -6,6 +6,7 @@ import { Icon } from "@/components/Icon.tsx";
 import { UnlockDialog } from "@/components/UnlockDialog.tsx";
 import { api } from "@/lib/api.ts";
 import { statusOf } from "@/lib/appStatus.ts";
+import type { AskDatabase } from "@/lib/databases.ts";
 import { drafts, type AskFile } from "@/lib/files.ts";
 import type { AskProject } from "@/lib/projects.ts";
 import type { PlacedRepo } from "@/lib/repos.ts";
@@ -20,6 +21,8 @@ import { AccountPage } from "@/pages/account/AccountPage.tsx";
 import { AlertsPage } from "@/pages/alerts/AlertsPage.tsx";
 import { AppPage } from "@/pages/app/AppPage.tsx";
 import { AppsPage } from "@/pages/apps/AppsPage.tsx";
+import { DatabasePage } from "@/pages/databases/DatabasePage.tsx";
+import { DatabasesPage } from "@/pages/databases/DatabasesPage.tsx";
 import { EventsPage } from "@/pages/events/EventsPage.tsx";
 import { FilesPage } from "@/pages/files/FilesPage.tsx";
 import { Inspector } from "@/pages/inspector/Inspector.tsx";
@@ -63,7 +66,7 @@ export function ControlPanel({ user, onSignedOut }: { user: UserInfo; onSignedOu
   const [question, setQuestion] = useState<Question & { answer: (yes: boolean) => void }>();
   const appRoute = route.page === "app" ? route : undefined;
   const tab = "tab" in route ? route.tab : undefined;
-  const place = route.page === "project" ? route.project : route.page === "server" ? route.id : undefined;
+  const place = route.page === "project" ? route.project : route.page === "server" || route.page === "databases" ? route.id : undefined;
   /** O log aberto: o de tudo, o de um projeto ou o de um app. */
   const follow = (all: MachineInfo[]): LogTarget[] => {
     if (inspected?.tab === "logs") return [inspected.target];
@@ -86,6 +89,7 @@ export function ControlPanel({ user, onSignedOut }: { user: UserInfo; onSignedOu
   }, [ask]);
   const askFile = useCallback((machineId, request) => askUnlocked((id) => ({ type: "files", id, machineId, request })), [askUnlocked]) as AskFile;
   const askProject: AskProject = useCallback((machineId, request) => askUnlocked((id) => ({ type: "project", id, machineId, request })), [askUnlocked]);
+  const askDatabase = useCallback((machineId, request) => askUnlocked((id) => ({ type: "database", id, machineId, request })), [askUnlocked]) as AskDatabase;
   const [terminals] = useState(() => new TerminalCenter({ tell, ask, listen }));
   const issues = useApi<IssueInfo[]>("/api/issues?status=open", issuesVersion).data ?? NO_ISSUES;
   const bad = machines ? placedApps(machines).filter(({ app }) => statusOf(app).kind === "bad").length : 0;
@@ -133,6 +137,7 @@ export function ControlPanel({ user, onSignedOut }: { user: UserInfo; onSignedOu
     dismissRelease: (id) => void api("POST", `/api/releases/${id}/dismiss`).catch((e: Error) => setFailure(e.message)),
     askRepo: ({ machine, repo: { root } }, request) => repo(machine.id, root, request).then(({ errors, ...rest }) => ({ ...rest, errors: errors.map((e) => (e === "Pedido inválido." ? OLD_PANEL : e)) })).finally(changed),
     askFile,
+    askDatabase,
     askProject: (...request) => askProject(...request).finally(changed),
     openNewProject: (machineId) => setCreating({ machineId }),
     openSync: (placed, branches = false) => setSyncing({ placed, branches }),
@@ -195,6 +200,7 @@ export function ControlPanel({ user, onSignedOut }: { user: UserInfo; onSignedOu
       case "issue": return <IssuePage id={route.id} />;
       case "logs": return <LogsPage targets={targets} log={log} />;
       case "events": return <EventsPage />;
+      case "databases": return route.machineId && route.id ? <DatabasePage key={`${route.machineId} ${route.id}`} machineId={route.machineId} id={route.id} /> : <DatabasesPage />;
       case "files": return <FilesPage machineId={route.machineId} folder={route.folder} file={route.file} />;
       case "terminal": return <TerminalPage center={terminals} />;
       case "alerts": return <AlertsPage />;
