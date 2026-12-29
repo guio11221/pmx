@@ -51,6 +51,7 @@ Os apps aparecem no painel na mesma hora. Gere um token para cada computador: do
 | **Problemas** | Erros e quedas, com os iguais agrupados |
 | **Logs** | O log de todos os apps juntos, ao vivo ou nos arquivos |
 | **Eventos** | O que iniciou, parou, caiu ou travou, e o que cada pessoa fez pelo painel |
+| **Arquivos** | As pastas e os [arquivos](#arquivos) dos servidores, com um editor |
 | **Terminal** | O [terminal](#terminal) dos servidores, em abas |
 | **Avisos** | O que avisar, para onde, e os limites de consumo |
 
@@ -93,7 +94,7 @@ O painel ao lado tem quatro abas:
 | **Processos** | A árvore de processos do app, com CPU e memória de cada um. **Encerrar** fecha um só |
 | **Configurar** | Reinício automático, limite de memória, reinício diário, porta, checagem de saúde e métricas |
 
-O que você muda em **Configurar** fica gravado no `pmx.json` do projeto, no servidor. Vale na hora, menos a porta e as métricas, que esperam o app reiniciar. O arquivo é regravado com recuo de 2 espaços, então pode aparecer no Git. O comando, a pasta e o `env` só mudam na própria máquina.
+O que você muda em **Configurar** fica gravado no `pmx.json` do projeto, no servidor. Vale na hora, menos a porta e as métricas, que esperam o app reiniciar. O arquivo é regravado com recuo de 2 espaços, então pode aparecer no Git. O comando, a pasta e o `env` do `pmx.json` só mudam no próprio arquivo, que dá para abrir em [Arquivos](#arquivos). Para o `.env`, use [Variáveis](#variáveis-de-ambiente).
 
 Limpar logs, encerrar um processo e parar vários apps pedem confirmação. Tudo o que se faz pelo painel fica em **Eventos › Feito pelo painel**, com o nome de quem fez.
 
@@ -119,6 +120,24 @@ Trocar de tela, recarregar a página ou reiniciar o painel não interrompe nada:
 Com texto selecionado, Ctrl+C copia. Sem seleção, interrompe o programa. Ctrl+V cola. São até 12 terminais por servidor.
 
 No Linux, o PMX usa o comando `script`, que vem no pacote `util-linux`. No Windows, é preciso o Windows 10 1809 ou mais novo.
+
+## Arquivos
+
+A tela **Arquivos** mostra as pastas do servidor, a começar pelas dos seus apps. Dá para abrir e editar textos, criar, renomear, apagar, baixar e enviar, também arrastando para a lista.
+
+Ela usa a mesma permissão do [terminal](#terminal), porque quem grava um arquivo também controla o servidor: é preciso ter rodado `pmx link --terminal` e confirmar a senha, que vale por 30 minutos sem uso.
+
+- **Versões anteriores**: a cada vez que alguém salva pelo painel, o servidor guarda o que havia antes em `~/.pmx/backups`. Ficam as 10 últimas de cada arquivo, que só o usuário do PMX lê no Linux.
+- **Duas pessoas no mesmo arquivo**: se ele mudou depois que você abriu, o painel avisa em vez de apagar a mudança da outra.
+- **Trocar de tela** não perde o que você digitou. Recarregar a página ou sair da conta, sim.
+- **Apagar e substituir** não têm volta. Uma pasta onde roda um app, a do usuário e a do PMX não podem ser apagadas nem renomeadas por aqui.
+- Só abre para editar texto em UTF-8 de até 2 MB. Os outros dá para baixar, até 1 GB.
+
+### Variáveis de ambiente
+
+Na página de um projeto, a aba **Variáveis** mostra os arquivos `.env` de cada pasta onde um app dele roda. Os valores que parecem senhas ficam escondidos até você clicar neles.
+
+Ao salvar, só as linhas mudadas são escritas de novo, e os comentários continuam. Os apps leem o arquivo ao iniciar, então **Reiniciar** já vem marcado. Variáveis usadas no build, como as `NEXT_PUBLIC_` e `VITE_`, só mudam ao compilar de novo.
 
 ## Sincronizar com o GitHub
 
@@ -261,6 +280,7 @@ A conta é feita a cada minuto e recomeça se o painel reiniciar.
 | Cada atualização feita pelo painel: pasta, apps, os dois commits e o que piorou | Sim | 30 dias |
 | Senha ou token do Git | Só passa por ele | Não |
 | O que se digita e aparece no terminal | Só passa por ele | Não |
+| Pastas e arquivos que você abre, baixa ou envia, inclusive o `.env` | Só passam por ele | Não, só o caminho do que foi mudado, baixado ou enviado |
 | O que cada pessoa fez pelo painel | – | 30 dias |
 | Navegador e IP de cada login aberto | – | Enquanto ele valer. Os vencidos são apagados no login seguinte |
 | `env` do `pmx.json` | Não | Não |

@@ -25,10 +25,11 @@ import { LogExplorer } from "@/pages/logs/LogExplorer.tsx";
 import { Attention, findAttention } from "@/pages/overview/Attention.tsx";
 import { sortRows, toRows, type Sorting } from "@/pages/servers/processes.ts";
 import { SyncNotices } from "@/pages/sync/SyncNotices.tsx";
+import { EnvTab } from "./EnvTab.tsx";
 import { ProcessTable } from "@/pages/servers/ProcessTable.tsx";
 import { SelectionBar } from "@/pages/servers/ServersPage.tsx";
 
-const TABS: Record<ProjectTab, string> = { dashboard: "Painel", logs: "Logs" };
+const TABS: Record<ProjectTab, string> = { dashboard: "Painel", logs: "Logs", env: "Variáveis" };
 const RECENT_EVENTS = 8;
 const UPTIME_DAYS = 30;
 
@@ -71,6 +72,7 @@ export function ProjectPage({ project, tab, log, targets, opened }: { project: s
     </>
   );
   if (tab === "logs") return <>{head}<LogExplorer log={log} targets={targets} online={!off} /></>;
+  if (tab === "env") return <>{head}<EnvTab project={project} /></>;
   return (
     <>
       {head}

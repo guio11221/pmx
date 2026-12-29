@@ -1,4 +1,4 @@
-import type { LinkAction, LinkApp, LinkLogLine, LinkManage, LinkRepo, LinkSystem, LinkTerminal, RepoRequest } from "../../src/shared/link.ts";
+import type { FileRequest, LinkAction, LinkApp, LinkLogLine, LinkManage, LinkRepo, LinkSystem, LinkTerminal, RepoRequest } from "../../src/shared/link.ts";
 import type { AppEvent, EventType, InsideRequest } from "../../src/shared/protocol.ts";
 
 /** O contrato entre o servidor do painel e a página. */
@@ -264,8 +264,8 @@ export interface ApiError {
   message: string;
 }
 
-/** A resposta de quem precisa confirmar a senha antes de usar um terminal. */
-export const TERMINAL_LOCKED = "Confirme sua senha para usar o terminal.";
+/** A resposta de quem precisa confirmar a senha antes de usar o terminal ou os arquivos. */
+export const TERMINAL_LOCKED = "Confirme sua senha para usar o terminal e os arquivos.";
 
 /** Da página para o servidor, em /live. */
 export type PageMessage =
@@ -278,6 +278,8 @@ export type PageMessage =
   | { type: "manage"; id: string; machineId: string; key: string; manage: LinkManage }
   /** Confere ou sincroniza a pasta de um projeto. */
   | { type: "repo"; id: string; machineId: string; root: string; request: RepoRequest }
+  /** Lê ou muda um arquivo da máquina. Pede a senha confirmada, como o terminal. */
+  | { type: "files"; id: string; machineId: string; request: FileRequest }
   /** `terminal`: um UUID escolhido pela página. `key`: abre na pasta deste app. */
   | { type: "terminal-open"; id: string; machineId: string; terminal: string; cols: number; rows: number; key?: string }
   /** Volta a um terminal que ficou aberto na máquina. */

@@ -1,10 +1,12 @@
-import { useEffect, useState, type ReactNode } from "react";
-import type { LinkAction } from "@pmx/link.ts";
-import type { IssueInfo, LogTarget, MachineInfo, UserInfo } from "@web/api.ts";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import type { FileRequest, LinkAction } from "@pmx/link.ts";
+import { TERMINAL_LOCKED, type IssueInfo, type LogTarget, type MachineInfo, type UserInfo } from "@web/api.ts";
 import { Dialog } from "@/components/Dialog.tsx";
 import { Icon } from "@/components/Icon.tsx";
+import { UnlockDialog } from "@/components/UnlockDialog.tsx";
 import { api } from "@/lib/api.ts";
 import { statusOf } from "@/lib/appStatus.ts";
+import { drafts, type AskFile } from "@/lib/files.ts";
 import type { PlacedRepo } from "@/lib/repos.ts";
 import { useRoute } from "@/lib/route.ts";
 import { plural, splitKey } from "@/lib/format.ts";
@@ -18,6 +20,7 @@ import { AlertsPage } from "@/pages/alerts/AlertsPage.tsx";
 import { AppPage } from "@/pages/app/AppPage.tsx";
 import { AppsPage } from "@/pages/apps/AppsPage.tsx";
 import { EventsPage } from "@/pages/events/EventsPage.tsx";
+import { FilesPage } from "@/pages/files/FilesPage.tsx";
 import { Inspector } from "@/pages/inspector/Inspector.tsx";
 import { IssuePage } from "@/pages/issues/IssuePage.tsx";
 import { IssuesPage } from "@/pages/issues/IssuesPage.tsx";
@@ -66,6 +69,18 @@ export function ControlPanel({ user, onSignedOut }: { user: UserInfo; onSignedOu
     return appRoute?.tab === "logs" ? [appRoute] : [];
   };
   const { machines, connected, issuesVersion, log, targets, busy, act, run, manage, repo, tell, ask, listen } = useLive(follow, onSignedOut);
+  const [unlock, setUnlock] = useState<{ done: (unlocked: boolean) => void }>();
+  const unlocking = useRef<Promise<boolean>>(undefined);
+  const askFile = useCallback(async (machineId: string, request: FileRequest) => {
+    while (true) {
+      const { errors: [error], output } = await ask((id) => ({ type: "files", id, machineId, request }));
+      if (!error) return output === undefined ? undefined : JSON.parse(output);
+      if (error !== TERMINAL_LOCKED) throw new Error(error);
+      // Vários pedidos ao mesmo tempo esperam a mesma senha.
+      unlocking.current ??= new Promise((resolve) => setUnlock({ done: (unlocked) => { unlocking.current = undefined; setUnlock(undefined); resolve(unlocked); } }));
+      if (!(await unlocking.current)) throw new Error("Confirme sua senha para usar os arquivos.");
+    }
+  }, [ask]) as AskFile;
   const [terminals] = useState(() => new TerminalCenter({ tell, ask, listen }));
   const issues = useApi<IssueInfo[]>("/api/issues?status=open", issuesVersion).data ?? NO_ISSUES;
   const bad = machines ? placedApps(machines).filter(({ app }) => statusOf(app).kind === "bad").length : 0;
@@ -105,13 +120,14 @@ export function ControlPanel({ user, onSignedOut }: { user: UserInfo; onSignedOu
 
   const close = () => setOverlay(undefined);
   const changed = () => setActivityVersion((n) => n + 1);
-  const signOut = () => void api("POST", "/api/logout").then(() => { terminals.clear(); onSignedOut(); }, (e: Error) => setFailure(e.message));
+  const signOut = () => void api("POST", "/api/logout").then(() => { terminals.clear(); drafts.clear(); onSignedOut(); }, (e: Error) => setFailure(e.message));
   const state: PanelState = {
     user, machines, issues, issuesVersion, activityVersion, busy, fail: setFailure, notify: setNotice,
     run: (...request) => run(...request).finally(changed),
     manage: (...request) => manage(...request).finally(changed),
     dismissRelease: (id) => void api("POST", `/api/releases/${id}/dismiss`).catch((e: Error) => setFailure(e.message)),
     askRepo: ({ machine, repo: { root } }, request) => repo(machine.id, root, request).then(({ errors, ...rest }) => ({ ...rest, errors: errors.map((e) => (e === "Pedido inválido." ? OLD_PANEL : e)) })).finally(changed),
+    askFile,
     openSync: setSyncing,
     openTerminal: (machineId, key) => { terminals.open(machineId, key); location.hash = "#/terminal"; },
     openConnect: () => setOverlay("connect"),
@@ -147,6 +163,7 @@ export function ControlPanel({ user, onSignedOut }: { user: UserInfo; onSignedOu
             </div>
           </Dialog>
         )}
+        {unlock && <UnlockDialog onDone={unlock.done} />}
         {failure && (
           <div className="toast" role="alert">
             <p>{failure}</p>
@@ -170,6 +187,7 @@ export function ControlPanel({ user, onSignedOut }: { user: UserInfo; onSignedOu
       case "issue": return <IssuePage id={route.id} />;
       case "logs": return <LogsPage targets={targets} log={log} />;
       case "events": return <EventsPage />;
+      case "files": return <FilesPage machineId={route.machineId} folder={route.folder} file={route.file} />;
       case "terminal": return <TerminalPage center={terminals} />;
       case "alerts": return <AlertsPage />;
       case "account": return <AccountPage onSignOut={signOut} />;

@@ -30,6 +30,7 @@ export function ServerRow({ machine, chosen, onChoose }: { machine: MachineInfo;
       {empty ? <p className="muted">{empty}</p> : <ServerMeters machine={machine} />}
       <Menu label={`Ações de ${machine.name}`} items={[
         { label: "Ver o histórico", icon: "events", onSelect: () => { location.hash = serverPath(machine.id); } },
+        machine.terminal?.enabled && machine.terminal.files && { label: "Ver os arquivos", icon: "folder", onSelect: () => { location.hash = `#/files/${machine.id}`; } },
         machine.terminal?.enabled && { label: "Abrir terminal", icon: "terminal", onSelect: () => openTerminal(machine.id) },
         { label: "Iniciar os parados", icon: "start", disabled: idle, onSelect: () => start(placed) },
         { label: "Reiniciar todos os apps", icon: "restart", disabled: idle, onSelect: () => restart(placed) },

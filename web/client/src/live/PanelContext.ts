@@ -1,6 +1,7 @@
 import { createContext, useContext } from "react";
 import type { LinkAction, RepoRequest } from "@pmx/link.ts";
 import type { IssueInfo, LogTarget, MachineInfo, UserInfo } from "@web/api.ts";
+import type { AskFile } from "@/lib/files.ts";
 import type { PlacedRepo } from "@/lib/repos.ts";
 import { targetId } from "@/lib/target.ts";
 import type { Live, RunResult } from "./useLive.ts";
@@ -29,6 +30,7 @@ export interface PanelState {
   manage: Live["manage"];
   /** Um pedido sobre o repositório de um projeto. */
   askRepo: (repo: PlacedRepo, request: RepoRequest) => Promise<RunResult>;
+  askFile: AskFile;
   /** Abre a janela que compara e sincroniza um projeto com o GitHub. */
   openSync: (repo: PlacedRepo) => void;
   /** Fica com uma atualização que deu problema. */

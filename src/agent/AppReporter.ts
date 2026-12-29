@@ -23,6 +23,8 @@ export class AppReporter {
   private readonly client: DaemonClient;
   private events: { id: string; stream: EventStream } | undefined;
   private keys = new Set<string>();
+  /** Onde os apps rodam. */
+  folders: string[] = [];
   private readonly errors = new ErrorCollector();
   private readonly clock = new LogClock();
   private readonly system = new SystemReader();
@@ -46,7 +48,10 @@ export class AppReporter {
     // Ao fechar, o daemon pode responder só com um erro. Sem a lista, não dá para dizer que não há apps.
     const reply = answer?.details && answer;
     const apps = (reply?.details ?? []).map(toLinkApp);
-    if (reply) this.keys = new Set(apps.map((app) => app.key));
+    if (reply) {
+      this.keys = new Set(apps.map((app) => app.key));
+      this.folders = apps.flatMap((app) => app.cwd ?? []);
+    }
     return {
       type: "state",
       now: Date.now(),

@@ -1,3 +1,4 @@
+import { FILE_PART_BYTES, MAX_EDIT_BYTES, type FileRequest } from "../../../src/shared/link.ts";
 import type { LinkApp, LinkCommit, LinkIssue, LinkLogLine, LinkManage, LinkRepo, LinkSystem, LinkTerminal, RepoProblem, RepoQuestion, RepoRelease, RepoRequest } from "../../../src/shared/link.ts";
 import type { AppEvent, AppInside, AppSettings, HttpUsage, InsideRequest } from "../../../src/shared/protocol.ts";
 
@@ -133,6 +134,42 @@ export function readManage(value: unknown): LinkManage | undefined {
   }
 }
 
+/** Devolve um texto só se ele couber inteiro: um arquivo ou um caminho cortado seria outro. */
+const whole = (value: unknown, max: number): string | undefined => (typeof value === "string" && value.length <= max ? value : undefined);
+const MAX_PATH = 4096;
+
+export function readFileRequest(value: unknown): FileRequest | undefined {
+  const [request] = list([value], 1);
+  const path = whole(request?.path, MAX_PATH);
+  if (!request || path === undefined || path.includes("\0") || (!path && request.type !== "list")) return undefined;
+  const offset = number(request.offset);
+  if (!Number.isSafeInteger(offset)) return undefined;
+  switch (request.type) {
+    case "list":
+    case "read":
+    case "backups":
+    case "create-folder":
+    case "delete": return { type: request.type, path };
+    case "read-backup": return { type: "read-backup", path, at: Math.floor(number(request.at)) };
+    case "download": return { type: "download", path, offset };
+    case "rename": {
+      const name = whole(request.name, 255);
+      return name && !/[/\\\0]/.test(name) ? { type: "rename", path, name } : undefined;
+    }
+    case "write": {
+      const content = whole(request.content, MAX_EDIT_BYTES);
+      const version = whole(request.version, 100);
+      // Uma versão estranha não pode virar "sem versão", que cria um arquivo.
+      return content === undefined || (request.version !== undefined && version === undefined) ? undefined : { type: "write", path, content, version };
+    }
+    case "upload": {
+      const data = whole(request.data, Math.ceil(FILE_PART_BYTES / 3) * 4);
+      return data === undefined ? undefined : { type: "upload", path, offset, data, last: request.last === true, replace: request.replace === true };
+    }
+    default: return undefined;
+  }
+}
+
 export function readOutput(value: unknown): string | undefined {
   return optional(value, (output) => clean(output, MAX_OUTPUT));
 }
@@ -263,8 +300,8 @@ export function readLogLines(value: unknown): LinkLogLine[] {
 
 export function readTerminal(value: unknown): LinkTerminal | undefined {
   if (typeof value !== "object" || value === null) return undefined;
-  const { enabled, user } = value as Fields;
-  return { enabled: enabled === true, user: text(user) };
+  const { enabled, user, files } = value as Fields;
+  return { enabled: enabled === true, user: text(user), files: files === true };
 }
 
 export function readKey(value: unknown): string | undefined {

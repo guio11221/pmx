@@ -223,6 +223,62 @@ export interface LinkTerminal {
   enabled: boolean;
   /** Com que usuário ele abre. */
   user: string;
+  /** Também aceita o pedido "files", com a mesma permissão. Ausente em um PMX antigo. */
+  files?: boolean;
+}
+
+/** O maior arquivo que dá para editar na página. */
+export const MAX_EDIT_BYTES = 2 * 1024 * 1024;
+/** Quanto de um arquivo vai em cada mensagem, ao baixar e ao enviar. */
+export const FILE_PART_BYTES = 1024 * 1024;
+
+/** O que o painel pede sobre um arquivo ou uma pasta. `path`: o caminho completo. */
+export type FileRequest =
+  /** Com o caminho vazio, a pasta do usuário. Responde com um FileList. */
+  | { type: "list"; path: string }
+  /** Responde com um FileContent. */
+  | { type: "read"; path: string }
+  /** `version`: a que foi lida, para não apagar a mudança de outra pessoa. Sem ela, cria um arquivo. Responde com a nova. */
+  | { type: "write"; path: string; content: string; version?: string }
+  /** Responde com FileBackup[]. */
+  | { type: "backups"; path: string }
+  /** Responde com o texto dela. */
+  | { type: "read-backup"; path: string; at: number }
+  | { type: "create-folder"; path: string }
+  | { type: "rename"; path: string; name: string }
+  | { type: "delete"; path: string }
+  /** Responde com um pedaço em base64 e o tamanho total. */
+  | { type: "download"; path: string; offset: number }
+  /** `data` em base64. `replace`: troca o arquivo que já existir. */
+  | { type: "upload"; path: string; offset: number; data: string; last: boolean; replace: boolean };
+
+export interface FileEntry {
+  name: string;
+  kind: "file" | "folder" | "other";
+  link?: boolean;
+  bytes: number;
+  changedAt: number;
+}
+
+export interface FileList {
+  path: string;
+  /** Ausente na raiz. */
+  parent?: string;
+  separator: string;
+  entries: FileEntry[];
+  /** Pode ser maior que a lista, que tem um limite. */
+  total: number;
+}
+
+export interface FileContent {
+  content: string;
+  version: string;
+}
+
+/** O que um arquivo tinha antes de uma mudança feita pelo painel. */
+export interface FileBackup {
+  at: number;
+  bytes: number;
 }
 
 export const MAX_TERMINAL_COLS = 500;
@@ -257,6 +313,8 @@ export type PanelMessage =
   | { type: "manage"; id: string; key: string; manage: LinkManage }
   /** Só para um repositório que a máquina enviou em `repos`. */
   | { type: "repo"; id: string; root: string; request: RepoRequest }
+  /** Só para uma máquina que enviou `terminal.files`. */
+  | { type: "files"; id: string; request: FileRequest }
   /** Só para uma máquina que enviou `terminal`. `owner`: quem abriu, para só ele voltar a este terminal. */
   | { type: "terminal-open"; id: string; terminal: string; owner: string; cols: number; rows: number; cwd?: string }
   | { type: "terminal-attach"; id: string; terminal: string; owner: string }

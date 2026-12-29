@@ -43,6 +43,7 @@ interface FieldProps {
   maxLength?: number;
   hint?: string;
   autoFocus?: boolean;
+  defaultValue?: string;
 }
 
 export function Field({ label, hint, ...input }: FieldProps): ReactNode {
