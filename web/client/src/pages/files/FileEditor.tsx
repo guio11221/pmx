@@ -1,7 +1,9 @@
 import { lazy, Suspense, useEffect, useEffectEvent, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { createPortal } from "react-dom";
 import type { FileContent, GitOriginal } from "@pmx/link.ts";
 import type { MachineInfo } from "@web/api.ts";
 import { Icon } from "@/components/Icon.tsx";
+import { Menu } from "@/components/Menu.tsx";
 import { Empty, Waiting } from "@/components/Panel.tsx";
 import { bytes, drafts, fromEditor, splitPath, toEditor } from "@/lib/files.ts";
 import { indentOf, previewOf } from "@/lib/fileKinds.ts";
@@ -52,6 +54,8 @@ export interface EditorProps {
   active: ActiveEditor;
   /** As abas, que dividem a linha com os botões. */
   tabs: ReactNode;
+  /** O lugar deste arquivo na barra de baixo. Só o que está em uso tem um. */
+  status?: HTMLElement | null;
   jump?: Jump;
   onSaved: () => void;
   /** Passou a ter, ou deixou de ter, algo por salvar. */
@@ -61,7 +65,7 @@ export interface EditorProps {
 }
 
 /** Um arquivo de texto aberto para editar. O que não foi salvo continua lá se a pessoa trocar de tela. */
-export function FileEditor({ machine, path, root, revision, active, tabs, jump, onSaved, onDraft, onDownload, onDefinition }: EditorProps): ReactNode {
+export function FileEditor({ machine, path, root, revision, active, tabs, status, jump, onSaved, onDraft, onDownload, onDefinition }: EditorProps): ReactNode {
   const { askFile, notify, fail, confirm } = usePanel();
   const id = fileId(machine.id, path);
   const { folder, name } = splitPath(path);
@@ -203,16 +207,18 @@ export function FileEditor({ machine, path, root, revision, active, tabs, jump, 
       <header>
         {tabs}
         <div className="editor-tools">
-          <button type="button" className="icon-button" aria-label="Buscar e trocar" title="Buscar e trocar (Ctrl F)" onClick={() => editor.current?.search()}><Icon name="search" /></button>
-          <button type="button" className="icon-button" aria-label="Ver o que falta salvar" title="Ver o que falta salvar" aria-pressed={comparing === "saved"} disabled={!changed && comparing !== "saved"} onClick={() => toggle("saved")}><Icon name="compare" /></button>
-          {committed !== undefined && <button type="button" className="icon-button" aria-label="Comparar com o último commit" title="Comparar com o último commit" aria-pressed={comparing === "commit"} disabled={committed === text && comparing !== "commit"} onClick={() => toggle("commit")}><Icon name="git" /></button>}
-          {canFormat(name) && <button type="button" className="icon-button" aria-label="Formatar" title="Formatar (Shift Alt F)" onClick={() => void tidy()}><Icon name="code" /></button>}
-          <button type="button" className="icon-button" aria-label="Quebrar linhas" title="Quebrar linhas" aria-pressed={wrap} onClick={() => setWrap(!wrap)}><Icon name="wrap" /></button>
+          {committed !== undefined && <button type="button" className="icon-button" aria-label="Comparar com o último commit" title="Comparar com o último commit" aria-pressed={comparing === "commit"} disabled={committed === text && comparing !== "commit"} onClick={() => toggle("commit")}><Icon name="compare" /></button>}
           {preview && <button type="button" className="icon-button" aria-label="Ver como fica" title="Ver como fica" aria-pressed={previewing} onClick={() => setPreviewing(!previewing)}><Icon name={preview === "table" ? "table" : "eye"} /></button>}
-          <button type="button" className="icon-button" aria-label="Versões anteriores" title="Versões anteriores" onClick={() => setChoosing(true)}><Icon name="events" /></button>
-          <button type="button" className="icon-button" aria-label="Baixar" title="Baixar" onClick={onDownload}><Icon name="download" /></button>
-          {changed && <button type="button" onClick={() => void discard()}>Descartar</button>}
-          <button type="button" className="primary" disabled={!changed || saving} title="Salvar (Ctrl S)" onClick={() => void save()}>{saving ? "Salvando…" : "Salvar"}</button>
+          <Menu label="Mais ações do arquivo" items={[
+            { label: "Buscar e trocar", icon: "search", onSelect: () => editor.current?.search() },
+            canFormat(name) && { label: "Formatar", icon: "code", onSelect: () => void tidy() },
+            { label: comparing === "saved" ? "Fechar a comparação" : "Ver o que falta salvar", icon: "compare", disabled: !changed && comparing !== "saved", onSelect: () => toggle("saved") },
+            { label: wrap ? "Não quebrar linhas" : "Quebrar linhas", icon: "wrap", onSelect: () => setWrap(!wrap) },
+            { label: "Versões anteriores", icon: "events", onSelect: () => setChoosing(true) },
+            { label: "Baixar", icon: "download", onSelect: onDownload },
+          ]} />
+          {(changed || saving) && <button type="button" onClick={() => void discard()}>Descartar</button>}
+          {(changed || saving) && <button type="button" className="primary" disabled={saving} title="Salvar (Ctrl S)" onClick={() => void save()}>{saving ? "Salvando…" : "Salvar"}</button>}
         </div>
       </header>
       {problem && (
@@ -227,16 +233,15 @@ export function FileEditor({ machine, path, root, revision, active, tabs, jump, 
         </Suspense>
         {preview && previewing && <TextPreview kind={preview} text={text} machineId={machine.id} folder={folder} />}
       </div>
-      <footer>
+      {status && createPortal(<>
         <span>Linha {cursor.line}, coluna {cursor.column}</span>
         {cursor.selected > 0 && <span>{plural(cursor.selected, "selecionado", "selecionados")}</span>}
         {cursor.errors > 0 && <span className="bad">JSON com erro</span>}
-        <span className="footer-gap" />
         <span>{languageOf(name).name}</span>
         <span className="footer-more">{indent === "\t" ? "Tabulação" : `${indent.length} espaços`}</span>
         <span className="footer-more">{file.content.includes("\r\n") ? "CRLF" : "LF"}</span>
         <span className="footer-more">{bytes(new Blob([text]).size)}</span>
-      </footer>
+      </>, status)}
       {choosing && <BackupsDialog machineId={machine.id} path={path} onPick={(content) => { type(toEditor(content)); setComparing("saved"); }} onClose={() => setChoosing(false)} />}
     </section>
   );

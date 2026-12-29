@@ -2,12 +2,12 @@ import { useEffect, useMemo, useState, type KeyboardEvent, type ReactNode } from
 import type { FileFind } from "@pmx/link.ts";
 import { Dialog } from "@/components/Dialog.tsx";
 import { Icon } from "@/components/Icon.tsx";
-import { iconOf, kindOf } from "@/lib/fileKinds.ts";
 import { joinPath, splitPath } from "@/lib/files.ts";
 import { fuzzy } from "@/lib/fuzzy.ts";
 import { isUnder } from "@/lib/openFiles.ts";
 import { usePanel } from "@/live/PanelContext.ts";
 import { OLD_SEARCH } from "./SearchPanel.tsx";
+import { FileIcon } from "./FileIcon.tsx";
 
 const MAX_SHOWN = 60;
 /** A última lista de cada pasta, para a janela abrir pronta. É conferida em seguida. */
@@ -79,7 +79,7 @@ export function QuickOpen({ machineId, root, open, aside, onPick, onClose }: Pro
             const start = file.length - base.length;
             return (
               <li key={file} id={`file-choice-${i}`} role="option" aria-selected={i === active} onPointerMove={() => setPosition(i)} onClick={(e) => pick(file, aside || e.ctrlKey || e.metaKey)}>
-                <span className="file-icon" data-kind={kindOf(base)}><Icon name={iconOf(base)} /></span>
+                <FileIcon name={base} />
                 <span><Marked text={base} at={at.map((n) => n - start)} /></span>
                 <small>{start > 0 && <bdi dir="ltr"><Marked text={file.slice(0, start - 1)} at={at} /></bdi>}</small>
               </li>

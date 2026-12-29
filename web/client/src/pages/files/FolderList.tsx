@@ -4,11 +4,11 @@ import { Icon } from "@/components/Icon.tsx";
 import { Menu, type MenuItem } from "@/components/Menu.tsx";
 import { Empty, Waiting } from "@/components/Panel.tsx";
 import { bytes, drafts, joinPath, sortEntries, splitPath, type SortBy } from "@/lib/files.ts";
-import { iconOf, kindOf } from "@/lib/fileKinds.ts";
 import { ago, dateTime } from "@/lib/format.ts";
 import { fileId } from "@/lib/openFiles.ts";
 import { filesPath } from "@/lib/route.ts";
 import { useSaved } from "@/lib/saved.ts";
+import { FileIcon } from "./FileIcon.tsx";
 
 const COLUMNS: Array<{ by: SortBy; label: string }> = [{ by: "name", label: "Nome" }, { by: "bytes", label: "Tamanho" }, { by: "changedAt", label: "Mudou" }];
 interface Order {
@@ -25,11 +25,13 @@ interface Props {
   problem?: string;
   /** A pasta de cima. Ausente na raiz do projeto, de onde não se sai por aqui. */
   up?: string;
+  /** Os botões da pasta, quando a árvore não está à vista para mostrá-los. */
+  tools?: ReactNode;
   menuOf: (folder: string, entry: FileEntry) => Array<MenuItem | false>;
 }
 
 /** Uma pasta, com o tamanho e a data de cada item. Aparece quando não há um arquivo aberto. */
-export function FolderList({ machineId, here, list, problem, up, menuOf }: Props): ReactNode {
+export function FolderList({ machineId, here, list, problem, up, tools, menuOf }: Props): ReactNode {
   const [filter, setFilter] = useState("");
   const [order, setOrder] = useSaved<Order>("pmx-files-order", { by: "name", down: false }, isOrder);
   useEffect(() => setFilter(""), [here]);
@@ -38,7 +40,7 @@ export function FolderList({ machineId, here, list, problem, up, menuOf }: Props
   return (
     <div className="file-list">
       <div className="file-list-head">
-        <label className="file-filter"><Icon name="search" /><input type="search" placeholder="Filtrar nesta pasta" aria-label="Filtrar nesta pasta" value={filter} onChange={(e) => setFilter(e.target.value)} /></label>
+        <div className="file-list-bar"><label className="file-filter"><Icon name="search" /><input type="search" placeholder="Filtrar nesta pasta" aria-label="Filtrar nesta pasta" value={filter} onChange={(e) => setFilter(e.target.value)} /></label>{tools}</div>
         <div className="file-columns" role="group" aria-label="Ordenar">
           {COLUMNS.map(({ by, label }) => <button key={by} type="button" aria-pressed={order.by === by} title={`Ordenar por ${label.toLowerCase()}`} onClick={() => setOrder({ by, down: order.by === by ? !order.down : by !== "name" })}>{label}{order.by === by && <Icon name={order.down ? "down" : "up"} />}</button>)}
         </div>
@@ -49,7 +51,7 @@ export function FolderList({ machineId, here, list, problem, up, menuOf }: Props
           {up && !words && <li><a href={filesPath(machineId, up)}><span className="file-icon"><Icon name="up" /></span><span>Pasta de cima</span></a></li>}
           {shown.map((entry) => {
             const { name, kind, link, changedAt } = entry;
-            const inside = <><span className="file-icon" data-kind={kind === "folder" ? "folder" : kindOf(name)}><Icon name={kind === "folder" ? "folder" : iconOf(name)} /></span><span>{name}{link && <small>atalho</small>}{drafts.has(fileId(machineId, joinPath(here, name))) && <small className="unsaved">não salvo</small>}</span></>;
+            const inside = <><FileIcon name={name} folder={kind === "folder"} /><span>{name}{link && <small>atalho</small>}{drafts.has(fileId(machineId, joinPath(here, name))) && <small className="unsaved">não salvo</small>}</span></>;
             return (
               <li key={name}>
                 {kind === "other" ? <span className="muted">{inside}</span> : <a href={kind === "folder" ? filesPath(machineId, joinPath(here, name)) : filesPath(machineId, here, name)}>{inside}</a>}

@@ -4,25 +4,27 @@ import type { MachineInfo } from "@web/api.ts";
 import { Dialog } from "@/components/Dialog.tsx";
 import { Field, Form } from "@/components/Form.tsx";
 import { Icon, type IconName } from "@/components/Icon.tsx";
+import { LogoMark } from "@/components/Logo.tsx";
 import { Menu, type MenuItem } from "@/components/Menu.tsx";
 import { isActive } from "@/lib/appStatus.ts";
 import { definitionsIn, marksOf } from "@/lib/codeSearch.ts";
 import { copyText } from "@/lib/copy.ts";
 import { downloadFile, drafts, fromEditor, joinPath, splitPath, uploadFile } from "@/lib/files.ts";
-import { iconOf, kindOf } from "@/lib/fileKinds.ts";
 import { plural, splitKey } from "@/lib/format.ts";
 import { closeTab, dropTabs, fileId, isUnder, moveTabs, openTab, openTabs } from "@/lib/openFiles.ts";
-import { crumbsIn, projectAround, projectsIn } from "@/lib/projectRoot.ts";
+import { projectAround, projectsIn } from "@/lib/projectRoot.ts";
 import { filesPath } from "@/lib/route.ts";
 import { useSaved } from "@/lib/saved.ts";
 import { useMedia } from "@/lib/useMedia.ts";
 import { usePanel } from "@/live/PanelContext.ts";
 import { useAppControls } from "@/live/useAppControls.ts";
 import { AppsPanel, appsUnder } from "./AppsPanel.tsx";
+import { Crumbs } from "./Crumbs.tsx";
 import type { Jump } from "./editor/CodeEditor.tsx";
 import type { ActiveEditor } from "./FileEditor.tsx";
+import { FileIcon } from "./FileIcon.tsx";
 import { FileTabs } from "./FileTabs.tsx";
-import { FileTree } from "./FileTree.tsx";
+import { collapseTree, FileTree } from "./FileTree.tsx";
 import { FileView } from "./FileView.tsx";
 import { FolderList } from "./FolderList.tsx";
 import { GitPanel } from "./GitPanel.tsx";
@@ -30,6 +32,7 @@ import { Picker, type Choice } from "./Picker.tsx";
 import { QuickOpen } from "./QuickOpen.tsx";
 import { SearchPanel } from "./SearchPanel.tsx";
 import { SideGrip } from "./SideGrip.tsx";
+import { Welcome, type Start } from "./Welcome.tsx";
 
 /** `folder`: onde fica o que ganha o nome. */
 type Naming = { folder: string } & ({ type: "file" | "folder" } | { type: "rename" | "copy"; name: string });
@@ -37,11 +40,12 @@ const NAMING = { file: { title: "Novo arquivo", button: "Criar arquivo" }, folde
 
 type View = "files" | "search" | "git" | "apps";
 const VIEWS: Array<{ view: View; icon: IconName; label: string; keys?: string }> = [
-  { view: "files", icon: "folder", label: "Arquivos", keys: "Ctrl Shift E" }, { view: "search", icon: "search", label: "Buscar em todos os arquivos", keys: "Ctrl Shift F" },
+  { view: "files", icon: "copy", label: "Arquivos", keys: "Ctrl Shift E" }, { view: "search", icon: "search", label: "Buscar em todos os arquivos", keys: "Ctrl Shift F" },
   { view: "git", icon: "git", label: "Mudanças no Git", keys: "Ctrl Shift G" }, { view: "apps", icon: "apps", label: "Apps e scripts" },
 ];
 /** Vazio: a lateral está escondida. */
 const isView = (value: unknown): value is View | "" => value === "" || VIEWS.some(({ view }) => view === value);
+const isFlag = (value: unknown): value is boolean => typeof value === "boolean";
 /** A senha confirmada vale por 30 minutos. Voltar à página depois disso não pode pedi-la sozinho. */
 const QUIET_MS = 25 * 60_000;
 const OLD_IDE = "O PMX deste servidor é de uma versão anterior e ainda não mostra o Git. Atualize-o e rode: pmx link --restart";
@@ -55,7 +59,7 @@ function copyName(name: string): string {
 /** O nome do arquivo que está ao lado. */
 function AsideHead({ path, onClose }: { path: string; onClose: () => void }): ReactNode {
   const { name } = splitPath(path);
-  return <div className="aside-head"><span className="file-icon" data-kind={kindOf(name)}><Icon name={iconOf(name)} /></span><b title={path}>{name}</b><button type="button" className="icon-button" aria-label="Fechar o lado" title="Fechar o lado" onClick={onClose}><Icon name="close" /></button></div>;
+  return <div className="aside-head"><FileIcon name={name} /><b title={path}>{name}</b><button type="button" className="icon-button" aria-label="Fechar o lado" title="Fechar o lado" onClick={onClose}><Icon name="close" /></button></div>;
 }
 
 /** Um projeto aberto para trabalhar: os arquivos, a busca, o Git e os apps de um lado, e o código do outro. */
@@ -75,7 +79,13 @@ export function Workspace({ machine, folder, file }: { machine: MachineInfo; fol
   const [, redraw] = useReducer((n: number) => n + 1, 0);
   const [dropping, setDropping] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
-  const crumbs = useRef<HTMLElement>(null);
+  /** O projeto ocupa a janela toda, sem o menu e a barra do painel. */
+  const [full, setFull] = useSaved("pmx-ide-full", true, isFlag);
+  /** A raiz como lista, no lugar da tela de início. */
+  const [listing, setListing] = useState(false);
+  const [statusPlace, setStatusPlace] = useState<HTMLElement | null>(null);
+  /** Dos dois lados, o último em que a pessoa mexeu. */
+  const [onAside, setOnAside] = useState(false);
   /** O outro arquivo aberto, à direita deste. */
   const [aside, setAside] = useState<string>();
   const [jump, setJump] = useState<Jump>();
@@ -142,8 +152,6 @@ export function Workspace({ machine, folder, file }: { machine: MachineInfo; fol
   const root = top.current;
   // Ao trocar de projeto, o que estava ao lado fica no de antes.
   const beside = wide && path && aside && aside !== path && (!project || isUnder(aside, project)) ? aside : undefined;
-  // Em uma tela estreita, o que importa é o fim do caminho.
-  useEffect(() => { crumbs.current!.scrollLeft = crumbs.current!.scrollWidth; }, [here]);
 
   /** Só vale a resposta do último pedido, e do projeto que está aberto. */
   const gitTurn = useRef(0);
@@ -356,6 +364,7 @@ export function Workspace({ machine, folder, file }: { machine: MachineInfo; fol
       path !== undefined && wide && { label: "Abrir outro arquivo ao lado", icon: "split", onPick: () => setPicking("aside") },
       path !== undefined && { label: "Fechar o arquivo", detail: "Alt W", icon: "close", onPick: () => void close(path) },
       path !== undefined && { label: "Copiar o caminho do arquivo", icon: "copy", onPick: () => copyPath(path) },
+      wide && { label: full ? "Mostrar o menu do painel" : "Ocupar a janela toda", icon: "expand", onPick: () => setFull(!full) },
       wide && { label: "Mostrar ou esconder a lateral", detail: "Ctrl B", icon: "sidebar", onPick: () => setView(view ? "" : "files") },
     ];
     setChoosing({ title: "Comandos", placeholder: "O que você quer fazer?", empty: "Nenhum comando com esse nome.", choices: choices.filter((c): c is Choice => Boolean(c)) });
@@ -406,33 +415,50 @@ export function Workspace({ machine, folder, file }: { machine: MachineInfo; fol
 
   const tabs = (
     <>
-      {path && !wide && <a className="icon-button" href={filesPath(machine.id, folder)} aria-label="Voltar para a pasta" title="Voltar para a pasta"><Icon name="folder" /></a>}
       <FileTabs machineId={machine.id} project={project} current={path} onClose={(target) => void close(target)} />
       {path && wide && !beside && <button type="button" className="icon-button" aria-label="Abrir outro arquivo ao lado" title="Abrir outro arquivo ao lado" onClick={() => setPicking("aside")}><Icon name="split" /></button>}
+      {here && <Crumbs machineId={machine.id} project={project} folder={here} path={path} />}
     </>
   );
+  const folderTools = (
+    <div className="side-tools">
+      <button type="button" className="icon-button" disabled={!list} aria-label="Novo arquivo" title="Novo arquivo" onClick={() => setNaming({ type: "file", folder: here })}><Icon name="file-new" /></button>
+      <button type="button" className="icon-button" disabled={!list} aria-label="Nova pasta" title="Nova pasta" onClick={() => setNaming({ type: "folder", folder: here })}><Icon name="folder-new" /></button>
+      <button type="button" className="icon-button" disabled={!list || moving !== undefined} aria-label="Enviar arquivos" title="Enviar arquivos do seu computador" onClick={() => picker.current!.click()}><Icon name="upload" /></button>
+      <button type="button" className="icon-button" aria-label="Atualizar" title="Atualizar" onClick={reload}><Icon name="restart" /></button>
+    </div>
+  );
+  const name = (root && splitPath(root).name) || root || "Arquivos";
+  const starts: Start[] = [
+    { icon: "file", label: "Abrir arquivo", keys: "Ctrl P", onSelect: () => setPicking("here") },
+    { icon: "search", label: "Buscar em todos os arquivos", keys: "Ctrl Shift F", onSelect: () => setView("search") },
+    { icon: "menu", label: "Ver todos os comandos", keys: "Ctrl Shift P", onSelect: openCommands },
+    { icon: "file-new", label: "Novo arquivo", onSelect: () => setNaming({ type: "file", folder: here }) },
+    { icon: "terminal", label: "Abrir terminal aqui", onSelect: () => openTerminal(machine.id, { folder: root }) },
+    { icon: "logs", label: "Ver a pasta como lista", onSelect: () => setListing(true) },
+  ];
   const shared = { machine, root, revision, active, onDraft: redraw, onDefinition: (word: string) => void define(word) };
-  const editorOf = (target: string, head: ReactNode) => <FileView key={target} {...shared} path={target} tabs={head} jump={jump?.path === target ? jump : undefined} onSaved={() => changedIn(splitPath(target).folder)} onDownload={() => void download(target)} />;
+  const inUse = beside && onAside ? beside : path;
+  const editorOf = (target: string, head: ReactNode) => <FileView key={target} {...shared} path={target} tabs={head} status={target === inUse ? statusPlace : null} jump={jump?.path === target ? jump : undefined} onSaved={() => changedIn(splitPath(target).folder)} onDownload={() => void download(target)} />;
   const changes = status?.files.length ?? 0;
   return (
-    <div className="files-page">
+    <div className="files-page" data-full={(wide && full) || undefined}>
       <header className="files-head">
         <h1 className="sr-only">Arquivos em {machine.name}</h1>
-        <nav ref={crumbs} className="crumbs" aria-label="Pasta">
-          <a className="crumbs-server" href={`#/files/${machine.id}`} title="Todos os projetos deste servidor"><Icon name="servers" />{machine.name}</a>
-          {here && crumbsIn(here, project).map((crumb) => <a key={crumb.path} href={filesPath(machine.id, crumb.path)} data-root={crumb.name === "/" || undefined}>{crumb.name}</a>)}
-        </nav>
-        {status?.branch && <button type="button" className="head-branch" title={`${status.branch}: ${changes ? plural(changes, "arquivo mudado", "arquivos mudados") : "nada mudou"}`} onClick={() => setView("git")}><Icon name="git" /><b>{status.branch === "(detached)" ? "sem ramo" : status.branch}</b>{changes > 0 && <small>{changes}</small>}</button>}
-        <Menu label="Abrir outro projeto" icon="apps" items={[
-          ...projectsIn(machine).filter((p) => p.root !== project).map((p) => ({ label: splitPath(p.root).name, icon: "folder" as const, onSelect: () => { location.hash = filesPath(machine.id, p.root); } })),
-          { label: "Ver todos os projetos", icon: "servers", onSelect: () => { location.hash = `#/files/${machine.id}`; } },
-        ]} />
-        <button type="button" className="icon-button" disabled={!here} aria-label="Comandos" title="Comandos (Ctrl Shift P)" onClick={openCommands}><Icon name="menu" /></button>
-        <button type="button" className="icon-button" disabled={!here} aria-label="Abrir terminal nesta pasta" title="Abrir terminal nesta pasta" onClick={() => openTerminal(machine.id, { folder: here })}><Icon name="terminal" /></button>
-        <button type="button" className="icon-button" aria-label="Atualizar" title="Atualizar" onClick={reload}><Icon name="restart" /></button>
-        <button type="button" disabled={!list} aria-label="Nova pasta" onClick={() => setNaming({ type: "folder", folder: here })}><Icon name="folder" /><span>Nova pasta</span></button>
-        <button type="button" disabled={!list} aria-label="Novo arquivo" onClick={() => setNaming({ type: "file", folder: here })}><Icon name="plus" /><span>Novo arquivo</span></button>
-        <button type="button" disabled={!list || moving !== undefined} aria-label="Enviar arquivos" onClick={() => picker.current!.click()}><Icon name="upload" /><span>Enviar</span></button>
+        <div className="head-project">
+          {wide && full && <a className="icon-button" href="#/servers" aria-label="Voltar ao painel" title="Voltar ao painel"><LogoMark /></a>}
+          <Menu label="Abrir outro projeto" icon="folder" text={name} items={[
+            ...projectsIn(machine).filter((p) => p.root !== project).map((p) => ({ label: splitPath(p.root).name, icon: "folder" as const, onSelect: () => { location.hash = filesPath(machine.id, p.root); } })),
+            { label: "Ver todos os projetos", icon: "servers", onSelect: () => { location.hash = `#/files/${machine.id}`; } },
+          ]} />
+        </div>
+        <button type="button" className="head-search" disabled={!here} aria-label="Abrir arquivo" title="Abrir arquivo (Ctrl P)" onClick={() => setPicking("here")}><Icon name="search" /><span>Abrir arquivo em {name}</span><kbd>Ctrl P</kbd></button>
+        <div className="head-tools">
+          {wide && <button type="button" className="icon-button" aria-label="Lateral" title="Lateral (Ctrl B)" aria-pressed={hasSide} onClick={() => setView(view ? "" : "files")}><Icon name="sidebar" /></button>}
+          <button type="button" className="icon-button" disabled={!here} aria-label="Abrir terminal nesta pasta" title="Abrir terminal nesta pasta" onClick={() => openTerminal(machine.id, { folder: here })}><Icon name="terminal" /></button>
+          {!wide && <button type="button" className="icon-button" disabled={!here} aria-label="Comandos" title="Comandos" onClick={openCommands}><Icon name="menu" /></button>}
+          {wide && <button type="button" className="icon-button" aria-label={full ? "Mostrar o menu do painel" : "Ocupar a janela toda"} title={full ? "Mostrar o menu do painel" : "Ocupar a janela toda"} aria-pressed={full} onClick={() => setFull(!full)}><Icon name="expand" /></button>}
+        </div>
         <input ref={picker} type="file" multiple hidden onChange={({ target }) => { void upload([...target.files!]); target.value = ""; }} />
       </header>
       <div className="ide">
@@ -442,13 +468,18 @@ export function Workspace({ machine, folder, file }: { machine: MachineInfo; fol
               <Icon name={item.icon} />{item.view === "git" && changes > 0 && <small aria-hidden="true">{changes > 99 ? "99+" : changes}</small>}
             </button>
           ))}
+          {wide && <button type="button" className="rail-end" disabled={!here} aria-label="Comandos" title="Comandos (Ctrl Shift P)" onClick={openCommands}><Icon name="settings" /></button>}
         </nav>
         {here && (hasSide || searched) && (
           <div className="ide-side" hidden={!hasSide}>
             {(searched || view === "search") && <SearchPanel machineId={machine.id} root={root} hidden={view !== "search"} seed={seed} onPick={openAt} onReplaced={() => { loadGit(); touch(); }} onClose={() => setView(wide ? "files" : "")} />}
             {view === "files" && wide && (
               <div className="ide-tree">
-                <a className="tree-root" href={filesPath(machine.id, root)} title={root}><b>{splitPath(root).name || root}</b></a>
+                <header className="side-head">
+                  <b title={root}>{name}</b>
+                  {folderTools}
+                  <button type="button" className="icon-button" aria-label="Fechar todas as pastas" title="Fechar todas as pastas" onClick={() => { collapseTree(machine.id, root); redraw(); }}><Icon name="collapse" /></button>
+                </header>
                 <FileTree machineId={machine.id} root={root} lists={lists} problems={problems} onNeed={need} onOpen={load} current={path ?? here} marks={marks} menuOf={menuOf}
                   onRename={(folder, { name }) => setNaming({ type: "rename", folder, name })} onRemove={(folder, entry) => void remove(folder, entry)} onMove={hasIde ? (from, to) => void move(from, to) : undefined} onUpload={uploadItems} />
               </div>
@@ -462,20 +493,27 @@ export function Workspace({ machine, folder, file }: { machine: MachineInfo; fol
           </div>
         )}
         {(wide || !hasSide) && (path ? (
-          <div className="ide-main" data-beside={beside && ""}>
+          <div className="ide-main" data-beside={beside && ""} onFocus={(e) => setOnAside(beside !== undefined && e.currentTarget.lastElementChild!.contains(e.target))}>
             {editorOf(path, tabs)}
-            {beside && editorOf(beside, <AsideHead path={beside} onClose={() => setAside(undefined)} />)}
+            {beside && editorOf(beside, <><AsideHead path={beside} onClose={() => setAside(undefined)} /><Crumbs machineId={machine.id} project={project} folder={splitPath(beside).folder} path={beside} /></>)}
           </div>
         ) : (
           <div className="ide-folder" data-dropping={dropping ? `Solte para enviar a ${splitPath(here).name || here}` : undefined}
             onDragOver={(e) => { if (!list || moving || !e.dataTransfer.types.includes("Files")) return; e.preventDefault(); setDropping(true); }}
             onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDropping(false); }}
             onDrop={(e) => { e.preventDefault(); setDropping(false); uploadItems(here, e.dataTransfer.items); }}>
-            {openTabs(machine.id, project).length > 0 && <div className="tabs-alone">{tabs}</div>}
-            <FolderList machineId={machine.id} here={here} list={list} problem={problems[folder]} up={here === project ? undefined : list?.parent} menuOf={menuOf} />
+            {(openTabs(machine.id, project).length > 0 || here !== root || listing || !wide) && <div className="tabs-alone">{tabs}</div>}
+            {wide && here && here === root && !listing && !problems[folder] ? <Welcome name={name} server={machine.name} place={root} starts={starts} status={status} onOpen={(target) => openAt(target, { line: 1, diff: true })} />
+              : <FolderList machineId={machine.id} here={here} list={list} problem={problems[folder]} up={here === project ? undefined : list?.parent} tools={wide && view === "files" ? undefined : folderTools} menuOf={menuOf} />}
           </div>
         ))}
       </div>
+      <footer className="ide-status">
+        <a href={`#/files/${machine.id}`} title="Todos os projetos deste servidor"><Icon name="servers" />{machine.name}</a>
+        {status?.branch && <button type="button" title={`${status.branch}: ${changes ? plural(changes, "arquivo mudado", "arquivos mudados") : "nada mudou"}`} onClick={() => setView("git")}><Icon name="git" />{status.branch === "(detached)" ? "sem ramo" : status.branch}{changes > 0 && "*"}{status.behind > 0 && ` ↓${status.behind}`}{status.ahead > 0 && ` ↑${status.ahead}`}</button>}
+        <span className="footer-gap" />
+        <div ref={setStatusPlace} className="status-file" />
+      </footer>
       {picking && <QuickOpen machineId={machine.id} root={root} open={openTabs(machine.id).filter((open) => open !== path)} aside={picking === "aside"} onPick={(target, { line, aside }) => {
         if (line) setJump({ path: target, line });
         if (aside) openAside(target);

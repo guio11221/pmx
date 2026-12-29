@@ -13,8 +13,9 @@ const GAP = 4;
 const MARGIN = 8;
 
 /** Um botão "⋯" com as ações que não cabem na linha. Fica preso à janela, então uma tabela com rolagem não o corta. */
-export function Menu({ label, icon = "more", items }: { label: string; icon?: IconName; items: Array<MenuItem | false | undefined> }): ReactNode {
-  const [place, setPlace] = useState<{ top: number; right: number }>();
+/** Com `text`, o botão mostra a escolha atual, e a lista abre alinhada à esquerda dele. */
+export function Menu({ label, icon = "more", text, items }: { label: string; icon?: IconName; text?: string; items: Array<MenuItem | false | undefined> }): ReactNode {
+  const [place, setPlace] = useState<{ top: number; right?: number | "auto"; left?: number }>();
   const root = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -42,8 +43,8 @@ export function Menu({ label, icon = "more", items }: { label: string; icon?: Ic
   }, [open]);
 
   const toggle = () => {
-    const { bottom, right } = button.current!.getBoundingClientRect();
-    setPlace(open ? undefined : { top: bottom + GAP, right: document.documentElement.clientWidth - right });
+    const { bottom, right, left } = button.current!.getBoundingClientRect();
+    setPlace(open ? undefined : { top: bottom + GAP, ...(text === undefined ? { right: document.documentElement.clientWidth - right } : { left, right: "auto" }) });
   };
   const onKey = (event: React.KeyboardEvent) => {
     if (!open) return;
@@ -60,7 +61,7 @@ export function Menu({ label, icon = "more", items }: { label: string; icon?: Ic
   };
   return (
     <div className="menu" ref={root} onKeyDown={onKey} onClick={(e) => e.stopPropagation()}>
-      <button ref={button} type="button" className="icon-button" aria-haspopup="menu" aria-expanded={open} aria-label={label} title={label} onClick={toggle}><Icon name={icon} /></button>
+      <button ref={button} type="button" className={text === undefined ? "icon-button" : "menu-text"} aria-haspopup="menu" aria-expanded={open} aria-label={label} title={label} onClick={toggle}><Icon name={icon} />{text !== undefined && <><b>{text}</b><Icon name="chevron" /></>}</button>
       {place && (
         <div ref={list} popover="manual" className="menu-list" role="menu" style={place}>
           {items.map((item) => item && (

@@ -8,6 +8,15 @@
 /* A cor separa os tipos de longe. O desenho diz o mesmo a quem não vê a diferença. */
 .file-icon { display: grid; flex: none; color: var(--ink-2); }
 .file-icon .icon { width: 17px; height: 17px; }
+.file-badge { place-items: center; width: 17px; height: 17px; font: 700 9.5px/1 var(--mono); letter-spacing: -0.04em; }
+.file-badge:is([data-badge="PHP"], [data-badge="SQL"]) { font-size: 8px; }
+.file-badge:is([data-badge="{}"], [data-badge="<>"], [data-badge="#"], [data-badge="$"], [data-badge="M"]) { font-size: 11.5px; }
+.file-badge:is([data-badge="TS"], [data-badge="PY"], [data-badge="GO"], [data-badge="M"]) { color: var(--code-function); }
+.file-badge:is([data-badge="JS"], [data-badge="{}"], [data-badge="J"]) { color: var(--wait); }
+.file-badge:is([data-badge="#"], [data-badge="PHP"], [data-badge="C#"]) { color: var(--code-keyword); }
+.file-badge:is([data-badge="<>"], [data-badge="RS"]) { color: var(--code-number); }
+.file-badge:is([data-badge="SQL"], [data-badge="$"]) { color: var(--code-string); }
+.file-badge:is([data-badge="Y"], [data-badge="RB"]) { color: var(--code-name); }
 .file-icon[data-kind="folder"] { color: var(--link); }
 .file-icon[data-kind="folder"] .icon { fill: color-mix(in srgb, currentColor 18%, transparent); }
 .file-icon[data-kind="code"] { color: var(--code-function); }
@@ -24,28 +33,64 @@
 main:has(> .files-page) { padding: 0; }
 .files-page { position: relative; display: flex; flex-direction: column; height: calc(100dvh - var(--bar) - var(--dock, 0px)); background: var(--page); }
 .files-page > :not(.ide) { flex: none; }
-.files-head { display: flex; align-items: center; gap: 8px; min-height: var(--bar); padding: 8px var(--gutter); border-bottom: 1px solid var(--rule); }
-.files-head > :is(button, .menu) { flex: none; }
-.crumbs { display: flex; flex: 1; align-items: center; min-width: 0; overflow-x: auto; font-size: 14px; white-space: nowrap; scrollbar-width: none; }
-.crumbs a { padding: 3px 6px; border-radius: 5px; color: var(--ink-2); }
-.crumbs a:hover { background: var(--raised); color: var(--ink); text-decoration: none; }
-.crumbs a + a { margin-left: 13px; position: relative; }
-.crumbs a + a::before { content: "/"; position: absolute; left: -9px; color: var(--rule-strong); }
-/* A raiz do Linux já é uma barra. */
-.crumbs a[data-root]::before, .crumbs a[data-root] + a::before { content: none; }
-.crumbs a[data-root] { margin-left: 2px; }
-.crumbs a[data-root] + a { margin-left: 0; }
-.crumbs a:last-of-type { color: var(--ink); font-weight: 600; }
-.crumbs .crumbs-server { display: flex; align-items: center; gap: 8px; margin-left: -6px; }
-.crumbs-server .icon { width: 15px; height: 15px; }
+/* Um projeto pede a janela toda: o menu e a barra do painel saem, e o X do logo volta a eles. */
+.shell:has(.files-page[data-full]) { grid-template-columns: minmax(0, 1fr); }
+.shell:has(.files-page[data-full]) > .sidebar, .stage:has(.files-page[data-full]) > .topbar { display: none; }
+.stage:has(.files-page[data-full]) { --bar: 0px; }
+html:has(.files-page[data-full]) { scrollbar-gutter: auto; overflow: hidden; }
+
+.files-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 460px) minmax(0, 1fr); align-items: center; gap: 12px; height: 40px; padding: 0 8px; border-bottom: 1px solid var(--rule); background: var(--canvas); }
+.head-project { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.head-project .logo { height: 13px; }
+.head-project .menu { min-width: 0; margin: 0; }
+.menu-text { gap: 7px; max-width: 100%; min-height: 28px; padding: 0 8px; border-color: transparent; background: none; font-size: 13px; }
+.menu-text b { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.menu-text .icon { flex: none; width: 15px; height: 15px; color: var(--ink-2); }
+.head-search { justify-content: center; gap: 8px; width: 100%; min-height: 26px; padding: 0 8px; border-color: var(--rule); background: var(--page); color: var(--ink-2); font-size: 12.5px; font-weight: 400; }
+.head-search span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.head-search .icon { width: 14px; height: 14px; }
+.head-tools { display: flex; justify-content: flex-end; gap: 2px; }
+.files-head .icon-button { width: 30px; min-height: 28px; height: 28px; }
+.files-head .icon-button[aria-pressed="true"] { background: none; }
+
+.crumbs { display: flex; flex: 1 0 100%; order: 3; align-items: center; min-width: 0; height: 26px; padding: 0 14px; overflow-x: auto; background: var(--page); font-size: 12.5px; white-space: nowrap; scrollbar-width: none; }
+.crumbs > * { display: flex; flex: none; align-items: center; gap: 5px; color: var(--ink-2); }
+.crumbs a:hover { color: var(--ink); text-decoration: none; }
+.crumbs > * + *::before { content: "›"; margin: 0 7px; color: var(--ink-2); }
+.crumbs .file-icon .icon { width: 14px; height: 14px; }
+
+/* Uma só barra embaixo, para o projeto e para o arquivo em uso. */
+.ide-status { display: flex; align-items: center; height: 24px; padding: 0 6px; overflow: hidden; background: var(--action); color: #fff; font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ide-status :is(a, button) { display: flex; flex: none; align-items: center; gap: 5px; height: 24px; min-height: 0; padding: 0 8px; border: 0; border-radius: 0; background: none; color: inherit; font-size: inherit; font-weight: 400; }
+.ide-status :is(a, button):hover { background: rgb(255 255 255 / 0.16); text-decoration: none; }
+.ide-status :is(a, button):focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+.ide-status .icon { width: 13px; height: 13px; }
+.status-file { display: flex; min-width: 0; gap: 18px; padding: 0 8px; }
+.ide-status .bad { color: inherit; font-weight: 700; }
+
+.welcome { display: grid; flex: 1; place-items: center; min-height: 0; padding: 32px 24px; overflow: auto; }
+.welcome > div { width: min(100%, 720px); }
+.welcome h2 { font: 300 30px/1.2 var(--display); }
+.welcome h3 { margin-bottom: 6px; font-size: 13.5px; font-weight: 600; }
+.welcome p { overflow-wrap: anywhere; }
+.welcome-parts { display: flex; flex-wrap: wrap; gap: 28px 48px; margin-top: 26px; }
+.welcome-parts section { flex: 1 1 270px; min-width: 0; }
+.welcome li button { justify-content: flex-start; gap: 9px; width: 100%; min-height: 30px; padding: 0 8px; margin-left: -8px; border: 0; background: none; color: var(--link); font-size: 13px; font-weight: 400; }
+.welcome li button:hover { background: var(--well); }
+.welcome li .icon { flex: none; width: 15px; height: 15px; }
+.welcome li span:not(.file-icon) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.welcome li small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.welcome kbd { margin-left: auto; }
 
 /* A lateral, com o que a faixa de ícones escolhe, e o código ao lado. */
 .ide { display: flex; flex: 1; min-height: 0; }
-.ide-rail { display: flex; flex: none; flex-direction: column; gap: 2px; width: 46px; padding: 6px 5px; border-right: 1px solid var(--rule); background: var(--canvas); }
-.ide-rail button { position: relative; width: 36px; min-height: 36px; padding: 0; border: 0; background: none; color: var(--ink-2); }
-.ide-rail button:is(:hover, [aria-pressed="true"]) { background: var(--raised); color: var(--ink); }
-.ide-rail button[aria-pressed="true"] { color: var(--link); }
-.ide-rail small { position: absolute; top: 1px; right: 0; min-width: 15px; padding: 0 3px; border-radius: 8px; background: var(--action); color: #fff; font: 600 10px/15px var(--sans); text-align: center; }
+.ide-rail { display: flex; flex: none; flex-direction: column; width: 48px; border-right: 1px solid var(--rule); background: var(--canvas); }
+.ide-rail button { position: relative; width: 100%; min-height: 46px; padding: 0; border: 0; border-radius: 0; background: none; color: var(--ink-2); }
+.ide-rail button:is(:hover, [aria-pressed="true"]) { background: none; color: var(--ink); }
+.ide-rail button[aria-pressed="true"] { box-shadow: inset 2px 0 var(--link); }
+.ide-rail .icon { width: 22px; height: 22px; stroke-width: 1.5; }
+.ide-rail small { position: absolute; right: 7px; bottom: 8px; min-width: 15px; padding: 0 3px; border-radius: 8px; background: var(--action); color: #fff; font: 600 9.5px/15px var(--sans); text-align: center; }
+.ide-rail .rail-end { margin-top: auto; }
 .ide-side { position: relative; display: flex; flex: none; flex-direction: column; width: 280px; min-height: 0; border-right: 1px solid var(--rule); }
 .ide-side[hidden] { display: none; }
 .ide-side > :not(.ide-grip) { flex: 1; min-height: 0; }
@@ -57,12 +102,11 @@ main:has(> .files-page) { padding: 0; }
 .ide-main[data-beside] > .editor:last-child { border-left: 1px solid var(--rule); }
 .ide-folder { position: relative; display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
 .ide-folder > .file-list { flex: 1; }
-.head-branch { gap: 7px; min-height: 30px; max-width: 220px; padding: 2px 10px; font-weight: 400; }
-.head-branch b { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-.head-branch small { color: var(--wait); font-weight: 600; }
 
-.side-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 8px 0 14px; border-bottom: 1px solid var(--rule); background: var(--page); font-size: 13px; }
-.side-head b { flex: 1; }
+.side-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 2px; min-height: 36px; padding: 0 6px 0 14px; background: var(--page); }
+:is(.side-head, .file-search-title) b { flex: 1; overflow: hidden; font-size: 11.5px; letter-spacing: 0.04em; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
+.side-head .icon-button { width: 26px; min-height: 26px; }
+.side-head .icon-button .icon { width: 16px; height: 16px; }
 .side-note { padding: 12px 14px; color: var(--ink-2); font-size: 13px; white-space: pre-line; }
 .side-note.bad, .side-note .bad { color: var(--bad); overflow-wrap: anywhere; }
 .git-branch { display: grid; gap: 8px; padding: 10px 14px; }
@@ -104,7 +148,8 @@ main:has(> .files-page) { padding: 0; }
 
 .file-list { position: relative; min-width: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--rule-strong) transparent; }
 .file-list-head { position: sticky; top: 0; z-index: 1; background: var(--page); border-bottom: 1px solid var(--rule); }
-.file-filter { position: relative; display: block; padding: 10px var(--gutter); }
+.file-list-bar { display: flex; align-items: center; padding-right: 12px; }
+.file-filter { position: relative; display: block; flex: 1; padding: 10px var(--gutter); }
 .file-filter .icon { position: absolute; top: 50%; left: calc(var(--gutter) + 11px); width: 15px; height: 15px; color: var(--ink-2); transform: translateY(-50%); pointer-events: none; }
 .file-filter input { width: min(100%, 420px); min-height: 34px; padding-left: 35px; }
 .file-columns { display: grid; grid-template-columns: minmax(0, 1fr) 90px 100px 32px; gap: 12px; padding: 0 12px 0 var(--gutter); }
@@ -127,18 +172,20 @@ main:has(> .files-page) { padding: 0; }
 .file-list .unsaved { color: var(--wait); }
 .file-list li > small, .file-list time { color: var(--ink-2); font-size: 12.5px; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
 
-.tree-root { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; height: 44px; padding: 0 14px; border-bottom: 1px solid var(--rule); background: var(--page); color: var(--ink); font-size: 13px; }
-.tree-root b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.file-tree { width: max-content; min-width: 100%; padding: 6px 0 20px; font-size: 13.5px; }
-.tree-row { position: relative; display: flex; align-items: center; min-height: 28px; padding-right: 34px; }
-.tree-row > :is(a, button, .muted) { display: flex; flex: 1; align-items: center; justify-content: flex-start; gap: 7px; min-height: 28px; padding: 0 8px 0 0; border: 0; border-radius: 0; background: none; color: var(--ink); font-size: inherit; font-weight: 400; white-space: nowrap; }
+.file-tree { width: max-content; min-width: 100%; padding: 0 0 20px; font-size: 13px; }
+.file-tree ul { position: relative; }
+/* A linha que liga uma pasta ao que há dentro dela. */
+.file-tree ul::before { content: ""; position: absolute; inset: 0 auto 0 var(--guide); z-index: 1; width: 1px; background: var(--rule-strong); opacity: 0.55; pointer-events: none; }
+.tree-row { position: relative; display: flex; align-items: center; min-height: 24px; padding-right: 34px; }
+.tree-row > :is(a, button, .muted) { display: flex; flex: 1; align-items: center; justify-content: flex-start; gap: 6px; min-height: 24px; padding: 0 8px 0 0; border: 0; border-radius: 0; background: none; color: var(--ink); font-size: inherit; font-weight: 400; white-space: nowrap; }
 .tree-row > a:hover { text-decoration: none; }
 .tree-row > :is(a, button):focus-visible { outline-offset: -2px; }
 .tree-row:hover { background: var(--well); }
 .tree-row:has([aria-current]) { background: color-mix(in srgb, var(--link) 14%, transparent); }
-.tree-row > a[aria-current] { font-weight: 600; }
 .tree-row i { width: 7px; height: 7px; border-radius: 50%; background: var(--wait); }
+.tree-row small { margin-left: auto; padding-left: 10px; color: var(--mark); font-weight: 600; font-size: 11.5px; }
 .tree-row .file-icon .icon { width: 15px; height: 15px; }
+:is(.tree-row, .file-tabs, .welcome, .crumbs) .file-badge { width: 15px; }
 .tree-arrow { display: grid; flex: none; place-items: center; width: 14px; color: var(--ink-2); }
 .tree-arrow .icon { width: 13px; height: 13px; transform: rotate(-90deg); transition: transform 0.12s; }
 [aria-expanded="true"] > .tree-arrow .icon { transform: none; }
@@ -146,16 +193,15 @@ main:has(> .files-page) { padding: 0; }
 .tree-note.bad { color: var(--bad); }
 /* As ações ficam à vista mesmo com a árvore rolada para o lado, e só na linha em que se está. */
 .tree-row > .menu { position: sticky; right: 2px; width: 0; margin-left: 0; opacity: 0; }
-.tree-row > .menu > button { position: absolute; top: -13px; right: -32px; min-height: 26px; }
+.tree-row > .menu > button { position: absolute; top: -12px; right: -32px; min-height: 24px; }
 .tree-row:is(:hover, :focus-within) > .menu { opacity: 1; }
 
 .tree-row[data-target], .file-tree[data-target] { background: color-mix(in srgb, var(--link) 16%, transparent); }
 .file-search { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .file-search[hidden] { display: none; }
-.file-search-head { display: grid; gap: 8px; padding: 6px 12px 10px; border-bottom: 1px solid var(--rule); }
+.file-search-head { display: grid; gap: 8px; padding: 0 12px 10px; border-bottom: 1px solid var(--rule); }
 .file-search-head p { font-size: 12.5px; }
-.file-search-title { display: flex; align-items: center; justify-content: space-between; min-height: 32px; font-size: 13px; }
-.file-search-title b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-search-title { display: flex; align-items: center; justify-content: space-between; min-height: 36px; }
 .file-search-input { display: flex; gap: 4px; }
 .replace-value { margin-left: 36px; }
 .file-search-input input { flex: 1; min-width: 0; min-height: 34px; }
@@ -174,27 +220,28 @@ main:has(> .files-page) { padding: 0; }
 
 /* As abas e os botões dividem uma linha. As abas rolam, e os botões ficam. */
 .editor { container: pane / inline-size; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-.editor > header, .tabs-alone { display: flex; flex: none; align-items: stretch; min-height: 44px; border-bottom: 1px solid var(--rule); background: var(--canvas); }
-.editor > header > .icon-button { align-self: center; margin: 0 6px; }
-.file-tabs { display: flex; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.editor > header, .tabs-alone { display: flex; flex: none; flex-wrap: wrap; align-items: stretch; background: var(--canvas); }
+:is(.editor > header, .tabs-alone) > :not(.crumbs) { min-height: 35px; }
+.editor > header > .icon-button, .editor-tools .icon-button { align-self: center; width: 28px; min-height: 28px; }
+/* O 1px é para o caminho descer: com 0, ele caberia na mesma linha. */
+.file-tabs, .aside-head { flex: 1 1 1px; }
+.file-tabs { display: flex; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .file-tabs li { position: relative; display: flex; flex: none; align-items: center; max-width: 240px; padding-right: 6px; border-right: 1px solid var(--rule); }
-.file-tabs li:first-child { border-left: 1px solid var(--rule); }
-.tabs-alone .file-tabs li:first-child { border-left: 0; }
 .file-tabs a { display: flex; align-items: center; gap: 8px; min-width: 0; height: 100%; padding: 0 4px 0 13px; overflow: hidden; color: var(--ink-2); font-size: 13px; white-space: nowrap; }
 .file-tabs a:hover { color: var(--ink); text-decoration: none; }
 .file-tabs a:focus-visible { outline-offset: -2px; }
 .file-tabs .file-icon .icon { width: 15px; height: 15px; }
 .file-tabs li:has([aria-current]) { background: var(--page); box-shadow: inset 0 2px var(--link), 0 1px var(--page); }
-.file-tabs a[aria-current] { color: var(--ink); font-weight: 600; }
+.file-tabs a[aria-current] { color: var(--ink); }
 .file-tabs button.icon-button { flex: none; width: 24px; min-height: 24px; }
 .file-tabs button .icon { width: 13px; height: 13px; }
 /* O que falta salvar tem um ponto no lugar do ×, que volta ao passar o mouse. */
 .file-tabs li[data-changed]:not(:hover, :focus-within) button .icon { display: none; }
 .file-tabs li[data-changed]:not(:hover, :focus-within) button::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--wait); }
-.aside-head { display: flex; flex: 1; align-items: center; gap: 8px; min-width: 0; padding-left: 14px; font-size: 13px; }
+.aside-head { display: flex; align-items: center; gap: 8px; min-width: 0; padding-left: 14px; font-size: 13px; }
 .aside-head b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.editor-tools { display: flex; flex: none; align-items: center; gap: 4px; margin-left: auto; padding: 0 12px 0 8px; }
-.editor-tools > button:not(.icon-button) { margin-left: 4px; }
+.editor-tools { display: flex; flex: none; align-items: center; gap: 4px; margin-left: auto; padding: 0 8px 0 4px; }
+.editor-tools > button:not(.icon-button) { min-height: 26px; margin-left: 4px; padding: 0 10px; font-size: 12.5px; }
 .editor > .problem { display: flex; flex: none; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; border-width: 0 0 1px; border-radius: 0; }
 .editor > .empty { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; }
 .editor > .empty .buttons { justify-content: center; margin-top: 14px; }
@@ -229,36 +276,36 @@ main:has(> .files-page) { padding: 0; }
 @media (max-width: 860px) {
   /* Um de cada vez: não cabem os dois. A faixa de ícones vai para cima. */
   .ide { flex-direction: column; }
-  .ide-rail { flex-direction: row; width: auto; padding: 4px 8px; border-right: 0; border-bottom: 1px solid var(--rule); }
-  .ide-rail button { flex: 1; min-height: 40px; }
-  .ide-rail small { right: calc(50% - 20px); }
+  .ide-rail { flex-direction: row; width: auto; border-right: 0; border-bottom: 1px solid var(--rule); }
+  .ide-rail button { flex: 1; min-height: 42px; }
+  .ide-rail button[aria-pressed="true"] { box-shadow: inset 0 -2px var(--link); }
+  .ide-rail small { right: calc(50% - 18px); bottom: 5px; }
   .ide-side { flex: 1; width: auto; border-right: 0; }
   .git-files li { min-height: 40px; }
-  .head-branch { max-width: 110px; }
-  .file-search-input input { font-size: 16px; }
+    .file-search-input input { font-size: 16px; }
   .file-found button { min-height: 36px; }
   .file-list > ul li, .file-columns { grid-template-columns: minmax(0, 1fr) auto 32px; }
   .file-list time, .file-columns button:nth-child(3), .footer-more { display: none; }
   .file-list li > :is(a, .muted) { min-height: 42px; }
-  .files-head { flex-wrap: wrap; gap: 4px 2px; }
-  .files-head > button:not(.icon-button, .head-branch) { padding: 0 9px; }
-  .files-head .crumbs { flex: 1 0 100%; }
-  .files-head .head-branch { margin-right: auto; }
+  .files-head { grid-template-columns: minmax(0, 1fr) auto auto; gap: 4px; height: 46px; }
+  .files-head .icon-button, .head-search { width: 38px; min-height: 36px; height: 36px; }
+  .head-search { border-color: transparent; background: none; }
+  .head-search :is(span, kbd) { display: none; }
+  .head-search .icon { width: 18px; height: 18px; }
+  .menu-text { min-height: 36px; font-size: 14px; }
+  .ide-status { height: 26px; }
   /* Com menos de 16px, o iPhone aproxima a página ao tocar no texto. */
   .editor-body { --code-size: 16px; }
   .env li { grid-template-columns: minmax(0, 1fr) 32px; gap: 0 8px; }
   .env li > :nth-child(2) { grid-row: 2; }
 }
-/* No celular ou com dois arquivos lado a lado. */
-@container pane (max-width: 600px) {
+/* No celular. */
+@container pane (max-width: 430px) {
   /* Os botões descem, para as abas terem a linha toda. */
   .editor > header { flex-wrap: wrap; }
-  .editor > header > .file-tabs, .editor > header > .aside-head { flex: 1 1 60%; min-height: 42px; }
-  .editor-tools { flex: 1 0 100%; padding: 4px 8px; border-top: 1px solid var(--rule); background: var(--page); }
+  .editor > header > .file-tabs, .editor > header > .aside-head { flex: 1 1 60%; min-height: 40px; }
+  .editor-tools { flex: 1 0 100%; padding: 2px 8px; border-top: 1px solid var(--rule); background: var(--page); }
   .editor-tools > button:not(.icon-button) { margin-left: auto; }
   .editor-tools > button:not(.icon-button) + button { margin-left: 4px; }
   .footer-more { display: none; }
-}
-@container stage (max-width: 820px) {
-  .files-head > button > span { display: none; }
 }

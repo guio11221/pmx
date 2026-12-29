@@ -23,6 +23,13 @@ export function kindOf(name: string): FileKind {
 }
 export const iconOf = (name: string): IconName => ICONS[kindOf(name)];
 
+const BADGES: Array<[string, RegExp]> = [
+  ["TS", /\.[cm]?tsx?$/i], ["JS", /\.([cm]?js|jsx)$/i], ["{}", /\.(json5?|jsonc)$/i], ["#", /\.(css|s[ac]ss|less)$/i], ["<>", /\.(html?|xml|vue|svelte|astro)$/i], ["M", /\.mdx?$/i],
+  ["PY", /\.py$/i], ["PHP", /\.php$/i], ["GO", /\.go$/i], ["RS", /\.rs$/i], ["RB", /\.rb$/i], ["C#", /\.cs$/i], ["J", /\.(java|kt)$/i], ["$", /\.(sh|bash|zsh|ps1|bat|cmd)$/i], ["SQL", /\.(sql|prisma)$/i], ["Y", /\.ya?ml$/i],
+];
+/** A sigla da linguagem, para achar um arquivo de longe na árvore. */
+export const badgeOf = (name: string): string | undefined => BADGES.find(([, pattern]) => pattern.test(name))?.[0];
+
 const IMAGE_TYPES: Record<string, string> = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", avif: "image/avif", ico: "image/x-icon", bmp: "image/bmp" };
 /** O tipo de uma imagem que o navegador mostra. O SVG é texto, e abre no editor. */
 export const imageTypeOf = (name: string): string | undefined => IMAGE_TYPES[name.split(".").at(-1)!.toLowerCase()];
