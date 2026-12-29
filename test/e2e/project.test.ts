@@ -29,6 +29,27 @@ test("usa o pmx.json da pasta", async () => {
   const up = await box.pmx("start");
   assert.equal(up.code, 0, up.out);
   assert.match(up.out, /loja\s+│ web\s+│ rodando/);
-  assert.equal((await box.pmx("delete", "loja")).code, 0);
+
+  // Como em produção: um segundo app do mesmo projeto, removido pelo id, não pode derrubar o primeiro.
+  const file = path.join(box.project, "pmx.json");
+  const web = { command: "node neto.js" };
+  fs.writeFileSync(file, JSON.stringify({ name: "loja", nota: "minha", apps: { web, Loja: { command: "node -e 0" } } }));
+  const row = (await box.pmx("list")).out.split("\n").find((line) => /│ loja\s+│ loja /.test(line))!;
+  const pid = box.readPid("neto.pid");
+  const removed = await box.pmx("delete", row.match(/\d+/)![0]);
+  assert.equal(removed.code, 0, removed.out);
+  assert.ok(removed.out.includes("loja/loja") && removed.out.includes(file), removed.out);
+  assert.deepEqual(JSON.parse(fs.readFileSync(file, "utf8")), { name: "loja", nota: "minha", apps: { web } });
+  assert.ok(isAlive(pid) && box.readPid("neto.pid") === pid, "o outro app não parou nem reiniciou");
+  assert.match((await box.pmx("list")).out, /loja\s+│ web\s+│ rodando/);
+
+  // O último app leva o cadastro junto, e o arquivo fica.
+  assert.equal((await box.pmx("delete", "loja/web")).code, 0);
+  assert.ok(!isAlive(pid));
+  assert.doesNotMatch((await box.pmx("list")).out, /loja/);
+  assert.deepEqual(Object.keys(JSON.parse(fs.readFileSync(file, "utf8")).apps), ["web"]);
+
+  assert.equal((await box.pmx("start", "loja/web")).code, 0, "volta pela pasta, com o nome do app");
+  assert.match((await box.pmx("delete", "loja")).out, /projeto loja \(web\)/);
   assert.ok(!isAlive(box.readPid("neto.pid")));
 });

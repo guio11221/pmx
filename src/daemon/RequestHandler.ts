@@ -126,9 +126,6 @@ export class RequestHandler {
     const targets = everything ? [] : request.targets.filter((t) => !wholeNames.has(t.toLowerCase()));
     const single = targets.length ? this.resolve({ ...request, targets }) : [];
 
-    const inFile = projects.find((p) => p.fromFile && single.some((k) => splitKey(k).project === p.name));
-    if (inFile) throw new Error(`"${inFile.name}" usa um ${PROJECT_FILE}. Remova o app por lá.`);
-
     // Pelos ids, e não pela configuração, para incluir os apps de um projeto com arquivo quebrado.
     const ofProjects = [...this.assignIds().keys()].filter((k) => wholeNames.has(splitKey(k).project));
     const keys = [...new Set([...ofProjects, ...single])];
@@ -136,10 +133,15 @@ export class RequestHandler {
     if (errors.length) return reply({ errors });
 
     for (const name of wholeNames) this.projects.removeProject(name);
-    if (single.length) this.projects.removeApps(single);
+    const files = single.length ? this.projects.removeApps(single) : [];
     for (const key of keys) this.manager.forget(key);
     this.ids.release(keys);
-    return reply({ message: [...[...wholeNames].map((n) => `projeto ${n}`), ...single].join(", ") });
+    // Quem cita um projeto precisa ver tudo o que saiu com ele.
+    const removed = [...wholeNames].map((name) => {
+      const apps = ofProjects.map(splitKey).filter((k) => k.project === name).map((k) => k.app);
+      return `projeto ${name}${apps.length ? ` (${apps.join(", ")})` : ""}`;
+    });
+    return reply({ message: [[...removed, ...single].join(", "), ...files.map((file) => `Apagado também de ${file}`)].join("\n") });
   }
 
   /** Situação dos apps, em ordem de id. */
