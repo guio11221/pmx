@@ -16,6 +16,7 @@ import { projectAround, projectsIn } from "@/lib/projectRoot.ts";
 import { filesPath } from "@/lib/route.ts";
 import { useSaved } from "@/lib/saved.ts";
 import { useMedia } from "@/lib/useMedia.ts";
+import { EDITORS, editorCommand, editorLink, isEditor, type EditorId } from "@/lib/vscode.ts";
 import { usePanel } from "@/live/PanelContext.ts";
 import { useAppControls } from "@/live/useAppControls.ts";
 import { AppsPanel, appsUnder } from "./AppsPanel.tsx";
@@ -32,6 +33,7 @@ import { Picker, type Choice } from "./Picker.tsx";
 import { QuickOpen } from "./QuickOpen.tsx";
 import { SearchPanel } from "./SearchPanel.tsx";
 import { SideGrip } from "./SideGrip.tsx";
+import { VsCodeDialog } from "./VsCodeDialog.tsx";
 import { Welcome, type Start } from "./Welcome.tsx";
 
 /** `folder`: onde fica o que ganha o nome. */
@@ -45,6 +47,7 @@ const VIEWS: Array<{ view: View; icon: IconName; label: string; keys?: string }>
 ];
 /** Vazio: a lateral está escondida. */
 const isView = (value: unknown): value is View | "" => value === "" || VIEWS.some(({ view }) => view === value);
+const isAddresses = (value: unknown): value is Record<string, string> => typeof value === "object" && value !== null && !Array.isArray(value) && Object.values(value).every((v) => typeof v === "string");
 const isFlag = (value: unknown): value is boolean => typeof value === "boolean";
 /** A senha confirmada vale por 30 minutos. Voltar à página depois disso não pode pedi-la sozinho. */
 const QUIET_MS = 25 * 60_000;
@@ -81,6 +84,11 @@ export function Workspace({ machine, folder, file }: { machine: MachineInfo; fol
   const picker = useRef<HTMLInputElement>(null);
   /** O projeto ocupa a janela toda, sem o menu e a barra do painel. */
   const [full, setFull] = useSaved("pmx-ide-full", true, isFlag);
+  /** O endereço SSH de cada servidor, visto deste computador. */
+  const [addresses, setAddresses] = useSaved<Record<string, string>>("pmx-ssh", {}, isAddresses);
+  const [outside, setOutside] = useSaved<EditorId>("pmx-editor", "vscode", isEditor);
+  /** O que abrir depois de dizer o endereço. */
+  const [asking, setAsking] = useState<{ path: string; line?: number }>();
   /** A raiz como lista, no lugar da tela de início. */
   const [listing, setListing] = useState(false);
   const [statusPlace, setStatusPlace] = useState<HTMLElement | null>(null);
@@ -338,6 +346,22 @@ export function Workspace({ machine, folder, file }: { machine: MachineInfo; fol
     if (word) void use(word);
     else notify("Ponha o cursor em um nome");
   };
+  const address = addresses[machine.id];
+  const openOutside = (target: { path: string; line?: number }, editor = outside, at = address) => {
+    const link = at && editorLink(editor, at, target.path, target.line);
+    if (!link) return setAsking(target);
+    if (target.line !== undefined && drafts.has(fileId(machine.id, target.path))) notify("O que você não salvou aqui não aparece lá");
+    // O navegador entrega o link ao editor, e a página continua aberta.
+    location.assign(link);
+  };
+  const copyCommand = () => {
+    const command = address && editorCommand(outside, address, root);
+    if (!command) return setAsking({ path: root });
+    void copyText(command).then((done) => (done ? notify("Comando copiado. Rode no terminal do seu computador") : fail(`O navegador não deixou copiar. O comando é ${command}`)));
+  };
+  const outsideName = EDITORS[outside].label;
+  const openHere = () => path !== undefined && openOutside({ path, line: active.current?.current?.path === path ? active.current.current.line : 1 });
+
   const openCommands = () => {
     const editor = active.current?.current;
     const apps = appsUnder(machine, root);
@@ -359,6 +383,8 @@ export function Workspace({ machine, folder, file }: { machine: MachineInfo; fol
       ...apps.filter(({ app }) => !app.off && isActive(app)).map((placed): Choice => ({ label: `Reiniciar ${splitKey(placed.app.key).name}`, icon: "restart", onPick: () => restart([placed]) })),
       ...apps.map(({ app }): Choice => ({ label: `Ver os logs de ${splitKey(app.key).name}`, icon: "logs", onPick: () => inspect({ machineId: machine.id, key: app.key }, "logs") })),
       { label: "Abrir terminal na raiz do projeto", icon: "terminal", onPick: () => openTerminal(machine.id, { folder: root }) },
+      wide && { label: `Abrir o projeto no ${outsideName}`, icon: "open-out", onPick: () => openOutside({ path: root }) },
+      wide && path !== undefined && { label: `Abrir este arquivo no ${outsideName}`, icon: "open-out", onPick: openHere },
       { label: "Novo arquivo", icon: "plus", onPick: () => setNaming({ type: "file", folder: here }) },
       { label: "Nova pasta", icon: "folder", onPick: () => setNaming({ type: "folder", folder: here }) },
       path !== undefined && wide && { label: "Abrir outro arquivo ao lado", icon: "split", onPick: () => setPicking("aside") },
@@ -435,6 +461,7 @@ export function Workspace({ machine, folder, file }: { machine: MachineInfo; fol
     { icon: "menu", label: "Ver todos os comandos", keys: "Ctrl Shift P", onSelect: openCommands },
     { icon: "file-new", label: "Novo arquivo", onSelect: () => setNaming({ type: "file", folder: here }) },
     { icon: "terminal", label: "Abrir terminal aqui", onSelect: () => openTerminal(machine.id, { folder: root }) },
+    { icon: "open-out", label: `Abrir no ${outsideName}`, onSelect: () => openOutside({ path: root }) },
     { icon: "logs", label: "Ver a pasta como lista", onSelect: () => setListing(true) },
   ];
   const shared = { machine, root, revision, active, onDraft: redraw, onDefinition: (word: string) => void define(word) };
@@ -456,6 +483,12 @@ export function Workspace({ machine, folder, file }: { machine: MachineInfo; fol
         <div className="head-tools">
           {wide && <button type="button" className="icon-button" aria-label="Lateral" title="Lateral (Ctrl B)" aria-pressed={hasSide} onClick={() => setView(view ? "" : "files")}><Icon name="sidebar" /></button>}
           <button type="button" className="icon-button" disabled={!here} aria-label="Abrir terminal nesta pasta" title="Abrir terminal nesta pasta" onClick={() => openTerminal(machine.id, { folder: here })}><Icon name="terminal" /></button>
+          {wide && here && <Menu label={`Abrir no ${outsideName}`} icon="open-out" items={[
+            { label: `Abrir o projeto no ${outsideName}`, icon: "folder", onSelect: () => openOutside({ path: root }) },
+            path !== undefined && { label: "Abrir este arquivo, na mesma linha", icon: "file", onSelect: openHere },
+            { label: "Copiar o comando", icon: "copy", onSelect: copyCommand },
+            { label: "Mudar o endereço ou o editor", icon: "settings", onSelect: () => setAsking({ path: root }) },
+          ]} />}
           {!wide && <button type="button" className="icon-button" disabled={!here} aria-label="Comandos" title="Comandos" onClick={openCommands}><Icon name="menu" /></button>}
           {wide && <button type="button" className="icon-button" aria-label={full ? "Mostrar o menu do painel" : "Ocupar a janela toda"} title={full ? "Mostrar o menu do painel" : "Ocupar a janela toda"} aria-pressed={full} onClick={() => setFull(!full)}><Icon name="expand" /></button>}
         </div>
@@ -519,6 +552,12 @@ export function Workspace({ machine, folder, file }: { machine: MachineInfo; fol
         if (aside) openAside(target);
         else openAt(target);
       }} onClose={() => setPicking(undefined)} />}
+      {asking && <VsCodeDialog machine={machine} editor={outside} address={address} onClose={() => setAsking(undefined)} onSave={(editor, at) => {
+        setOutside(editor);
+        setAddresses({ ...addresses, [machine.id]: at });
+        setAsking(undefined);
+        openOutside(asking, editor, at);
+      }} />}
       {choosing && <Picker {...choosing} onClose={() => setChoosing(undefined)} />}
       {moving && <div className="file-progress" role="status"><p><span>{moving.text}</span><b>{Math.round(moving.share * 100)}%</b></p><progress value={moving.share} aria-label={moving.text} /></div>}
       {naming && (
