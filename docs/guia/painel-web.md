@@ -331,7 +331,7 @@ Os gráficos do app marcam cada atualização e cada volta com uma linha azul tr
 
 O PMX roda o Git como você faria no terminal do servidor, com o usuário que iniciou o PMX. Valem as chaves SSH e os logins que esse usuário já tem.
 
-**"Sem acesso"** ao lado de um app não quer dizer que o código está velho: o PMX não conseguiu entrar no GitHub para conferir. É comum depois de um `git pull` com a senha digitada no terminal, porque ela vale só para aquele comando. Clique no selo, conecte e marque **Lembrar neste servidor**. Sem acesso, o PMX tenta de novo a cada hora, ou logo depois que alguém usar `git pull` ou `git fetch` na pasta.
+**"Sem acesso"** é um selo ao lado do app, e um aviso só na página do projeto. Ele não quer dizer que o código está velho: o PMX não conseguiu entrar no GitHub para conferir. É comum depois de um `git pull` com a senha digitada no terminal, porque ela vale só para aquele comando. Clique no selo, conecte e marque **Lembrar neste servidor**. Os outros projetos do servidor que usam a mesma conta entram sozinhos em seguida. Sem acesso, o PMX tenta de novo a cada hora, ou logo depois que alguém usar `git pull` ou `git fetch` na pasta. O que esse comando trouxe já aparece no painel.
 
 Se o Git perguntar algo, a pergunta aparece na janela, e você responde ali mesmo: o usuário, a senha, a senha da chave SSH ou a confirmação de um endereço novo. Sem resposta em 5 minutos, o comando para.
 
