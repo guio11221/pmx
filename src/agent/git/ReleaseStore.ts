@@ -9,6 +9,8 @@ export interface Release {
   toHash: string;
   from: LinkCommit;
   to: LinkCommit;
+  /** Na troca de ramo, o de antes. */
+  fromBranch?: string;
   /** Quando os apps passaram a rodar a versão nova. */
   at: number;
   /** Voltou para a versão de antes. */

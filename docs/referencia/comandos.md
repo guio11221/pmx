@@ -154,7 +154,7 @@ Conecta esta máquina a um [painel web](../guia/painel-web.md). O painel mostra 
 | Opção | O que faz |
 | --- | --- |
 | `--insecure` | Aceita um endereço sem https fora deste computador. O token passa aberto pela rede |
-| `--terminal` | Permite usar o [terminal](../guia/painel-web.md#terminal) e os [arquivos](../guia/painel-web.md#arquivos) deste computador pelo painel |
+| `--terminal` | Permite usar o [terminal](../guia/painel-web.md#terminal) e os [arquivos](../guia/painel-web.md#arquivos) deste computador pelo painel, e [criar projetos](../guia/painel-web.md#criar-um-projeto) |
 | `--no-terminal` | Tira essa permissão e fecha os terminais abertos |
 | `--restart` | Reinicia a conexão com o painel já configurado, sem mexer nos apps. Use depois de atualizar o PMX |
 

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import type { AppHours, AppUptime, HourPoint, LogTarget } from "@web/api.ts";
+import type { AppHours, AppUptime, HourPoint, LogTarget, MachineInfo } from "@web/api.ts";
 import { Chart } from "@/charts/Chart.tsx";
 import { ErrorBars } from "@/charts/ErrorBars.tsx";
 import { countErrors, daySpan, hourLabel, lastHours, sumErrors, sumHours } from "@/charts/hours.ts";
@@ -7,6 +7,7 @@ import { MIN_CPU_SCALE } from "@/charts/live.ts";
 import { UptimeBars } from "@/charts/UptimeBars.tsx";
 import { EventTable } from "@/components/EventTable.tsx";
 import { Icon } from "@/components/Icon.tsx";
+import { Menu } from "@/components/Menu.tsx";
 import { OffNotice } from "@/components/OffNotice.tsx";
 import { PageHead } from "@/components/PageHead.tsx";
 import { Empty, Panel, Waiting } from "@/components/Panel.tsx";
@@ -14,6 +15,7 @@ import { Stat } from "@/components/Stat.tsx";
 import { StatusLabel } from "@/components/Status.tsx";
 import { isActive } from "@/lib/appStatus.ts";
 import { count, megabytes, percent, plural, splitKey } from "@/lib/format.ts";
+import { siteOf } from "@/lib/repos.ts";
 import { appPath, PROJECT_PAGES, projectPath, type ProjectPage as ProjectTab } from "@/lib/route.ts";
 import { isInProject, placedApps } from "@/lib/target.ts";
 import { recentHours, shareOf, uptimeText } from "@/lib/uptime.ts";
@@ -25,9 +27,10 @@ import { LogExplorer } from "@/pages/logs/LogExplorer.tsx";
 import { Attention, findAttention } from "@/pages/overview/Attention.tsx";
 import { sortRows, toRows, type Sorting } from "@/pages/servers/processes.ts";
 import { SyncNotices } from "@/pages/sync/SyncNotices.tsx";
-import { EnvTab } from "./EnvTab.tsx";
 import { ProcessTable } from "@/pages/servers/ProcessTable.tsx";
 import { SelectionBar } from "@/pages/servers/ServersPage.tsx";
+import { EnvTab } from "./EnvTab.tsx";
+import { RemoveProjectDialog } from "./RemoveProjectDialog.tsx";
 
 const TABS: Record<ProjectTab, string> = { dashboard: "Painel", logs: "Logs", env: "Variáveis" };
 const RECENT_EVENTS = 8;
@@ -35,7 +38,8 @@ const UPTIME_DAYS = 30;
 
 /** Um projeto inteiro: os apps dele, em todos os servidores, e o que precisa de atenção. */
 export function ProjectPage({ project, tab, log, targets, opened }: { project: string; tab: ProjectTab; log: LogEntry[]; targets: LogTarget[]; opened?: string }): ReactNode {
-  const { machines, issues, issuesVersion } = usePanel();
+  const { machines, issues, issuesVersion, openSync } = usePanel();
+  const [removing, setRemoving] = useState<MachineInfo>();
   const { start, stop, restart } = useAppControls();
   const [sorting, setSorting] = useState<Sorting>();
   const [marked, setMarked] = useState<ReadonlySet<string>>(new Set());
@@ -64,7 +68,17 @@ export function ProjectPage({ project, tab, log, targets, opened }: { project: s
         {running.length < rows.length && <button type="button" disabled={off} onClick={() => start(rows)}><Icon name="start" />Iniciar os parados</button>}
         {running.length > 0 && <button type="button" onClick={() => restart(rows.filter((r) => isActive(r.app)))}><Icon name="restart" />Reiniciar</button>}
         {running.length > 0 && <button type="button" onClick={() => stop(rows)}><Icon name="stop" />Parar</button>}
+        <Menu label={`Ações de ${project}`} items={[...places.values()].flatMap((machine) => {
+          const where = places.size > 1 ? ` em ${machine.name}` : "";
+          const repo = machine.repos.find((r) => r.apps.some((key) => isInProject(key, project)));
+          return [
+            repo && { label: `Sincronizar com o ${siteOf(repo)}${where}`, icon: "sync" as const, onSelect: () => openSync({ machine, repo }) },
+            repo && machine.terminal?.projects && { label: `Trocar de ramo${where}`, icon: "restart" as const, onSelect: () => openSync({ machine, repo }, true) },
+            { label: `Remover o projeto${where}`, icon: "trash" as const, danger: true, disabled: off, onSelect: () => setRemoving(machine) },
+          ];
+        })} />
       </PageHead>
+      {removing && <RemoveProjectDialog machine={removing} project={project} onClose={() => setRemoving(undefined)} />}
       <nav className="tabs" aria-label={`Telas de ${project}`}>
         {PROJECT_PAGES.map((page) => <a key={page} href={projectPath(project, page)} aria-current={tab === page ? "page" : undefined}>{TABS[page]}</a>)}
       </nav>

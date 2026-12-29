@@ -15,7 +15,7 @@ export class LinkCommand implements Command {
     ["pmx link <endereço> <token>", "conecta esta máquina a um painel web"],
     ["    --insecure", "aceita um painel sem https fora desta máquina"],
     ["pmx link", "mostra a situação da conexão"],
-    ["    --terminal", "deixa usar o terminal e os arquivos desta máquina pelo painel"],
+    ["    --terminal", "libera no painel o terminal, os arquivos e criar projetos"],
     ["    --no-terminal", "deixa de permitir isso"],
     ["    --restart", "reinicia a conexão, sem mexer nos apps"],
   ] as const;

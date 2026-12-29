@@ -11,6 +11,7 @@ import { placedApps, targetOf } from "@/lib/target.ts";
 import { usePanel } from "@/live/PanelContext.ts";
 import { useAppControls } from "@/live/useAppControls.ts";
 import { findAttention } from "@/pages/overview/Attention.tsx";
+import { SetupNotices } from "@/pages/project/SetupNotices.tsx";
 import { SyncNotices } from "@/pages/sync/SyncNotices.tsx";
 import { groupRows, matchesStatus, matchesText, sortRows, toRows, type Grouping, type Row, type Sorting, type StatusFilter } from "./processes.ts";
 import { ProcessTable } from "./ProcessTable.tsx";
@@ -25,7 +26,7 @@ const isSorting = (value: unknown): value is Sorting | null => value === null ||
 
 /** A central: todos os processos de todos os servidores, com os controles. */
 export function ServersPage({ opened }: { opened?: string }): ReactNode {
-  const { machines, issues, openConnect } = usePanel();
+  const { machines, issues, openConnect, openNewProject } = usePanel();
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<StatusFilter>("all");
   const [server, setServer] = useState<string>();
@@ -64,8 +65,10 @@ export function ServersPage({ opened }: { opened?: string }): ReactNode {
       <PageHead title="Processos" state={attention.length ? <StatusLabel kind="bad">{plural(attention.length, "item precisa", "itens precisam")} de atenção</StatusLabel> : <StatusLabel kind="ok">Tudo funcionando</StatusLabel>}
         note={`${count(running)} de ${plural(rows.length, "app", "apps")} rodando em ${plural(machines.length, "servidor", "servidores")}`}>
         <button type="button" aria-expanded={!brief} onClick={() => setBrief(!brief)}><Icon name={brief ? "down" : "up"} />{brief ? "Mostrar resumo" : "Ocultar resumo"}</button>
-        <button type="button" className="primary" onClick={openConnect}><Icon name="plus" />Conectar servidor</button>
+        <button type="button" onClick={openConnect}><Icon name="servers" />Conectar servidor</button>
+        <button type="button" className="primary" onClick={() => openNewProject()}><Icon name="plus" />Novo projeto</button>
       </PageHead>
+      <SetupNotices />
       <SyncNotices />
       {!brief && rows.length > 0 && <Summary rows={rows} attention={attention} />}
       <div className="server-rows">

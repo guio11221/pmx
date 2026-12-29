@@ -3,8 +3,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { MAX_EDIT_BYTES, FILE_PART_BYTES, type FileContent, type FileEntry, type FileList, type FileRequest } from "../../shared/link.ts";
-import { paths } from "../../storage/paths.ts";
 import { BackupStore } from "./BackupStore.ts";
+import { assertRemovable, realOf } from "./protect.ts";
 
 const MAX_ENTRIES = 3000;
 /** Um envio que parou no meio não deixa o pedaço dele para sempre. */
@@ -93,7 +93,7 @@ export class Files {
 
   private rename(from: string, name: string): void {
     if (!name || name === "." || name === ".." || /[/\\]/.test(name)) throw new Error("O nome não pode ter barras.");
-    this.protect(from);
+    assertRemovable(from, this.appFolders());
     const to = path.join(path.dirname(from), name);
     // No Windows, mudar só as maiúsculas acha o próprio arquivo.
     if (fs.existsSync(to) && to.toLowerCase() !== from.toLowerCase()) throw new Error("Já existe algo com esse nome.");
@@ -101,21 +101,10 @@ export class Files {
   }
 
   private remove(target: string): void {
-    this.protect(target);
+    assertRemovable(target, this.appFolders());
     // O force faria um arquivo que não existe parecer apagado.
     fs.lstatSync(target);
     fs.rmSync(target, { recursive: true, maxRetries: 3 });
-  }
-
-  /** Um clique errado não pode levar embora o sistema, o PMX ou um app. */
-  private protect(target: string): void {
-    const real = fs.lstatSync(target).isSymbolicLink() ? target : realOf(target);
-    const holds = (folder: string) => {
-      const inside = path.relative(real, realOf(folder));
-      return inside === "" || (!inside.startsWith("..") && !path.isAbsolute(inside));
-    };
-    if (path.dirname(real) === real || holds(os.homedir()) || holds(paths.home)) throw new Error("Esta pasta é do sistema ou do PMX, e não pode ser apagada nem renomeada por aqui.");
-    if (this.appFolders().some(holds)) throw new Error("Um app cadastrado roda nesta pasta. Remova o app antes, no servidor.");
   }
 
   /** Um pedaço de cada vez, em um arquivo ao lado. Ele só toma o lugar do outro quando está inteiro. */
@@ -157,11 +146,6 @@ export class Files {
     this.uploads.delete(file);
     fs.rmSync(upload.temp, { force: true });
   }
-}
-
-/** O caminho de verdade, sem links. Um arquivo que ainda não existe fica como está. */
-function realOf(target: string): string {
-  return fs.existsSync(target) ? fs.realpathSync(target) : target;
 }
 
 function list(folder: string): FileList {

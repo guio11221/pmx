@@ -13,7 +13,7 @@ import { ServerMeters, ServerStatus, specsOf } from "./ServerStatus.tsx";
 export function ServerRow({ machine, chosen, onChoose }: { machine: MachineInfo; chosen: boolean; onChoose: () => void }): ReactNode {
   const [dialog, setDialog] = useState<"token" | "remove">();
   const { start, stop, restart } = useAppControls();
-  const { openTerminal } = usePanel();
+  const { openTerminal, openNewProject } = usePanel();
   const { apps } = machine;
   const placed = apps.map((app) => ({ machine, app }));
   // Sem apps, ou com o PMX desligado, não há em que mexer.
@@ -32,6 +32,7 @@ export function ServerRow({ machine, chosen, onChoose }: { machine: MachineInfo;
         { label: "Ver o histórico", icon: "events", onSelect: () => { location.hash = serverPath(machine.id); } },
         machine.terminal?.enabled && machine.terminal.files && { label: "Ver os arquivos", icon: "folder", onSelect: () => { location.hash = `#/files/${machine.id}`; } },
         machine.terminal?.enabled && { label: "Abrir terminal", icon: "terminal", onSelect: () => openTerminal(machine.id) },
+        machine.online && { label: "Novo projeto", icon: "plus", onSelect: () => openNewProject(machine.id) },
         { label: "Iniciar os parados", icon: "start", disabled: idle, onSelect: () => start(placed) },
         { label: "Reiniciar todos os apps", icon: "restart", disabled: idle, onSelect: () => restart(placed) },
         { label: "Parar todos os apps", icon: "stop", disabled: idle, onSelect: () => stop(placed) },
@@ -48,5 +49,5 @@ function emptyText(machine: MachineInfo): ReactNode {
   const { online, daemon, lastSeenAt, apps } = machine;
   if (!online && !lastSeenAt) return "Esperando a primeira conexão. Se perdeu o comando, gere outro token no menu.";
   if (!online || !daemon) return offText(machine);
-  return apps.length ? undefined : <>Nenhum app ainda. Na pasta do projeto, rode <code>pmx init</code> e <code>pmx start</code>.</>;
+  return apps.length ? undefined : <>Nenhum app ainda. Crie um em <b>Novo projeto</b> ou, na pasta do projeto, rode <code>pmx init</code> e <code>pmx start</code>.</>;
 }

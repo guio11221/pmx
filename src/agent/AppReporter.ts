@@ -12,6 +12,7 @@ import { ErrorCollector } from "./ErrorCollector.ts";
 import { RepoWatcher } from "./git/RepoWatcher.ts";
 import { LogArchive } from "./LogArchive.ts";
 import { LogClock } from "./LogClock.ts";
+import { Projects } from "./projects/Projects.ts";
 import { SystemReader } from "./SystemReader.ts";
 
 /** Eventos antigos enviados ao conectar, para o que houve durante uma falha de rede não se perder. */
@@ -30,11 +31,13 @@ export class AppReporter {
   private readonly system = new SystemReader();
   private readonly disks = new DiskReader();
   private readonly repos: RepoWatcher;
+  readonly projects: Projects;
 
   /** `onProgress`: uma sincronização andou, e vale enviar a situação antes da hora. */
   constructor(client: DaemonClient, onProgress: () => void = () => {}) {
     this.client = client;
     this.repos = new RepoWatcher((keys) => this.act("restart", keys), onProgress);
+    this.projects = new Projects(client, this.repos.answers, onProgress);
     this.clock.start(() => [...this.keys].flatMap((key) => Object.values(paths.appLogs(key))));
   }
 
@@ -61,6 +64,8 @@ export class AppReporter {
       system: { ...this.system.read(), disks: this.disks.read([paths.home, ...apps.flatMap((app) => app.cwd ?? [])]) },
       issues: reply ? this.errors.collect(this.keys) : [],
       repos: this.repos.read(apps),
+      setup: this.projects.setup,
+      projects: this.projects.list(),
     };
   }
 
@@ -95,7 +100,8 @@ export class AppReporter {
   }
 
   /** Confere ou sincroniza uma pasta com o repositório remoto dela. */
-  async repo(root: string, request: RepoRequest): Promise<{ errors: string[] }> {
+  async repo(root: string, request: RepoRequest): Promise<{ errors: string[]; output?: string }> {
+    if (request.type === "branches") return { errors: [], output: JSON.stringify(await this.repos.branches(root)) };
     return { errors: await this.repos.handle(root, request) };
   }
 

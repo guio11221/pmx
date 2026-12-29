@@ -48,3 +48,12 @@ test("arquivos: caminhos do Linux e do Windows", () => {
   assert.equal(fromEditor("a\nb", "x\r\ny"), "a\r\nb");
   assert.deepEqual([bytes(0), bytes(1023), bytes(1536), bytes(20 * 1024 * 1024)], ["0 B", "1023 B", "1,5 KB", "20 MB"]);
 });
+
+test("projeto novo: sugere a pasta ao lado dos outros", async () => {
+  const { suggestFolder } = await import("../src/lib/projects.ts");
+  const at = (...folders: string[]) => ({ projects: folders.map((folder) => ({ name: "x", folder })) });
+  assert.equal(suggestFolder(at("/home/ana/x", "/srv/a", "/srv/b"), "loja"), "/srv/loja");
+  assert.equal(suggestFolder(at("C:\\apps\\a"), "loja"), "C:\\apps\\loja");
+  assert.equal(suggestFolder(at("/loja"), "site"), "/site");
+  assert.equal(suggestFolder(at(), "loja"), "~/loja");
+});

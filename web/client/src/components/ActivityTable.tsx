@@ -12,7 +12,7 @@ const ACTIONS: Record<string, string> = {
   reset: "zerou os reinícios", "kill-process": "encerrou um processo", "clear-logs": "limpou os logs",
   terminal: "abriu um terminal",
   "file-write": "gravou o arquivo", "file-create-folder": "criou a pasta", "file-rename": "renomeou", "file-delete": "apagou", "file-download": "baixou o arquivo", "file-upload": "enviou o arquivo",
-  sync: "sincronizou o projeto", undo: "voltou à versão anterior", forget: "apagou a senha guardada do repositório",
+  sync: "sincronizou o projeto", switch: "trocou de ramo", "project-clone": "baixou o projeto", "project-install": "criou o projeto", "project-remove": "removeu o projeto", undo: "voltou à versão anterior", forget: "apagou a senha guardada do repositório",
 };
 const PROFILES: Record<string, string> = { cpu: "CPU", memory: "memória" };
 

@@ -3,15 +3,21 @@ import type { RepoQuestion, RepoSync, SyncStep } from "@pmx/link.ts";
 import { Icon } from "@/components/Icon.tsx";
 import { StatusLabel } from "@/components/Status.tsx";
 import { isUnsafe } from "@/lib/browser.ts";
-import type { PlacedRepo } from "@/lib/repos.ts";
-import { usePanel } from "@/live/PanelContext.ts";
+
+export type Answer = { type: "answer"; id: string; value: string; remember: boolean } | { type: "cancel" };
+interface Props {
+  /** Quem roda os comandos e onde, como em um terminal: "ana@servidor:/srv/loja". */
+  place: string;
+  sync: RepoSync;
+  /** Devolve os erros. */
+  onAnswer: (answer: Answer) => Promise<string[]>;
+}
 
 const TOKEN_PAGE = "https://github.com/settings/personal-access-tokens/new";
 const hasRun = ({ status }: SyncStep): boolean => status !== "waiting" && status !== "skipped";
 
 /** Os comandos como em um terminal do servidor. Se o Git perguntar algo, a resposta é digitada aqui mesmo. */
-export function Terminal({ placed, sync }: { placed: PlacedRepo; sync: RepoSync }): ReactNode {
-  const { machine, repo } = placed;
+export function Terminal({ place, sync, onAnswer }: Props): ReactNode {
   const screen = useRef<HTMLDivElement>(null);
   const running = sync.finishedAt === undefined;
   const current = sync.steps.findIndex((s) => s.status === "running");
@@ -22,7 +28,7 @@ export function Terminal({ placed, sync }: { placed: PlacedRepo; sync: RepoSync 
   return (
     <section className="sync-terminal" aria-label="Terminal">
       <header>
-        <code>{repo.user}@{machine.name}:{repo.root}</code>
+        <code>{place}</code>
         {running ? <StatusLabel kind="wait">{sync.question ? "esperando você" : current < 0 ? "começando" : sync.steps.length > 1 ? `${current + 1} de ${sync.steps.length}: ${sync.steps[current]!.title}` : sync.steps[current]!.title}</StatusLabel>
           : <StatusLabel kind={sync.problem ? "bad" : "ok"}>{sync.problem ? "parou" : "concluído"}</StatusLabel>}
       </header>
@@ -33,14 +39,13 @@ export function Terminal({ placed, sync }: { placed: PlacedRepo; sync: RepoSync 
             {step.output && <pre data-failed={step.status === "failed" || undefined}>{step.output}</pre>}
           </div>
         ))}
-        {sync.question ? <Prompt key={sync.question.id} placed={placed} question={sync.question} /> : running && <i className="terminal-cursor" aria-hidden="true" />}
+        {sync.question ? <Prompt key={sync.question.id} question={sync.question} onAnswer={onAnswer} /> : running && <i className="terminal-cursor" aria-hidden="true" />}
       </div>
     </section>
   );
 }
 
-function Prompt({ placed, question }: { placed: PlacedRepo; question: RepoQuestion }): ReactNode {
-  const { askRepo } = usePanel();
+function Prompt({ question, onAnswer }: { question: RepoQuestion; onAnswer: Props["onAnswer"] }): ReactNode {
   const [value, setValue] = useState("");
   const [remember, setRemember] = useState(false);
   const [sending, setSending] = useState(false);
@@ -48,7 +53,7 @@ function Prompt({ placed, question }: { placed: PlacedRepo; question: RepoQuesti
   const confirms = /\(yes\/no/i.test(question.text);
   const send = async (answer: string) => {
     setSending(true);
-    const { errors } = await askRepo(placed, answer ? { type: "answer", id: question.id, value: answer, remember } : { type: "cancel" });
+    const errors = await onAnswer(answer ? { type: "answer", id: question.id, value: answer, remember } : { type: "cancel" });
     setProblem(errors.join("\n"));
     setSending(false);
   };

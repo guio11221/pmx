@@ -103,6 +103,11 @@ export class Agent {
         await this.report();
         return this.answer(message.id, result);
       }
+      case "project": {
+        const errors = this.link.terminal === true ? await this.reporter.projects.handle(message.request).catch((e: Error) => [e.message]) : ["O acesso não foi liberado neste servidor. Rode nele: pmx link --terminal"];
+        await this.report();
+        return this.answer(message.id, { errors });
+      }
       case "files": return this.answer(message.id, this.files.handle(message.request));
       case "terminal-open":
         return this.answer(message.id, await this.terminals.start(message).then(() => ({ errors: [] }), (e: Error) => ({ errors: [e.message] })));

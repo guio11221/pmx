@@ -17,6 +17,8 @@ type Found = Omit<DetectedApp, "name">;
 
 /** Do mais específico de desenvolvimento para o mais genérico. */
 const DEV_SCRIPTS = ["dev", "start:dev", "develop", "serve", "start"];
+/** Em um servidor, o contrário: o que roda o projeto já compilado. */
+const SERVER_SCRIPTS = ["start:prod", "start", "serve", "dev", "start:dev", "develop"];
 /** O arquivo de trava diz qual gerenciador o projeto usa. */
 const PACKAGE_MANAGERS: ReadonlyArray<readonly [lockFile: string, run: string]> = [
   ["pnpm-lock.yaml", "pnpm run"],
@@ -34,9 +36,12 @@ const IGNORED_FOLDERS = new Set(["node_modules", "dist", "build", "out", "target
  */
 export class ProjectDetector {
   private readonly root: string;
+  private readonly scripts: string[];
 
-  constructor(root: string) {
+  /** `forServer`: prefere o que roda o projeto já compilado ao modo de desenvolvimento. */
+  constructor(root: string, forServer = false) {
     this.root = root;
+    this.scripts = forServer ? SERVER_SCRIPTS : DEV_SCRIPTS;
   }
 
   detect(): DetectedApp[] {
@@ -61,7 +66,7 @@ export class ProjectDetector {
   }
 
   private detectFolder(folder: string): Found | undefined {
-    return detectNode(folder, this.root) ?? detectPython(folder) ?? detectOthers(folder);
+    return detectNode(folder, this.root, this.scripts) ?? detectPython(folder) ?? detectOthers(folder);
   }
 }
 
@@ -72,11 +77,11 @@ export function uniqueName(name: string, taken: ReadonlySet<string>): string {
   return candidate;
 }
 
-function detectNode(folder: string, root: string): Found | undefined {
+function detectNode(folder: string, root: string, wanted: string[]): Found | undefined {
   const manifest = readManifest(path.join(folder, "package.json"));
   if (!manifest) return undefined;
   const scripts = isObject(manifest.scripts) ? manifest.scripts : {};
-  const name = DEV_SCRIPTS.find((s) => typeof scripts[s] === "string" && scripts[s].trim());
+  const name = wanted.find((s) => typeof scripts[s] === "string" && scripts[s].trim());
   if (name) {
     const run = packageManager(folder, root);
     const port = portFromCommand(String(scripts[name])) ?? portFromEnv(folder);

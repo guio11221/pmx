@@ -1,4 +1,4 @@
-import type { FileRequest, LinkAction, LinkApp, LinkLogLine, LinkManage, LinkRepo, LinkSystem, LinkTerminal, RepoRequest } from "../../src/shared/link.ts";
+import type { FileRequest, LinkAction, LinkApp, LinkLogLine, LinkManage, LinkProject, LinkRepo, LinkSystem, LinkSetup, LinkTerminal, ProjectRequest, RepoRequest } from "../../src/shared/link.ts";
 import type { AppEvent, EventType, InsideRequest } from "../../src/shared/protocol.ts";
 
 /** O contrato entre o servidor do painel e a página. */
@@ -69,6 +69,10 @@ export interface MachineInfo {
   releases: ReleaseInfo[];
   /** Ausente com a máquina desconectada, ou com um PMX antigo. */
   terminal?: LinkTerminal;
+  /** O projeto que está sendo criado nela. */
+  setup?: LinkSetup;
+  /** Onde fica cada projeto. Vazia com um PMX antigo. */
+  projects: LinkProject[];
 }
 
 /** Por quanto tempo os apps são acompanhados depois de uma atualização. */
@@ -265,7 +269,7 @@ export interface ApiError {
 }
 
 /** A resposta de quem precisa confirmar a senha antes de usar o terminal ou os arquivos. */
-export const TERMINAL_LOCKED = "Confirme sua senha para usar o terminal e os arquivos.";
+export const TERMINAL_LOCKED = "Confirme sua senha para mexer neste servidor.";
 
 /** Da página para o servidor, em /live. */
 export type PageMessage =
@@ -278,6 +282,8 @@ export type PageMessage =
   | { type: "manage"; id: string; machineId: string; key: string; manage: LinkManage }
   /** Confere ou sincroniza a pasta de um projeto. */
   | { type: "repo"; id: string; machineId: string; root: string; request: RepoRequest }
+  /** Cria ou remove um projeto. Pede a senha confirmada, como o terminal. */
+  | { type: "project"; id: string; machineId: string; request: ProjectRequest }
   /** Lê ou muda um arquivo da máquina. Pede a senha confirmada, como o terminal. */
   | { type: "files"; id: string; machineId: string; request: FileRequest }
   /** `terminal`: um UUID escolhido pela página. `key`: abre na pasta deste app. */

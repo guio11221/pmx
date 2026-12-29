@@ -155,6 +155,8 @@ export interface RepoRelease {
   /** Quando os apps passaram a rodar a versão nova. */
   at: number;
   undoneAt?: number;
+  /** Na troca de ramo, o de antes. */
+  fromBranch?: string;
   /** Todas as etapas deram certo. */
   done: boolean;
   /** O que há para baixar é só o que a pessoa já tirou ao voltar. */
@@ -191,6 +193,13 @@ export interface LinkRepo {
   sync?: RepoSync;
 }
 
+/** Um ramo do repositório remoto, com o último commit dele. */
+export interface LinkBranch {
+  name: string;
+  at: number;
+  title: string;
+}
+
 export interface SyncOptions {
   /** Guarda antes as alterações sem commit, com git stash. */
   stash: boolean;
@@ -214,6 +223,10 @@ export type RepoRequest =
   | { type: "forget" }
   /** Responde assim que começa. O andamento vai no `sync` do repositório. */
   | { type: "sync"; options: SyncOptions }
+  /** Responde com LinkBranch[]. Só para uma máquina com `terminal.projects`, como o "switch". */
+  | { type: "branches" }
+  /** Passa para outro ramo do repositório remoto. O andamento vai no `sync`. */
+  | { type: "switch"; branch: string; options: SyncOptions }
   /** Volta para a versão de antes da última atualização. Só para um repositório com `release`. */
   | { type: "undo"; stash: boolean };
 
@@ -225,7 +238,63 @@ export interface LinkTerminal {
   user: string;
   /** Também aceita o pedido "files", com a mesma permissão. Ausente em um PMX antigo. */
   files?: boolean;
+  /** Também cria e remove projetos e troca de ramo. Ausente em um PMX antigo. */
+  projects?: boolean;
 }
+
+/** Um projeto cadastrado e a pasta dele. */
+export interface LinkProject {
+  name: string;
+  folder: string;
+}
+
+/** Um app achado em um projeto novo. */
+export interface SetupApp {
+  name: string;
+  command: string;
+  /** Relativa à pasta do projeto. */
+  cwd?: string;
+  port?: number;
+}
+
+/** O que há em um projeto novo, para a pessoa conferir antes de rodar. */
+export interface SetupPlan {
+  name: string;
+  /** Vêm do pmx.json do repositório, e só mudam nele. */
+  fromFile: boolean;
+  apps: SetupApp[];
+  /** Há dependências para instalar, e um script para compilar. */
+  install: boolean;
+  build: boolean;
+  /** As pastas dos apps, e o que há de .env em cada uma. */
+  envs: Array<{ folder: string; exists: boolean; /** O nome do arquivo de exemplo. */ example?: string }>;
+}
+
+/** Um projeto que está sendo criado pelo painel. A máquina cria um de cada vez. */
+export interface LinkSetup {
+  /** Muda a cada projeto. */
+  id: string;
+  /** O endereço, sem usuário nem senha. */
+  url: string;
+  folder: string;
+  /** "clone": baixando. "review": esperando a pessoa conferir. "install": instalando e iniciando. */
+  stage: "clone" | "review" | "install" | "done";
+  sync: RepoSync;
+  plan?: SetupPlan;
+}
+
+/** O que o painel pede sobre projetos inteiros. Exige a mesma permissão do terminal, porque executa o que vier no repositório. */
+export type ProjectRequest =
+  /** Baixa e vê o que há nele, sem executar nada. O andamento vai no `setup`. */
+  | { type: "clone"; url: string; folder: string; branch?: string }
+  /** Instala, compila, cadastra e inicia. Com `fromFile`, o nome e os apps são os do arquivo. */
+  | { type: "install"; id: string; name: string; apps: SetupApp[]; install: boolean; build: boolean }
+  | { type: "answer"; id: string; value: string; remember: boolean }
+  | { type: "cancel" }
+  /** Tira da tela um que terminou, ou de que a pessoa desistiu. A pasta fica. */
+  | { type: "close"; id: string }
+  /** Para os apps e tira o projeto do PMX. `folder`: apaga também esta pasta, que precisa ser a dele. */
+  | { type: "remove"; project: string; folder?: string };
 
 /** O maior arquivo que dá para editar na página. */
 export const MAX_EDIT_BYTES = 2 * 1024 * 1024;
@@ -292,7 +361,7 @@ export type AgentMessage =
   /** Sempre a primeira. O token vai aqui, e não no endereço, para não parar no log de um proxy. */
   | { type: "hello"; protocol: number; token: string; hostname: string; version: string }
   /** `daemon`: se o PMX está no ar. `events`: só os que ainda não foram enviados. */
-  | { type: "state"; now: number; daemon: boolean; apps: LinkApp[]; events: AppEvent[]; system?: LinkSystem; issues?: LinkIssue[]; repos?: LinkRepo[]; terminal?: LinkTerminal }
+  | { type: "state"; now: number; daemon: boolean; apps: LinkApp[]; events: AppEvent[]; system?: LinkSystem; issues?: LinkIssue[]; repos?: LinkRepo[]; setup?: LinkSetup; projects?: LinkProject[]; terminal?: LinkTerminal }
   /** `reset`: são as linhas antigas, e não uma continuação. */
   | { type: "log"; key: string; reset: boolean; lines: LinkLogLine[] }
   /** `output`: o que uma ação do app devolveu, ou um perfil em JSON. */
@@ -313,6 +382,8 @@ export type PanelMessage =
   | { type: "manage"; id: string; key: string; manage: LinkManage }
   /** Só para um repositório que a máquina enviou em `repos`. */
   | { type: "repo"; id: string; root: string; request: RepoRequest }
+  /** Só para uma máquina que enviou `terminal.projects`. */
+  | { type: "project"; id: string; request: ProjectRequest }
   /** Só para uma máquina que enviou `terminal.files`. */
   | { type: "files"; id: string; request: FileRequest }
   /** Só para uma máquina que enviou `terminal`. `owner`: quem abriu, para só ele voltar a este terminal. */

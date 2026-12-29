@@ -76,6 +76,27 @@ O painel segue o tema claro ou escuro do seu sistema. Para fixar um deles, cliqu
 
 Ao iniciar pelo painel, o app recebe as variáveis de ambiente do terminal que abriu o PMX.
 
+## Criar um projeto
+
+**Novo projeto**, em **Processos**, leva um repositório do endereço até o app no ar, sem abrir o terminal:
+
+1. Cole o endereço do GitHub, ou de outro servidor Git. A pasta sugerida fica ao lado dos seus outros projetos.
+2. O servidor baixa o projeto. Se o Git pedir uma senha, você [responde na janela](#acesso-e-senhas).
+3. Confira o que o PMX achou: os apps, o comando e a porta de cada um. Cole o `.env`, se o projeto usa um. Até aqui, nada do projeto rodou.
+4. O servidor instala as dependências, compila, cadastra e inicia, com cada comando à vista.
+
+- **Se uma etapa falhar**, corrija e tente de novo: o que já foi baixado e digitado continua lá. Só depois do build o projeto é cadastrado.
+- **Pode fechar a janela**: o servidor continua, e **Processos** mostra um aviso para voltar. Cada servidor cria um projeto por vez.
+- **Com um `pmx.json` no repositório**, valem o nome e os apps dele.
+- **Chave SSH**: se o servidor já tem uma no GitHub, use o endereço que começa com `git@`.
+- **Sem Node.js**, as dependências não são instaladas sozinhas. Prepare-as pelo [terminal](#terminal). O mesmo vale para criar o banco e rodar as migrações.
+
+Um projeto executa o que estiver no repositório. Por isso, criar e remover usam a mesma permissão do [terminal](#terminal): ter rodado `pmx link --terminal` no servidor e confirmar a senha.
+
+### Remover um projeto
+
+Na página do projeto, **⋯ › Remover o projeto** para os apps e tira o projeto do PMX. A pasta continua no servidor, a não ser que você marque **Apagar também a pasta do projeto** e digite o nome dele. Isso leva junto o `.env` e os arquivos enviados, e **não tem volta**. O banco de dados não é tocado.
+
 ## Controlar os apps
 
 Na tela **Processos**:
@@ -151,7 +172,7 @@ Clique em **Sincronizar** para ver os commits e escolher o que fazer. O servidor
 | Guardar as alterações sem commit | `git stash push` | Se você marcar, e houver arquivos alterados no servidor |
 | Baixar os commits | `git merge --ff-only` | Se houver commits novos |
 | Enviar os commits daqui | `git push` | Se você marcar, e houver commits só no servidor |
-| Instalar as dependências | `npm install`, ou o do pnpm ou Yarn | Se elas mudaram |
+| Instalar as dependências | `npm install`, ou o do pnpm, Yarn ou Bun | Se elas mudaram |
 | Compilar | `npm run build` | Se o projeto tiver o script `build` |
 | Reiniciar os apps | `pmx restart` | Só os que estavam rodando |
 
@@ -160,6 +181,12 @@ Clique em **Sincronizar** para ver os commits e escolher o que fazer. O servidor
 - **"O painel foi atualizado, mas ainda não reiniciou"**: a página já é a nova, mas o processo do painel é o antigo. Reinicie-o e recarregue a página.
 - **Commits dos dois lados** precisam ser juntados por você, no terminal.
 - **Pode fechar a janela**: a sincronização continua no servidor.
+
+### Trocar de ramo
+
+Na página do projeto, **⋯ › Trocar de ramo** mostra os ramos do repositório, do mais novo para o mais antigo. O servidor roda `git checkout`, baixa o que faltar e repete as etapas acima. O painel acompanha os apps depois, e **Voltar à versão anterior** traz o ramo de antes.
+
+Os commits que só existem no servidor continuam no ramo deles.
 
 Se todos os apps rodarem em modo de desenvolvimento, como `npm run dev`, **Compilar** vem desmarcado.
 
@@ -278,6 +305,7 @@ A conta é feita a cada minuto e recomeça se o painel reiniciar.
 | Configurações do app, como porta e limite de memória | Sim | Não |
 | Pasta, ramo, endereço do repositório e os últimos commits de cada projeto | Sim | Não |
 | Cada atualização feita pelo painel: pasta, apps, os dois commits e o que piorou | Sim | 30 dias |
+| Pasta de cada projeto, e o andamento de um que está sendo criado | Sim | Não |
 | Senha ou token do Git | Só passa por ele | Não |
 | O que se digita e aparece no terminal | Só passa por ele | Não |
 | Pastas e arquivos que você abre, baixa ou envia, inclusive o `.env` | Só passam por ele | Não, só o caminho do que foi mudado, baixado ou enviado |
@@ -287,7 +315,7 @@ A conta é feita a cada minuto e recomeça se o painel reiniciar.
 
 Se os seus apps escrevem senhas ou dados de clientes nas mensagens de erro, eles vão junto para o banco e para o webhook.
 
-Sem o [terminal](#terminal) liberado, o painel só age sobre apps já cadastrados na máquina. Ele só executa as ações que o próprio app criou e os comandos da [sincronização](#sincronizar-com-o-github). Não há como enviar um comando novo por ele, nem encerrar um processo que não seja do app, nem ler um arquivo que não seja do log dele.
+Sem o [terminal](#terminal) liberado, o painel só age sobre apps já cadastrados na máquina. Ele só executa as ações que o próprio app criou e os comandos da [sincronização](#sincronizar-com-o-github) e da [troca de ramo](#trocar-de-ramo), sempre no repositório que o projeto já usa. Não há como enviar um comando novo por ele, nem encerrar um processo que não seja do app, nem ler um arquivo que não seja do log dele.
 
 ## Deixar na internet
 

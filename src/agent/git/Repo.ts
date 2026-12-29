@@ -1,28 +1,16 @@
-import { randomUUID } from "node:crypto";
-import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import type { LinkCommit, LinkRepo, RepoProblem, RepoSync, SyncOptions, SyncStep } from "../../shared/link.ts";
+import type { LinkBranch, LinkCommit, LinkRepo, RepoProblem, RepoSync, SyncOptions, SyncStep } from "../../shared/link.ts";
 import type { AnswerStore } from "./AnswerStore.ts";
-import { openPrompter, type Ask } from "./prompter.ts";
+import { DEPENDENCY_FILES, packagesOf } from "./packages.ts";
 import type { Release, ReleaseStore } from "./ReleaseStore.ts";
 import { DIVERGED, explain, publicUrl } from "./remote.ts";
-import { run, type RunResult } from "./run.ts";
+import { adder, failure, LOCAL_MS, StepRunner, TRANSFER_MS, type AddStep } from "./StepRunner.ts";
 
-const LOCAL_MS = 20_000;
 /** Menor que a espera do painel por uma resposta. */
 const CHECK_MS = 45_000;
-const TRANSFER_MS = 15 * 60_000;
-/** Quanto uma pergunta espera a pessoa. */
-const QUESTION_MS = 5 * 60_000;
-const SCRIPT_MS = 20 * 60_000;
 const MAX_COMMITS = 20;
-
-/** Sem perguntas, a não ser pelo `openPrompter`, e em inglês, que é o que o `explain` entende. */
-const QUIET_ENV = { GIT_TERMINAL_PROMPT: "0", GCM_INTERACTIVE: "never", GIT_ASKPASS: "", SSH_ASKPASS: "", SSH_ASKPASS_REQUIRE: "never", LC_ALL: "C", LANGUAGE: "C" };
-/** Confirmações, como a de um endereço novo no SSH: valem uma vez só. */
-const CONFIRM = /\(yes\/no/i;
-const DEPENDENCY_FILES = new Set(["package.json", "package-lock.json", "npm-shrinkwrap.json", "pnpm-lock.yaml", "yarn.lock"]);
+const MAX_BRANCHES = 200;
 
 /** Um app que roda nesta pasta. */
 export interface RepoApp {
@@ -47,47 +35,35 @@ interface LocalState {
   outgoing: LinkCommit[];
 }
 
-interface Reply {
-  value: string;
-  remember: boolean;
-}
-
 type Restart = (keys: string[]) => Promise<string[]>;
 
 /** Uma pasta com Git: a situação dela e a sincronização com o repositório remoto. */
-export class Repo {
+export class Repo extends StepRunner {
   readonly root: string;
   apps: RepoApp[] = [];
-  private readonly answers: AnswerStore;
   private readonly releases: ReleaseStore;
   private readonly restart: Restart;
-  private readonly onChange: () => void;
   private local: LocalState | undefined;
   private problem: RepoProblem | undefined;
   private checkedAt: number | undefined;
-  private sync: RepoSync | undefined;
   private release: Release | undefined;
   /** O repositório remoto não tem nada além do que a pessoa tirou ao voltar. */
   private held = false;
-  /** Entrega a resposta da pergunta que está na tela. */
-  private reply: ((reply: Reply | undefined) => void) | undefined;
-  private gaveUp = false;
-  /** O que a pessoa digitou, para nunca aparecer na saída de um comando. */
-  private readonly secrets = new Set<string>();
-  /** Uma coisa de cada vez: dois comandos do Git na mesma pasta brigariam. */
-  private queue: Promise<unknown> = Promise.resolve();
 
   constructor(root: string, answers: AnswerStore, releases: ReleaseStore, restart: Restart, onChange: () => void) {
+    super(answers, onChange);
     this.root = root;
-    this.answers = answers;
     this.releases = releases;
     this.release = releases.get(root);
     this.restart = restart;
-    this.onChange = onChange;
   }
 
-  get syncing(): boolean {
-    return this.sync !== undefined && this.sync.finishedAt === undefined;
+  protected get folder(): string {
+    return this.root;
+  }
+
+  protected get address(): string {
+    return this.local!.url;
   }
 
   get needsLogin(): boolean {
@@ -113,7 +89,7 @@ export class Repo {
       user: os.userInfo().username,
       savedAnswers: local !== undefined && this.answers.isSaved(local.url),
       unfinished: release?.done === false && !this.syncing,
-      release: release && { from: release.from, to: release.to, at: release.at, undoneAt: release.undoneAt, done: release.done, held: this.held },
+      release: release && { from: release.from, to: release.to, at: release.at, fromBranch: release.fromBranch, undoneAt: release.undoneAt, done: release.done, held: this.held },
       sync: this.sync,
     };
   }
@@ -128,13 +104,6 @@ export class Repo {
       if (ok) this.checkedAt = Date.now();
       await this.readLocal();
     });
-  }
-
-  /** Responde à pergunta que está na tela. Sem `reply`, desiste dela. */
-  answer(id: string | undefined, reply?: Reply): string | undefined {
-    if (!this.reply || (id !== undefined && id !== this.sync?.question?.id)) return "Esta pergunta não está mais esperando resposta.";
-    this.reply(reply);
-    return undefined;
   }
 
   forgetAnswers(): void {
@@ -157,24 +126,79 @@ export class Repo {
     return undefined;
   }
 
-  private begin(sync: RepoSync, work: (sync: RepoSync) => Promise<void>): void {
-    this.sync = sync;
-    this.gaveUp = false;
-    void this.enqueue(async () => {
-      try {
-        await work(sync);
-      } catch (e) {
-        sync.problem = e instanceof StepFailure ? e.problem : { kind: "other", text: (e as Error).message };
-      }
-      if (sync.problem?.kind === "auth") {
-        this.problem = sync.problem;
-        if (this.gaveUp) sync.problem = { kind: "auth", text: "A pergunta ficou sem resposta, então o comando parou. Nada mudou no servidor." };
-      }
-      await this.readLocal();
-      for (const step of sync.steps) if (step.status === "waiting") step.status = "skipped";
-      sync.finishedAt = Date.now();
-      this.onChange();
+  protected async settle({ problem }: RepoSync): Promise<void> {
+    if (problem?.kind === "auth") this.problem = problem;
+    await this.readLocal();
+  }
+
+  protected scriptProblem(command: string): string {
+    return `"${command}" não deu certo. Os apps continuam com o código que já estava na memória.`;
+  }
+
+  /** Os ramos do repositório remoto, do mais novo para o mais antigo. */
+  async branches(): Promise<LinkBranch[]> {
+    await this.check(true);
+    if (!this.local) throw new Error(this.problem?.text ?? "Não há um repositório remoto para esta pasta.");
+    return this.enqueue(() => this.readBranches());
+  }
+
+  /** Passa a pasta para outro ramo, com as mesmas etapas de uma atualização. */
+  switchTo(branch: string, options: SyncOptions): string | undefined {
+    if (this.syncing) return "Este projeto já está sendo sincronizado.";
+    if (!this.local) return "Não há um repositório remoto para esta pasta.";
+    this.begin({ startedAt: Date.now(), fetchOnly: false, steps: [] }, (sync) => this.changeBranch(sync, branch, options));
+    return undefined;
+  }
+
+  private async readBranches(): Promise<LinkBranch[]> {
+    const { remoteName } = this.local!;
+    const { stdout } = await this.git(["for-each-ref", "--sort=-committerdate", `--count=${MAX_BRANCHES}`, "--format=%(refname:lstrip=3)%1f%(committerdate:unix)%1f%(contents:subject)", `refs/remotes/${remoteName}`]);
+    return stdout.split("\n").filter(Boolean).flatMap((line) => {
+      const [name = "", at = "0", title = ""] = line.split("\x1f");
+      return name === "HEAD" ? [] : [{ name, at: Number(at) * 1000, title }];
     });
+  }
+
+  private async changeBranch(sync: RepoSync, branch: string, options: SyncOptions): Promise<void> {
+    const add = adder(sync);
+    const { remoteName, head: fromHash, branch: fromBranch } = this.local!;
+    const upstream = `${remoteName}/${branch}`;
+    const fetch = add("Buscar as novidades", `git fetch ${remoteName}`);
+    const stash = options.stash ? add("Guardar as alterações sem commit", "git stash push") : undefined;
+    const checkout = add("Trocar de ramo", `git checkout ${branch}`);
+    const merge = add("Baixar os commits", `git merge --ff-only ${upstream}`);
+
+    await this.fetchStep(sync, fetch);
+    // Só um nome que o repositório tem: o que chega aqui vai para a linha de comando.
+    if (!(await this.readBranches()).some((b) => b.name === branch)) throw failure(`O ramo ${branch} não existe mais no repositório.`);
+    if (!this.local || branch === this.local.branch) throw failure(`A pasta já está no ramo ${branch}.`);
+    const exists = (await this.git(["rev-parse", "--verify", "--quiet", `refs/heads/${branch}`])).ok;
+    const [ahead = 0, behind = 0] = exists ? (await this.git(["rev-list", "--left-right", "--count", `refs/heads/${branch}...refs/remotes/${upstream}`])).stdout.trim().split(/\s+/).map(Number) : [];
+    if (ahead && behind) throw failure(`No ramo ${branch}, há commits dos dois lados, neste servidor e no repositório. Junte os dois antes, no terminal.`);
+
+    if (stash && this.local.changed) await this.stashStep(stash);
+    else if (stash) stash.status = "skipped";
+    // Sem ligação com o repositório remoto, o projeto sairia do painel.
+    if (exists) await this.git(["branch", `--set-upstream-to=${upstream}`, branch]);
+    await this.step(checkout, (onOutput) => this.git(exists ? ["checkout", branch, "--"] : ["checkout", "-b", branch, "--track", `refs/remotes/${upstream}`], TRANSFER_MS, { onOutput }));
+    if (behind) await this.step(merge, (onOutput) => this.git(["merge", "--ff-only", upstream], TRANSFER_MS, { onOutput }));
+    else merge.status = "skipped";
+    const toHash = (await this.git(["rev-parse", "HEAD"])).stdout.trim();
+    if (toHash === fromHash) {
+      this.keep(undefined); // É o mesmo código, com outro nome.
+      return;
+    }
+    await this.applyRelease(add, options, fromHash, toHash, fromBranch);
+  }
+
+  /** Guarda para onde voltar e põe o código novo para rodar. */
+  private async applyRelease(add: AddStep, { install, build, restart }: SyncOptions, fromHash: string, toHash: string, fromBranch?: string): Promise<void> {
+    const [[from], [to]] = await Promise.all([this.commits(fromHash, 1), this.commits(toHash, 1)]);
+    const options = { install, build, restart };
+    if (from && to) this.keep({ fromHash, toHash, from, to, fromBranch, at: Date.now(), done: false, options });
+    await this.readLocal();
+    const at = await this.applyUpdate(add, options, fromHash);
+    if (this.release) this.keep({ ...this.release, at: at ?? Date.now(), done: true });
   }
 
   private async synchronize(sync: RepoSync, options?: SyncOptions): Promise<void> {
@@ -188,7 +212,7 @@ export class Repo {
 
     await this.fetchStep(sync, fetch);
     const { ahead, behind, changed } = this.local!;
-    if (ahead && behind) throw new StepFailure({ kind: "other", text: DIVERGED });
+    if (ahead && behind) throw failure(DIVERGED);
 
     if (stash && changed && behind) await this.stashStep(stash);
     else if (stash) stash.status = "skipped";
@@ -198,10 +222,10 @@ export class Repo {
       await this.step(merge, (onOutput) => this.git(["merge", "--ff-only", upstream], TRANSFER_MS, { onOutput }));
       const { install, build, restart } = options;
       // Uma atualização que parou no meio nunca rodou: a versão boa é a de antes dela.
-      const unfinished = this.release && !this.release.done && this.release.undoneAt === undefined ? this.release.fromHash : undefined;
-      const [fromHash, toHash] = [unfinished ?? before, (await this.git(["rev-parse", "HEAD"])).stdout.trim()];
+      const unfinished = this.release && !this.release.done && this.release.undoneAt === undefined ? this.release : undefined;
+      const [fromHash, toHash] = [unfinished?.fromHash ?? before, (await this.git(["rev-parse", "HEAD"])).stdout.trim()];
       const [[from], [to]] = await Promise.all([this.commits(fromHash, 1), this.commits(toHash, 1)]);
-      if (from && to) this.keep({ fromHash, toHash, from, to, at: Date.now(), done: false, options: { install, build, restart } });
+      if (from && to) this.keep({ fromHash, toHash, from, to, fromBranch: unfinished?.fromBranch, at: Date.now(), done: false, options: { install, build, restart } });
       await this.readLocal();
     } else merge.status = "skipped";
 
@@ -217,17 +241,18 @@ export class Repo {
 
   private async goBack(sync: RepoSync, wantsStash: boolean): Promise<void> {
     const add = adder(sync);
-    const { fromHash, toHash, from, options } = this.release!;
+    const { fromHash, toHash, from, fromBranch, options } = this.release!;
     const stash = wantsStash ? add("Guardar as alterações sem commit", "git stash push") : undefined;
-    const reset = add("Voltar ao código de antes", `git reset --keep ${from.id}`);
+    const reset = add(fromBranch ? "Voltar ao ramo de antes" : "Voltar ao código de antes", fromBranch ? `git checkout ${fromBranch}` : `git reset --keep ${from.id}`);
     await this.readLocal();
     // Alguém pode ter mudado a pasta desde que a página foi aberta, e os commits dele se perderiam.
-    if (!this.local || !this.release) throw new StepFailure({ kind: "other", text: "A pasta mudou depois da atualização, então nada foi trocado. Confira os commits no servidor." });
+    if (!this.local || !this.release) throw failure("A pasta mudou depois da atualização, então nada foi trocado. Confira os commits no servidor.");
     if (this.local.head === toHash) {
       if (stash && this.local.changed) await this.stashStep(stash);
       else if (stash) stash.status = "skipped";
-      // O --keep recusa em vez de apagar uma alteração sem commit.
-      await this.step(reset, (onOutput) => this.git(["reset", "--keep", fromHash], TRANSFER_MS, { onOutput }));
+      if (fromBranch && (await this.git(["rev-parse", `refs/heads/${fromBranch}`])).stdout.trim() !== fromHash) throw failure(`O ramo ${fromBranch} mudou depois da troca. Escolha-o em Trocar de ramo.`);
+      // Os dois recusam em vez de apagar uma alteração sem commit.
+      await this.step(reset, (onOutput) => this.git(fromBranch ? ["checkout", fromBranch, "--"] : ["reset", "--keep", fromHash], TRANSFER_MS, { onOutput }));
       this.keep({ ...this.release, undoneAt: Date.now(), done: false });
       await this.readLocal();
     } else for (const step of [stash, reset]) if (step) step.status = "skipped"; // A volta parou depois daqui.
@@ -253,44 +278,12 @@ export class Repo {
     await this.readLocal();
   }
 
-  /** Mostra cada pergunta à pessoa e espera. Depois que ela desiste, as seguintes nem aparecem. */
-  private asker(sync: RepoSync): (question: string) => Promise<Reply | undefined> {
-    return (text) => new Promise((resolve) => {
-      if (this.gaveUp) return resolve(undefined);
-      const timer = setTimeout(() => this.reply?.(undefined), QUESTION_MS);
-      this.reply = (reply) => {
-        clearTimeout(timer);
-        this.reply = undefined;
-        sync.question = undefined;
-        this.gaveUp = !reply;
-        this.onChange();
-        resolve(reply);
-      };
-      // Na dúvida, esconde: só o usuário e uma confirmação podem aparecer.
-      sync.question = { id: randomUUID(), text: text.trim(), secret: !/^username/i.test(text) && !CONFIRM.test(text) };
-      this.onChange();
-    });
-  }
-
   /** O que falta depois de trocar o código, para os apps rodarem o novo. Devolve quando eles começaram a reiniciar. */
-  private async applyUpdate(add: ReturnType<typeof adder>, options: Release["options"], from: string): Promise<number | undefined> {
+  private async applyUpdate(add: AddStep, options: Release["options"], from: string): Promise<number | undefined> {
     let restartedAt: number | undefined;
     const changed = (await this.git(["diff", "--name-only", from, "HEAD"])).stdout.split("\n");
     const dependencies = changed.some((file) => DEPENDENCY_FILES.has(path.posix.basename(file)));
-    const packages = this.packages();
-    const place = (folder: string) => (packages.length > 1 ? ` em ${path.relative(this.root, folder) || "."}` : "");
-    const steps: Array<() => Promise<void>> = [];
-    for (const folder of options.install && dependencies ? packages : []) {
-      const command = `${managerOf(folder, this.root)} install`;
-      const step = add(`Instalar as dependências${place(folder)}`, command);
-      // Com NODE_ENV=production, o que o build usa ficaria de fora.
-      steps.push(() => this.step(step, (onOutput) => run(command, undefined, { cwd: folder, timeoutMs: SCRIPT_MS, env: { NODE_ENV: undefined }, onOutput })));
-    }
-    for (const folder of options.build ? packages.filter((f) => scriptsOf(f).build !== undefined) : []) {
-      const command = `${managerOf(folder, this.root)} run build`;
-      const step = add(`Compilar${place(folder)}`, command);
-      steps.push(() => this.step(step, (onOutput) => run(command, undefined, { cwd: folder, timeoutMs: SCRIPT_MS, onOutput })));
-    }
+    const steps = this.scriptSteps(add, this.root, packagesOf(this.apps.map((app) => app.cwd), this.root), { install: options.install && dependencies, build: options.build });
     const keys = this.apps.filter((app) => app.active).map((app) => app.key);
     if (options.restart && keys.length) {
       const step = add("Reiniciar os apps", `pmx restart ${keys.join(" ")}`);
@@ -302,25 +295,6 @@ export class Repo {
     }
     for (const step of steps) await step();
     return restartedAt;
-  }
-
-  private async step(step: SyncStep, work: (onOutput: (output: string) => void) => Promise<RunResult>): Promise<void> {
-    step.status = "running";
-    this.onChange();
-    const { ok, output } = await work((text) => {
-      step.output = this.hideSecrets(text);
-      this.onChange();
-    });
-    step.output = this.hideSecrets(output);
-    step.status = ok ? "done" : "failed";
-    this.onChange();
-    if (ok) return;
-    const script = !step.command.startsWith("git ");
-    throw new StepFailure(script ? { kind: "other", text: `"${step.command}" não deu certo. Os apps continuam com o código que já estava na memória.` } : explain(output, this.root));
-  }
-
-  private hideSecrets(text: string): string {
-    return [...this.secrets].reduce((clean, secret) => clean.replaceAll(secret, "•••"), text);
   }
 
   private async readLocal(): Promise<void> {
@@ -365,95 +339,4 @@ export class Repo {
       return { id, author, at: Number(at) * 1000, title };
     });
   }
-
-  /**
-   * Um comando que fala com o repositório remoto. Vale o que o Git desta máquina já sabe usar, como
-   * as chaves SSH. Se ele perguntar algo, serve uma resposta guardada ou, com `ask`, a da pessoa.
-   */
-  private async gitOnline(args: string[], timeoutMs: number, ask?: (question: string) => Promise<Reply | undefined>, onOutput?: (output: string) => void): Promise<RunResult> {
-    if (!ask && this.answers.isEmpty) return this.git(args, timeoutMs, { onOutput });
-    const { url } = this.local!;
-    const known = new Set<string>();
-    const given = new Map<string, Reply>();
-    const answer: Ask = async (question) => {
-      // Perguntar de novo quer dizer que a resposta não serviu.
-      const saved = known.has(question) || given.has(question) ? undefined : this.answers.find(url, question);
-      if (saved !== undefined) known.add(question);
-      const reply = saved === undefined ? await ask?.(question) : undefined;
-      if (reply) given.set(question, reply);
-      const value = saved ?? reply?.value;
-      if (value && !/^username/i.test(question) && !CONFIRM.test(question)) this.secrets.add(value);
-      return value;
-    };
-    const prompter = await openPrompter(answer);
-    const result = await this.git(args, timeoutMs, { onOutput, env: prompter.env }).finally(prompter.close);
-    if (result.ok) {
-      const lasting = [...given].filter(([question]) => !CONFIRM.test(question));
-      if (lasting.length) this.answers.set(url, Object.fromEntries(lasting.map(([question, { value }]) => [question, value])), lasting.some(([, { remember }]) => remember));
-      return result;
-    }
-    if (!known.size || explain(result.output, this.root).kind !== "auth") return result;
-    this.answers.forget(url, [...known]);
-    // O que estava guardado não vale mais: começa de novo, agora perguntando.
-    return ask && !given.size ? this.gitOnline(args, timeoutMs, ask, onOutput) : result;
-  }
-
-  private git(args: string[], timeoutMs = LOCAL_MS, more: { onOutput?: (output: string) => void; env?: Record<string, string> } = {}): Promise<RunResult> {
-    return run("git", args, { cwd: this.root, timeoutMs, onOutput: more.onOutput, env: { ...QUIET_ENV, ...more.env } });
-  }
-
-  /** As pastas com o package.json de cada app: a dele, ou a mais próxima acima. */
-  private packages(): string[] {
-    const found = this.apps.flatMap(({ cwd }) => {
-      for (let folder = path.resolve(cwd); isInside(folder, this.root); folder = path.dirname(folder)) {
-        if (fs.existsSync(path.join(folder, "package.json"))) return [folder];
-      }
-      return [];
-    });
-    return [...new Set(found)];
-  }
-
-  private enqueue<T>(work: () => Promise<T>): Promise<T> {
-    const result = this.queue.then(work);
-    this.queue = result.catch(() => {});
-    return result;
-  }
-}
-
-class StepFailure extends Error {
-  readonly problem: RepoProblem;
-  constructor(problem: RepoProblem) {
-    super(problem.text);
-    this.problem = problem;
-  }
-}
-
-const adder = (sync: RepoSync) => (title: string, command: string): SyncStep => {
-  const step: SyncStep = { title, command, status: "waiting", output: "" };
-  sync.steps.push(step);
-  return step;
-};
-
-function isInside(folder: string, root: string): boolean {
-  const relative = path.relative(root, folder);
-  return relative === "" || (relative !== ".." && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative));
-}
-
-function scriptsOf(folder: string): Record<string, unknown> {
-  try {
-    return JSON.parse(fs.readFileSync(path.join(folder, "package.json"), "utf8")).scripts ?? {};
-  } catch {
-    return {};
-  }
-}
-
-/** Pelo arquivo que cada um deixa, na pasta do app ou acima dela. */
-function managerOf(folder: string, root: string): "npm" | "pnpm" | "yarn" {
-  for (let current = folder; isInside(current, root); current = path.dirname(current)) {
-    const has = (name: string) => fs.existsSync(path.join(current, name));
-    if (has("package-lock.json")) return "npm";
-    if (has("pnpm-lock.yaml")) return "pnpm";
-    if (has("yarn.lock")) return "yarn";
-  }
-  return "npm";
 }
