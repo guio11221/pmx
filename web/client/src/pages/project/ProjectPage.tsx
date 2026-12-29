@@ -14,6 +14,7 @@ import { Empty, Panel, Waiting } from "@/components/Panel.tsx";
 import { Segmented } from "@/components/Segmented.tsx";
 import { Stat } from "@/components/Stat.tsx";
 import { StatusLabel } from "@/components/Status.tsx";
+import { canDo } from "@/lib/access.ts";
 import { isActive } from "@/lib/appStatus.ts";
 import { count, megabytes, percent, plural, splitKey } from "@/lib/format.ts";
 import { placedRepos, releaseOf, siteOf, stateOf } from "@/lib/repos.ts";
@@ -76,22 +77,24 @@ export function ProjectPage({ machine, project, tab, log, targets, opened }: { m
   const shown = sortRows(rows, sorting);
   const selected = shown.filter((row) => marked.has(row.id));
   const select = (ids: string[], on: boolean) => setMarked((old) => new Set(on ? [...old, ...ids] : [...old].filter((id) => !ids.includes(id))));
+  const operates = canDo(machine, "operate", project);
+  const wholeServer = canDo(machine, "full");
   const head = (
     <>
       <PageHead trail={[{ label: machine.name, href: serverPath(machine.id) }]} title={project} state={<StatusLabel kind={off ? "off" : attention.length ? "bad" : running.length === rows.length ? "ok" : "off"}>{off ? "desligado" : attention.length ? "precisa de atenção" : running.length === rows.length ? "tudo rodando" : `${running.length} de ${rows.length} rodando`}</StatusLabel>} note={`${plural(rows.length, "app", "apps")}${synced ? ` · em dia com o ${siteOf(repos[0]!.repo)}` : ""}`}>
-        {running.length < rows.length && <button type="button" disabled={off} onClick={() => start(rows)}><Icon name="start" />Iniciar os parados</button>}
-        {running.length > 0 && <button type="button" onClick={() => restart(rows.filter((r) => isActive(r.app)))}><Icon name="restart" />Reiniciar</button>}
-        {running.length > 0 && <button type="button" onClick={() => stop(rows)}><Icon name="stop" />Parar</button>}
-        <Menu label={`Ações de ${project}`} items={[
+        {operates && running.length < rows.length && <button type="button" disabled={off} onClick={() => start(rows)}><Icon name="start" />Iniciar os parados</button>}
+        {operates && running.length > 0 && <button type="button" onClick={() => restart(rows.filter((r) => isActive(r.app)))}><Icon name="restart" />Reiniciar</button>}
+        {operates && running.length > 0 && <button type="button" onClick={() => stop(rows)}><Icon name="stop" />Parar</button>}
+        {(repo || wholeServer) && <Menu label={`Ações de ${project}`} items={[
           repo && { label: `Sincronizar com o ${siteOf(repo)}`, icon: "sync" as const, onSelect: () => openSync({ machine, repo }) },
           repo && machine.terminal?.projects && { label: "Trocar de ramo", icon: "restart" as const, onSelect: () => openSync({ machine, repo }, true) },
           ...machine.databases.filter((db) => db.apps.some((key) => isInProject(key, project))).map((db) => ({ label: `Banco ${db.name}`, icon: "database" as const, onSelect: () => { location.hash = databasePath(machine.id, db.id); } })),
-          { label: "Remover o projeto", icon: "trash" as const, danger: true, disabled: off, onSelect: () => setRemoving(true) },
-        ]} />
+          wholeServer && { label: "Remover o projeto", icon: "trash" as const, danger: true, disabled: off, onSelect: () => setRemoving(true) },
+        ]} />}
       </PageHead>
       {removing && <RemoveProjectDialog machine={machine} project={project} onClose={() => setRemoving(false)} />}
       <nav className="tabs" aria-label={`Telas de ${project}`}>
-        {PROJECT_PAGES.map((page) => <a key={page} href={projectPath(machine.id, project, page)} aria-current={tab === page ? "page" : undefined}>{TABS[page]}</a>)}
+        {PROJECT_PAGES.filter((page) => page !== "env" || wholeServer).map((page) => <a key={page} href={projectPath(machine.id, project, page)} aria-current={tab === page ? "page" : undefined}>{TABS[page]}</a>)}
       </nav>
       <OffNotice machines={[machine]} />
     </>

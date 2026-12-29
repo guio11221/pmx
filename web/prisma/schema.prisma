@@ -24,10 +24,50 @@ model User {
   /// SHA-256 dos códigos de recuperação que ainda não foram usados.
   recoveryHashes  String[]    @default([])
   createdAt       DateTime    @default(now()) @db.Timestamptz
+  /// Quem convidou esta pessoa, e de quem são os servidores que ela vê. Vazio na conta dona.
+  ownerId         String?     @db.Uuid
+  owner           User?       @relation("Team", fields: [ownerId], references: [id], onDelete: Cascade)
+  team            User[]      @relation("Team")
+  grants          Grant[]
+  invites         Invite[]
   sessions        Session[]
   machines        Machine[]
   alerts          Alerts?
   limits          LimitRule[]
+
+  @@index([ownerId])
+}
+
+/// O que uma pessoa convidada pode, e onde.
+model Grant {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Vazio: todos os servidores. Remover um servidor apaga a permissão dele, e nunca a deixa vazia.
+  machineId String?  @db.Uuid
+  machine   Machine? @relation(fields: [machineId], references: [id], onDelete: Cascade)
+  /// Vazio: o servidor inteiro.
+  project   String?
+  /// "view", "operate", "manage" ou "full".
+  level     String
+
+  @@index([userId])
+}
+
+/// Um convite que ainda não foi aceito.
+model Invite {
+  id        String   @id @default(uuid()) @db.Uuid
+  ownerId   String   @db.Uuid
+  owner     User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  email     String
+  /// SHA-256 do que está no link.
+  tokenHash String   @unique
+  /// As permissões que a pessoa recebe ao aceitar.
+  grants    Json
+  expiresAt DateTime @db.Timestamptz
+  createdAt DateTime @default(now()) @db.Timestamptz
+
+  @@unique([ownerId, email])
 }
 
 /// Um login aberto em um navegador.
@@ -66,6 +106,7 @@ model Machine {
   releases   Release[]
   usage      MachineMetric[]
   limits     LimitRule[]
+  grants     Grant[]
 
   @@index([userId])
 }

@@ -26,6 +26,7 @@ import { issueRoutes } from "./routes/issues.ts";
 import { limitRoutes } from "./routes/limits.ts";
 import { machineRoutes } from "./routes/machines.ts";
 import { releaseRoutes } from "./routes/releases.ts";
+import { teamRoutes } from "./routes/team.ts";
 import { uptimeRoutes } from "./routes/uptime.ts";
 
 /** A página já compilada pelo Vite. */
@@ -66,6 +67,7 @@ export async function createServer(config: Config, logger: FastifyServerOptions[
   activityRoutes(app, db);
   alertRoutes(app, db, notifier);
   limitRoutes(app, db, limits);
+  teamRoutes(app, db, hub, config.publicUrl);
   releaseRoutes(app, releases, hub);
   app.get("/agent", { websocket: true }, (socket, request) => hub.addAgent(socket, request.ip));
   app.get("/live", { websocket: true }, (socket, request) => hub.addPage(socket, request.session!));

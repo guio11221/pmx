@@ -13,6 +13,11 @@ interface Credentials {
 
 /** Entrar ou, em um painel novo, criar a primeira conta. */
 export function SignIn({ setup, onDone }: { setup: boolean; onDone: (session: SessionInfo) => void }): ReactNode {
+  return <Entry>{setup ? <SetupForm onDone={onDone} /> : <LoginForm onDone={onDone} />}</Entry>;
+}
+
+/** A moldura das telas de antes do painel. */
+export function Entry({ children }: { children: ReactNode }): ReactNode {
   return (
     <div className="entry">
       <aside className="entry-brand">
@@ -20,7 +25,7 @@ export function SignIn({ setup, onDone }: { setup: boolean; onDone: (session: Se
         <LogoArt />
         <p className="entry-title">Seus servidores e apps, sob controle.</p>
       </aside>
-      <main className="entry-form">{setup ? <SetupForm onDone={onDone} /> : <LoginForm onDone={onDone} />}</main>
+      <main className="entry-form">{children}</main>
     </div>
   );
 }

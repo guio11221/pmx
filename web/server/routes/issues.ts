@@ -1,5 +1,7 @@
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyRequest } from "fastify";
+import type { Level } from "../../shared/access.ts";
 import type { IssueDetail, IssueInfo, IssueStatus } from "../../shared/api.ts";
+import { appsOf } from "../auth/Viewer.ts";
 import type { Database } from "../database.ts";
 import type { Issue } from "../generated/client.ts";
 import { HttpError } from "../http/HttpError.ts";
@@ -11,13 +13,15 @@ const STATUSES: IssueStatus[] = ["open", "resolved", "ignored"];
 
 /** Problemas: a lista, os detalhes e a mudança de situação. */
 export function issueRoutes(app: FastifyInstance, db: Database, hub: Hub): void {
+  const within = async (request: FastifyRequest, level: Level) => ({ in: (await appsOf(db, request.session!.viewer, level)).map(({ id }) => id) });
+
   app.get<{ Querystring: { status: IssueStatus } }>(
     "/api/issues",
     { schema: { querystring: { type: "object", required: ["status"], properties: { status: { enum: STATUSES } } } } },
     async (request): Promise<IssueInfo[]> => {
       const since = new Date(Date.now() - DAY_MS);
       const issues = await db.issue.findMany({
-        where: { status: request.query.status, app: { machine: { userId: request.session!.user.id } } },
+        where: { status: request.query.status, appId: await within(request, "view") },
         omit: { stack: true, before: true },
         include: { app: true, hours: { where: { at: { gte: since } } } },
         orderBy: { lastSeenAt: "desc" },
@@ -33,7 +37,7 @@ export function issueRoutes(app: FastifyInstance, db: Database, hub: Hub): void 
     async (request): Promise<IssueDetail> => {
       const since = new Date(Date.now() - DAY_MS);
       const issue = await db.issue.findFirst({
-        where: { id: request.params.id, app: { machine: { userId: request.session!.user.id } } },
+        where: { id: request.params.id, appId: await within(request, "view") },
         include: { app: true, hours: { where: { at: { gte: since } } } },
       });
       if (!issue) throw new HttpError(404, "Problema não encontrado.");
@@ -53,9 +57,8 @@ export function issueRoutes(app: FastifyInstance, db: Database, hub: Hub): void 
     },
     async (request) => {
       const { ids, status } = request.body;
-      const userId = request.session!.user.id;
-      await db.issue.updateMany({ where: { id: { in: ids }, app: { machine: { userId } } }, data: { status } });
-      hub.issuesChanged(userId);
+      await db.issue.updateMany({ where: { id: { in: ids }, appId: await within(request, "operate") }, data: { status } });
+      hub.issuesChanged(request.session!.viewer.accountId);
       return {};
     },
   );

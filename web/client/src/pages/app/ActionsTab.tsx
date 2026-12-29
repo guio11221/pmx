@@ -3,6 +3,7 @@ import { AppCommands } from "@/components/AppCommands.tsx";
 import { shortMs } from "@/components/MetricGrid.tsx";
 import { Panel } from "@/components/Panel.tsx";
 import { Table } from "@/components/Table.tsx";
+import { canDo } from "@/lib/access.ts";
 import { download, fileTime } from "@/lib/download.ts";
 import { percent, splitKey } from "@/lib/format.ts";
 import { summarizeCpu, summarizeMemory, type ProfileSummary } from "@/lib/profile.ts";
@@ -26,7 +27,7 @@ export function ActionsTab(placed: PlacedApp): ReactNode {
         {inside.actions.length > 0 ? <AppCommands {...placed} /> : <p className="muted">Este app ainda não registrou nenhuma ação. Ponha no código dele:</p>}
         {!inside.actions.length && <pre className="output">{EXAMPLE}</pre>}
       </Panel>
-      <Profiles {...placed} />
+      {canDo(placed.machine, "manage", placed.app.key) && <Profiles {...placed} />}
     </>
   );
 }

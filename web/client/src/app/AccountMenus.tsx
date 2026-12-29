@@ -1,14 +1,13 @@
 import type { ReactNode } from "react";
 import { Icon } from "@/components/Icon.tsx";
 import { Segmented } from "@/components/Segmented.tsx";
-import { plural } from "@/lib/format.ts";
+import { initials, plural } from "@/lib/format.ts";
 import { setTheme, THEMES, useTheme } from "@/lib/theme.ts";
 import { usePanel } from "@/live/PanelContext.ts";
 import { Attention, findAttention } from "@/pages/overview/Attention.tsx";
 import { Flyout } from "./Flyout.tsx";
 
 const MAX_PENDING = 6;
-const initials = (name: string): string => name.trim().split(/\s+/).slice(0, 2).map((word) => word[0]).join("").toUpperCase();
 
 /** O que precisa de alguém, à mão em qualquer tela. */
 export function Pending(): ReactNode {
@@ -34,6 +33,7 @@ export function UserMenu({ onSignOut }: { onSignOut: () => void }): ReactNode {
       <div className="flyout-row"><span className="muted">Tema</span><Segmented label="Tema" options={THEMES} value={theme} onChange={setTheme} /></div>
       <nav className="flyout-links" aria-label="Sua conta">
         <a href="#/account"><Icon name="user" />Conta e senha</a>
+        {user.owner && <a href="#/team"><Icon name="users" />Equipe</a>}
         <button type="button" data-closes onClick={onSignOut}><Icon name="exit" />Sair</button>
       </nav>
     </Flyout>

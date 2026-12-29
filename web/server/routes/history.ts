@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import type { AppEvent } from "../../../src/shared/protocol.ts";
 import type { History, HistoryRange, MachineHistory } from "../../shared/api.ts";
+import { accessOf, appsOf, can, visibleRelease } from "../auth/Viewer.ts";
 import type { Database } from "../database.ts";
 import { toInfo } from "../live/ReleaseWatcher.ts";
 
@@ -27,7 +28,8 @@ export function historyRoutes(app: FastifyInstance, db: Database): void {
       const to = Date.now();
       const from = new Date(to - period * 1000);
       const result: History = { from: from.getTime(), to, stepMs: step * 1000, points: [], events: [], releases: [] };
-      const found = await db.app.findFirst({ where: { key, machineId: request.params.id, machine: { userId: request.session!.user.id } } });
+      const { viewer } = request.session!;
+      const [found] = await appsOf(db, viewer, "view", { key, machineId: request.params.id });
       if (!found) return result;
 
       const [rows, events, releases] = await Promise.all([
@@ -45,7 +47,7 @@ export function historyRoutes(app: FastifyInstance, db: Database): void {
         heapMax: r.heapMax === null ? undefined : Number(r.heapMax), loopDelayMax: r.loopDelayMax ?? undefined, perMinute: r.perMinute ?? undefined, p95Max: r.p95Max ?? undefined,
       }));
       result.events = events.reverse().map((e) => ({ app: key, at: e.at.getTime(), type: e.type as AppEvent["type"], detail: e.detail ?? undefined }));
-      result.releases = releases.map(toInfo);
+      result.releases = releases.map((release) => visibleRelease(toInfo(release), (app) => can(viewer, "view", request.params.id, app)));
       return result;
     },
   );
@@ -58,11 +60,13 @@ export function historyRoutes(app: FastifyInstance, db: Database): void {
       const { period, step } = RANGES[request.query.range];
       const to = Date.now();
       const from = new Date(to - period * 1000);
+      const { viewer } = request.session!;
+      if (!accessOf(viewer, request.params.id)) return { from: from.getTime(), to, stepMs: step * 1000, points: [] };
       const rows = await db.$queryRaw<Array<{ at: Date; cpuAverage: number; cpuMax: number; memoryMax: bigint; memoryTotal: bigint; diskMax: number | null }>>`
         SELECT date_bin(make_interval(secs => ${step}::int), u."at", 'epoch'::timestamptz) AS "at",
                avg(u."cpuAverage") AS "cpuAverage", max(u."cpuMax") AS "cpuMax", max(u."memoryMax") AS "memoryMax", max(u."memoryTotal") AS "memoryTotal", max(u."diskMax") AS "diskMax"
         FROM "MachineMetric" u JOIN "Machine" m ON m."id" = u."machineId"
-        WHERE m."id" = ${request.params.id}::uuid AND m."userId" = ${request.session!.user.id}::uuid AND u."at" >= ${from}
+        WHERE m."id" = ${request.params.id}::uuid AND m."userId" = ${viewer.accountId}::uuid AND u."at" >= ${from}
         GROUP BY 1 ORDER BY 1`;
       const points = rows.map((r) => ({ at: r.at.getTime(), cpuAverage: r.cpuAverage, cpuMax: r.cpuMax, memoryMax: Number(r.memoryMax), memoryTotal: Number(r.memoryTotal), diskMax: r.diskMax ?? undefined }));
       return { from: from.getTime(), to, stepMs: step * 1000, points };

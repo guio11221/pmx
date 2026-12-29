@@ -6,7 +6,7 @@ import { appPath, databasePath, projectPath, serverPath } from "@/lib/route.ts";
 import { splitKey } from "@/lib/format.ts";
 import { placedApps } from "@/lib/target.ts";
 import { usePanel } from "@/live/PanelContext.ts";
-import { MENU } from "./menu.ts";
+import { menuFor } from "./menu.ts";
 
 interface Choice {
   group: string;
@@ -20,7 +20,8 @@ const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toL
 
 /** Vai direto a um app ou a uma tela, só pelo teclado. */
 export function CommandPalette({ onClose }: { onClose: () => void }): ReactNode {
-  const { machines } = usePanel();
+  const panel = usePanel();
+  const { machines } = panel;
   const [text, setText] = useState("");
   const [position, setPosition] = useState(0);
   const all: Choice[] = [
@@ -30,7 +31,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }): ReactNode 
     ...machines.flatMap((m) => [...new Set(m.apps.map((a) => splitKey(a.key).project))].map((project) => ({ group: "Projetos", href: projectPath(m.id, project), label: project, note: m.name, mark: <Icon name="apps" /> }))),
     ...machines.map(({ id, name }) => ({ group: "Servidores", href: serverPath(id), label: name, note: "", mark: <Icon name="servers" /> })),
     ...machines.flatMap((m) => m.databases.map((db) => ({ group: "Bancos de dados", href: databasePath(m.id, db.id), label: db.name, note: m.name, mark: <Icon name="database" /> }))),
-    ...MENU.map(({ page, icon, label }) => ({ group: "Telas", href: `#/${page}`, label, note: "", mark: <Icon name={icon} /> })),
+    ...menuFor(panel).flatMap(({ items }) => items).map(({ page, icon, label }) => ({ group: "Telas", href: `#/${page}`, label, note: "", mark: <Icon name={icon} /> })),
     { group: "Telas", href: "#/account", label: "Sua conta", note: "", mark: <Icon name="user" /> },
   ];
   const words = plain(text).split(/\s+/).filter(Boolean);

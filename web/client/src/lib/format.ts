@@ -39,3 +39,6 @@ export const count = (value: number): string => value.toLocaleString("pt-BR", { 
 export const ago = (at: number): string => `há ${duration(Date.now() - at)}`;
 export const plural = (n: number, one: string, many: string): string => `${count(n)} ${n === 1 ? one : many}`;
 export const milliseconds = (ms: number): string => (ms >= 1000 ? `${(ms / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} s` : `${Math.round(ms)} ms`);
+
+/** As letras no lugar de uma foto. */
+export const initials = (name: string): string => name.trim().split(/\s+/).slice(0, 2).map((word) => word[0]).join("").toUpperCase();

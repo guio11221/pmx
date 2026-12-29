@@ -6,6 +6,7 @@ import { Highlight } from "@/components/Highlight.tsx";
 import { Icon } from "@/components/Icon.tsx";
 import { Empty, Panel, Waiting } from "@/components/Panel.tsx";
 import { Table } from "@/components/Table.tsx";
+import { canDo } from "@/lib/access.ts";
 import { download, fileTime } from "@/lib/download.ts";
 import { dateTime, plural, splitKey } from "@/lib/format.ts";
 import { bytes } from "@/lib/files.ts";
@@ -123,7 +124,8 @@ export function LogFiles({ targets, labels }: { targets: LogTarget[]; labels: Re
   const isPlace = (p: PlacedApp, t: LogTarget) => p.machine.id === t.machineId && p.app.key === t.key;
   /** Um PMX antigo só sabe limpar tudo. */
   const canLimit = (t: LogTarget) => machines.find((m) => m.id === t.machineId)?.terminal?.logs === true;
-  const limitable = targets.filter(canLimit);
+  const canManage = (t: LogTarget) => machines.some((m) => m.id === t.machineId && canDo(m, "manage", t.key));
+  const limitable = targets.filter((t) => canManage(t) && canLimit(t));
   // O que ocupa mais vem antes.
   const groups = targets.map((target) => {
     const own = (files ?? []).filter((f) => targetId(f.target) === targetId(target)).map((f) => f.file);
@@ -157,7 +159,7 @@ export function LogFiles({ targets, labels }: { targets: LogTarget[]; labels: Re
           );
         })}
       </Panel>
-      <Panel title="Arquivos" amount={files && bytes(sizeOf(files))} tools={(
+      <Panel title="Arquivos" amount={files && bytes(sizeOf(files))} tools={targets.some(canManage) && (
         <div className="buttons">
           <button type="button" disabled={!limitable.length} title={limitable.length ? undefined : "Atualize o PMX do servidor para mudar isto"} onClick={() => setLimiting(limitable)}>Quanto guardar</button>
           <button type="button" className="danger" disabled={!placed.length || placed.some((p) => !p.app.settings)} onClick={() => void clear(placed)}>Limpar logs</button>
@@ -170,15 +172,15 @@ export function LogFiles({ targets, labels }: { targets: LogTarget[]; labels: Re
               <Icon name="chevron" /><b>{nameOf(target)}</b><span className="muted">{plural(own.length, "arquivo", "arquivos")}</span>
               <span className="log-size"><i style={{ width: `${(size / groups[0]!.size) * 100}%` }} /></span><span>{bytes(size)}</span>
             </summary>
-            <div className="buttons">
+            {canManage(target) && <div className="buttons">
               <button type="button" disabled={!canLimit(target)} onClick={() => setLimiting([target])}>Quanto guardar</button>
               <button type="button" className="danger" disabled={!placed.some((p) => isPlace(p, target) && p.app.settings)} onClick={() => void clear(placed.filter((p) => isPlace(p, target)))}>Limpar logs</button>
-            </div>
+            </div>}
             <Table titles={["Arquivo", "O que tem", "Tamanho", "Última linha", ""]} empty="" rows={own.map((file) => [
               <button type="button" className="link-button" onClick={() => setViewing({ target, file })}><code>{file.name}</code></button>, file.source === "error" ? "erros" : "saída normal", bytes(file.sizeBytes), <time>{dateTime(file.modifiedAt)}</time>,
               <div className="file-actions">
                 <button type="button" className="link-button" disabled={Boolean(downloading)} onClick={() => void save(target, file.name)}>{downloading === `${targetId(target)} ${file.name}` ? "Baixando…" : "Baixar"}</button>
-                {canLimit(target) && <button type="button" className="link-button bad" onClick={() => void remove(target, file.name)}>{/\.\d+$/.test(file.name) ? "Apagar" : "Esvaziar"}</button>}
+                {canManage(target) && canLimit(target) && <button type="button" className="link-button bad" onClick={() => void remove(target, file.name)}>{/\.\d+$/.test(file.name) ? "Apagar" : "Esvaziar"}</button>}
               </div>,
             ])} />
           </details>

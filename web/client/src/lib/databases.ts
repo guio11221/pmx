@@ -1,5 +1,6 @@
 import type { DatabaseJob, DatabaseRequest, DatabaseResult, LinkDatabase } from "@pmx/link.ts";
 import type { MachineInfo } from "@web/api.ts";
+import { canDo, NO_SERVER_ACCESS } from "./access.ts";
 import { bytes } from "./files.ts";
 import { duration } from "./format.ts";
 
@@ -7,7 +8,9 @@ import { duration } from "./format.ts";
 export type AskDatabase = <T = void>(machineId: string, request: DatabaseRequest) => Promise<T>;
 
 /** Por que não dá para cuidar dos bancos desta máquina. */
-export function whyNoDatabases({ online, terminal }: MachineInfo): { text: string; command?: string } | undefined {
+export function whyNoDatabases(machine: MachineInfo): { text: string; command?: string } | undefined {
+  const { online, terminal } = machine;
+  if (!canDo(machine, "full")) return { text: NO_SERVER_ACCESS };
   if (!online) return { text: "Este servidor está desconectado." };
   if (!terminal?.databases) return { text: "O PMX deste servidor é de uma versão anterior. Na pasta dele, rode npm run build e depois o comando abaixo. Os apps não param.", command: "pmx link --terminal" };
   if (!terminal.enabled) return { text: "O acesso aos bancos ainda não foi liberado. Por segurança, isso só se faz no próprio servidor, uma vez:", command: "pmx link --terminal" };

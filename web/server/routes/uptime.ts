@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import type { AppEvent } from "../../../src/shared/protocol.ts";
 import type { AppUptime, Outage } from "../../shared/api.ts";
+import { appsOf } from "../auth/Viewer.ts";
 import type { Database } from "../database.ts";
 import { findOutages } from "../live/outages.ts";
 
@@ -20,8 +21,9 @@ export function uptimeRoutes(app: FastifyInstance, db: Database): void {
     async (request): Promise<AppUptime[]> => {
       const { days, machineId, key } = request.query;
       const from = new Date((Math.floor(Date.now() / HOUR_MS) - days * 24 + 1) * HOUR_MS);
+      const own = await appsOf(db, request.session!.viewer, "view", { machineId, key });
       const apps = await db.app.findMany({
-        where: { machineId, key, machine: { userId: request.session!.user.id } },
+        where: { id: { in: own.map((a) => a.id) } },
         include: { uptime: { where: { at: { gte: from } }, orderBy: { at: "asc" } } },
       });
       return apps.map((a) => ({ machineId: a.machineId, key: a.key, hours: a.uptime.map((h) => ({ at: h.at.getTime(), up: h.upSeconds, down: h.downSeconds })) }));
@@ -33,8 +35,10 @@ export function uptimeRoutes(app: FastifyInstance, db: Database): void {
     { schema: { querystring: { type: "object", required: ["machineId", "key"], properties: target } } },
     async (request): Promise<Outage[]> => {
       const { machineId, key } = request.query;
+      const [own] = await appsOf(db, request.session!.viewer, "view", { machineId, key });
+      if (!own) return [];
       const events = await db.event.findMany({
-        where: { at: { gte: new Date(Date.now() - KEEP_DAYS * DAY_MS) }, app: { machineId, key, machine: { userId: request.session!.user.id } } },
+        where: { at: { gte: new Date(Date.now() - KEEP_DAYS * DAY_MS) }, appId: own.id },
         orderBy: { at: "desc" },
         take: MAX_EVENTS,
       });

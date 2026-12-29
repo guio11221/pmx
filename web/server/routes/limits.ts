@@ -1,5 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { MAX_LIMIT_MINUTES, type LimitMetric, type LimitRule } from "../../shared/api.ts";
+import { requireOwner } from "../auth/Viewer.ts";
 import type { Database } from "../database.ts";
 import { HttpError } from "../http/HttpError.ts";
 import type { LimitWatcher } from "../live/LimitWatcher.ts";
@@ -10,7 +11,7 @@ const HIGHEST: Record<LimitMetric, number> = { cpu: 100, memory: 1024 * 1024, la
 
 /** Os limites de consumo que geram aviso. */
 export function limitRoutes(app: FastifyInstance, db: Database, watcher: LimitWatcher): void {
-  app.get("/api/limits", (request): Promise<LimitRule[]> => watcher.rulesOf(request.session!.user.id));
+  app.get("/api/limits", async (request): Promise<LimitRule[]> => watcher.rulesOf(requireOwner(request)));
 
   app.put<{ Body: LimitRule[] }>(
     "/api/limits",
@@ -29,8 +30,8 @@ export function limitRoutes(app: FastifyInstance, db: Database, watcher: LimitWa
       },
     },
     async (request): Promise<LimitRule[]> => {
+      const userId = requireOwner(request);
       const rules = request.body;
-      const userId = request.session!.user.id;
       const ids = new Set<string>();
       for (const { metric, max, machineId, key } of rules) {
         if (max > HIGHEST[metric]) throw new HttpError(400, `O maior limite dessa medida é ${HIGHEST[metric].toLocaleString("pt-BR")}.`);

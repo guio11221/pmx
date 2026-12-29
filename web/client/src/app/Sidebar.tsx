@@ -6,7 +6,7 @@ import type { Route } from "@/lib/route.ts";
 import { useSaved } from "@/lib/saved.ts";
 import { useMedia } from "@/lib/useMedia.ts";
 import { usePanel } from "@/live/PanelContext.ts";
-import { MENU_GROUPS } from "./menu.ts";
+import { menuFor } from "./menu.ts";
 import { ServerNav } from "./ServerNav.tsx";
 
 const isFolded = (value: unknown): value is boolean => typeof value === "boolean";
@@ -20,7 +20,8 @@ interface Props {
 
 /** As telas e os servidores, com os projetos deles. Pode ficar só com os ícones. No celular, abre inteiro por cima da página. */
 export function Sidebar({ route, open, onClose, onConnect }: Props): ReactNode {
-  const { issues } = usePanel();
+  const panel = usePanel();
+  const { issues, user } = panel;
   const [saved, setFolded] = useSaved("pmx-folded-menu", false, isFolded);
   const wide = useMedia("(min-width: 861px)");
   const folded = saved && wide;
@@ -54,7 +55,7 @@ export function Sidebar({ route, open, onClose, onConnect }: Props): ReactNode {
         {/* Na borda, no mesmo lugar com o menu aberto ou recolhido. */}
         {wide && <button type="button" className="fold-button" title={folded ? "Abrir o menu (Ctrl B)" : "Recolher o menu (Ctrl B)"} aria-label={folded ? "Abrir o menu" : "Recolher o menu"} aria-expanded={!folded} onClick={() => setFolded(!saved)}><Icon name="chevron" /></button>}
         <div className="sidebar-scroll" onScroll={hideTip}>
-          {MENU_GROUPS.map(({ title, items }) => (
+          {menuFor(panel).map(({ title, items }) => (
             <section key={title ?? ""} className="nav-group">
               {title && <h2 className={folded ? "sr-only" : undefined}>{title}</h2>}
               <ul>
@@ -69,7 +70,7 @@ export function Sidebar({ route, open, onClose, onConnect }: Props): ReactNode {
               </ul>
             </section>
           ))}
-          <ServerNav route={route} folded={folded} onConnect={onConnect} />
+          <ServerNav route={route} folded={folded} onConnect={user.owner ? onConnect : undefined} />
         </div>
         {folded && tip && <div className="nav-tip" style={{ top: tip.top }} aria-hidden="true">{tip.text}</div>}
       </nav>

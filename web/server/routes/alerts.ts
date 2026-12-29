@@ -1,5 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import type { AlertSettings } from "../../shared/api.ts";
+import { requireOwner } from "../auth/Viewer.ts";
 import type { Database } from "../database.ts";
 import { HttpError } from "../http/HttpError.ts";
 import { sendWebhook, type Notifier } from "../live/Notifier.ts";
@@ -8,7 +9,7 @@ const boolean = { type: "boolean" };
 
 /** O que avisar, para onde, e o envio de um teste. */
 export function alertRoutes(app: FastifyInstance, db: Database, notifier: Notifier): void {
-  app.get("/api/alerts", (request): Promise<AlertSettings> => notifier.settings(request.session!.user.id));
+  app.get("/api/alerts", async (request): Promise<AlertSettings> => notifier.settings(requireOwner(request)));
 
   app.put<{ Body: AlertSettings }>(
     "/api/alerts",
@@ -26,14 +27,14 @@ export function alertRoutes(app: FastifyInstance, db: Database, notifier: Notifi
     async (request): Promise<AlertSettings> => {
       const { webhookUrl, ...choices } = request.body;
       const data = { ...choices, webhookUrl: webhookUrl ? readUrl(webhookUrl) : null };
-      const userId = request.session!.user.id;
+      const userId = requireOwner(request);
       await db.alerts.upsert({ where: { userId }, create: { userId, ...data }, update: data });
       return notifier.settings(userId);
     },
   );
 
   app.post("/api/alerts/test", async (request) => {
-    const { webhookUrl } = await notifier.settings(request.session!.user.id);
+    const { webhookUrl } = await notifier.settings(requireOwner(request));
     if (!webhookUrl) throw new HttpError(400, "Salve o endereço do webhook antes de testar.");
     await sendWebhook(webhookUrl, "Teste do PMX: os avisos vão chegar aqui.").catch((e: Error) => {
       throw new HttpError(502, e.message);

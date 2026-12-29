@@ -15,7 +15,7 @@ const runningIn = (apps: PlacedApp[]): number => apps.filter(({ app }) => app.st
 const worstOf = (apps: PlacedApp[]): Kind => WORST_FIRST.find((kind) => apps.some(({ app }) => statusOf(app).kind === kind)) ?? "off";
 
 /** Os servidores, que abrem os projetos deles, que abrem os apps. */
-export function ServerNav({ route, folded, onConnect }: { route: Route; folded: boolean; onConnect: () => void }): ReactNode {
+export function ServerNav({ route, folded, onConnect }: { route: Route; folded: boolean; onConnect?: () => void }): ReactNode {
   const { machines } = usePanel();
   // Fica aberto só o caminho até a tela atual. O que a pessoa abre ou fecha vale até ela ir para outro projeto ou servidor.
   const place = placeOf(route);
@@ -25,7 +25,7 @@ export function ServerNav({ route, folded, onConnect }: { route: Route; folded: 
   const isOpen = (id: string) => chosen[id] ?? `${place} `.startsWith(`${id} `);
   const onToggle = (id: string) => setManual({ place, open: { ...chosen, [id]: !isOpen(id) } });
   if (!machines.length) return null;
-  const connect = <button type="button" className="icon-button" data-name="Conectar servidor" aria-label="Conectar servidor" title={folded ? undefined : "Conectar servidor"} onClick={onConnect}><Icon name="plus" /></button>;
+  const connect = onConnect && <button type="button" className="icon-button" data-name="Conectar servidor" aria-label="Conectar servidor" title={folded ? undefined : "Conectar servidor"} onClick={onConnect}><Icon name="plus" /></button>;
   return (
     <section className="sidebar-servers">
       <div className="nav-heading"><h2 className={folded ? "sr-only" : undefined}>Servidores</h2>{!folded && connect}</div>

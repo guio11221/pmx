@@ -5,6 +5,7 @@ import { Icon } from "@/components/Icon.tsx";
 import { Menu } from "@/components/Menu.tsx";
 import { offText } from "@/components/OffNotice.tsx";
 import { Status } from "@/components/Status.tsx";
+import { canDo } from "@/lib/access.ts";
 import { ago, count, duration, megabytes, percent, plural, splitKey } from "@/lib/format.ts";
 import { describeLimit } from "@/lib/limits.ts";
 import { appPath, serverPath } from "@/lib/route.ts";
@@ -42,7 +43,7 @@ export function ServerBlock({ machine, rows, opened }: { machine: MachineInfo; r
           <tbody>{rows.map((row) => <AppRow key={row.id} row={row} opened={opened === row.id} />)}</tbody>
         </table>
       )}
-      {working && !apps.length && <p className="server-note">Nenhum app neste servidor ainda.<button type="button" onClick={() => openNewProject(machine.id)}><Icon name="plus" />Novo projeto</button></p>}
+      {working && !apps.length && <p className="server-note">Nenhum app neste servidor ainda.{canDo(machine, "full") && <button type="button" onClick={() => openNewProject(machine.id)}><Icon name="plus" />Novo projeto</button>}</p>}
     </section>
   );
 }
@@ -82,7 +83,8 @@ function AppRow({ row, opened }: { row: Row; opened: boolean }): ReactNode {
 function ServerMenu({ machine }: { machine: MachineInfo }): ReactNode {
   const [dialog, setDialog] = useState<"token" | "remove">();
   const { start, stop, restart } = useAppControls();
-  const { openTerminal, openNewProject } = usePanel();
+  const { openTerminal, openNewProject, user } = usePanel();
+  const operates = machine.apps.some((app) => canDo(machine, "operate", app.key));
   const placed = machine.apps.map((app) => ({ machine, app }));
   // Sem apps, ou com o PMX desligado, não há em que mexer.
   const idle = machine.apps.every((app) => app.off);
@@ -93,12 +95,12 @@ function ServerMenu({ machine }: { machine: MachineInfo }): ReactNode {
         machine.databases.length > 0 && { label: "Ver os bancos de dados", icon: "database", onSelect: () => { location.hash = "#/databases"; } },
         machine.terminal?.enabled && machine.terminal.files && { label: "Ver os arquivos", icon: "folder", onSelect: () => { location.hash = `#/files/${machine.id}`; } },
         machine.terminal?.enabled && { label: "Abrir terminal", icon: "terminal", onSelect: () => openTerminal(machine.id) },
-        machine.online && { label: "Novo projeto", icon: "plus", onSelect: () => openNewProject(machine.id) },
-        { label: "Iniciar os parados", icon: "start", disabled: idle, onSelect: () => start(placed) },
-        { label: "Reiniciar todos os apps", icon: "restart", disabled: idle, onSelect: () => restart(placed) },
-        { label: "Parar todos os apps", icon: "stop", disabled: idle, onSelect: () => stop(placed) },
-        { label: "Gerar outro token", icon: "key", onSelect: () => setDialog("token") },
-        { label: "Remover do painel", icon: "trash", danger: true, onSelect: () => setDialog("remove") },
+        machine.online && canDo(machine, "full") && { label: "Novo projeto", icon: "plus", onSelect: () => openNewProject(machine.id) },
+        operates && { label: "Iniciar os parados", icon: "start", disabled: idle, onSelect: () => start(placed) },
+        operates && { label: "Reiniciar todos os apps", icon: "restart", disabled: idle, onSelect: () => restart(placed) },
+        operates && { label: "Parar todos os apps", icon: "stop", disabled: idle, onSelect: () => stop(placed) },
+        user.owner && { label: "Gerar outro token", icon: "key", onSelect: () => setDialog("token") },
+        user.owner && { label: "Remover do painel", icon: "trash", danger: true, onSelect: () => setDialog("remove") },
       ]} />
       {dialog === "token" && <RenewToken machine={machine} onClose={() => setDialog(undefined)} />}
       {dialog === "remove" && <RemoveMachine machine={machine} onClose={() => setDialog(undefined)} />}
