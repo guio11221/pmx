@@ -26,10 +26,10 @@ test("VS Code: o comando abre a mesma pasta, sem nada que o terminal interprete"
 });
 
 test("VS Code: o palpite do endereço", () => {
-  assert.equal(guessSsh("root", "srv", "192.168.0.5", 1), "root@192.168.0.5");
-  assert.equal(guessSsh("root", "srv", "192.168.0.5", 2), "root@srv");
-  assert.equal(guessSsh("PC\\ana", "PC", "localhost", 1), "ana@PC");
-  assert.equal(guessSsh("root", undefined, "localhost", 1), "");
+  assert.equal(guessSsh("root", "192.168.0.5", 1), "root@192.168.0.5");
+  assert.equal(guessSsh("root", "192.168.0.5", 2), "root@");
+  assert.equal(guessSsh("PC\\ana", "localhost", 1), "ana@");
+  assert.equal(guessSsh(undefined, "localhost", 1), "");
 });
 
 test("VS Code: reconhece o projeto que está no próprio computador", () => {

@@ -237,14 +237,14 @@ Precisa do PMX desta versão no servidor. Em um mais antigo, atualize e rode `pm
 
 Em um projeto, o botão **Abrir no VS Code**, no topo, abre a mesma pasta no editor do seu computador, com as suas extensões. Também abre só o arquivo atual, na mesma linha. Funciona com o VS Code, o VS Code Insiders e o Cursor.
 
-Na primeira vez, o painel pede o endereço SSH do servidor, o mesmo do comando `ssh`, como `root@192.168.0.10`. Ele já vem com um palpite: confira antes de abrir. É preciso ter:
+Na primeira vez, o painel pede o endereço SSH do servidor, o mesmo do comando `ssh`, como `root@192.168.0.10`. Use o IP, ou um nome que o seu computador encontre. O usuário já vem preenchido: confira antes de abrir. É preciso ter:
 
 - o SSH liberado no servidor, com acesso a partir do seu computador;
 - a extensão **Remote - SSH** instalada no editor.
 
 A conexão é direta entre o seu computador e o servidor, sem passar pelo painel, que não vê a sua senha nem a sua chave. O endereço fica só neste navegador, e **Mudar o endereço ou o editor** o troca. Se o projeto está no próprio computador, use **O projeto está neste computador**, e nada disso é preciso. O painel já marca essa opção quando parece ser o caso.
 
-Se o VS Code mostrar **Falha ao estabelecer conexão**, o link funcionou, mas o SSH não. Teste o mesmo endereço com `ssh usuario@servidor` no seu terminal: se ali também falhar, o endereço está errado ou o servidor não aceita SSH.
+Se o VS Code mostrar **Falha ao estabelecer conexão**, o link funcionou, mas o SSH não. Teste o mesmo endereço com `ssh usuario@servidor` no seu terminal: se ali também falhar, o endereço está errado ou o servidor não aceita SSH. Se só o VS Code falhar, veja nas configurações dele se `remote.SSH.configFile` aponta para um arquivo que existe.
 
 Se o navegador não abrir o editor, use **Copiar o comando** e rode-o no terminal do seu computador. O que não foi salvo no painel não aparece no VS Code, e o que for salvo por lá não entra em **Versões anteriores**.
 

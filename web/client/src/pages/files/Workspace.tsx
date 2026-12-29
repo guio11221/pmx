@@ -85,7 +85,7 @@ export function Workspace({ machine, folder, file }: { machine: MachineInfo; fol
   /** O projeto ocupa a janela toda, sem o menu e a barra do painel. */
   const [full, setFull] = useSaved("pmx-ide-full", true, isFlag);
   /** O endereço SSH de cada servidor, visto deste computador. */
-  const [addresses, setAddresses] = useSaved<Record<string, string>>("pmx-ssh", {}, isAddresses);
+  const [addresses, setAddresses] = useSaved<Record<string, string>>("pmx-editor-address", {}, isAddresses);
   const [outside, setOutside] = useSaved<EditorId>("pmx-editor", "vscode", isEditor);
   /** O que abrir depois de dizer o endereço. */
   const [asking, setAsking] = useState<{ path: string; line?: number }>();
