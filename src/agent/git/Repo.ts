@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import type { LinkBranch, LinkCommit, LinkRepo, RepoProblem, RepoSync, SyncOptions, SyncStep } from "../../shared/link.ts";
@@ -49,6 +50,8 @@ export class Repo extends StepRunner {
   private release: Release | undefined;
   /** O repositório remoto não tem nada além do que a pessoa tirou ao voltar. */
   private held = false;
+  /** De quando era a última busca, depois da nossa. */
+  private fetchedAt = 0;
 
   constructor(root: string, answers: AnswerStore, releases: ReleaseStore, restart: Restart, onChange: () => void) {
     super(answers, onChange);
@@ -68,6 +71,17 @@ export class Repo extends StepRunner {
 
   get needsLogin(): boolean {
     return this.problem?.kind === "auth";
+  }
+
+  /** Alguém buscou as novidades por fora daqui, como com um git pull: o acesso pode ter sido resolvido. */
+  async fetchedOutside(): Promise<boolean> {
+    return !this.syncing && (await this.readFetchedAt()) !== this.fetchedAt;
+  }
+
+  /** O Git reescreve este arquivo a cada busca, mesmo sem novidades. */
+  private async readFetchedAt(): Promise<number> {
+    const { ok, stdout } = await this.git(["rev-parse", "--git-path", "FETCH_HEAD"]);
+    return (ok && fs.statSync(path.resolve(this.root, stdout.trim()), { throwIfNoEntry: false })?.mtimeMs) || 0;
   }
 
   /** Ausente se o ramo não está ligado a um repositório remoto: não há com o que comparar. */
@@ -100,6 +114,7 @@ export class Repo extends StepRunner {
       await this.readLocal();
       if (!online || !this.local) return;
       const { ok, output } = await this.gitOnline(["fetch", this.local.remoteName], CHECK_MS);
+      this.fetchedAt = await this.readFetchedAt();
       this.problem = ok ? undefined : explain(output, this.root);
       if (ok) this.checkedAt = Date.now();
       await this.readLocal();
@@ -128,6 +143,7 @@ export class Repo extends StepRunner {
 
   protected async settle({ problem }: RepoSync): Promise<void> {
     if (problem?.kind === "auth") this.problem = problem;
+    this.fetchedAt = await this.readFetchedAt();
     await this.readLocal();
   }
 

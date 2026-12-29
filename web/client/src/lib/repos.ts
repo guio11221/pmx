@@ -52,7 +52,7 @@ export function describeRepo(repo: LinkRepo, release?: ReleaseInfo): string {
   const site = siteOf(repo);
   switch (stateOf(repo, release)) {
     case "syncing": return repo.sync?.question ? "O Git está esperando uma resposta sua" : repo.sync?.undo ? "Voltando para a versão anterior…" : `Sincronizando com o ${site}…`;
-    case "login": return `O ${site} pediu acesso. Abra para conectar`;
+    case "login": return `Não deu para conferir: o PMX está sem acesso ao ${site}. Abra para conectar`;
     case "blocked": return repo.problem!.text.split("\n")[0]!;
     case "diverged": return `${plural(repo.behind, "commit novo", "commits novos")} no ${site} e ${plural(repo.ahead, "commit", "commits")} só neste servidor`;
     case "behind": return `${plural(repo.behind, "commit novo", "commits novos")} no ${site}`;

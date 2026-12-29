@@ -308,6 +308,25 @@ describe("git: sincronização", () => {
     assert.ok(!fs.existsSync(file));
   });
 
+  test("sem acesso, só insiste depois que alguém usa o Git na pasta", async () => {
+    isPrivate = true;
+    await watcher.handle(local, { type: "check" });
+    assert.equal(view()!.problem?.kind, "auth");
+    isPrivate = false;
+    // Uma pasta a mais faz ler tudo na hora, sem esperar os 30 segundos.
+    const extra = path.join(root, "extra");
+    const reread = async (folder: string) => {
+      fs.mkdirSync(folder);
+      const read = () => watcher.read([...apps(), { key: "loja/extra", cwd: folder, status: "online" } as LinkApp]);
+      read();
+      await until("fim da leitura", () => { read(); return !(watcher as unknown as { reading: boolean }).reading; });
+      return read().find((r) => r.root === local)!;
+    };
+    assert.equal((await reread(extra)).problem?.kind, "auth", "a nossa própria busca não conta");
+    await git(local, "pull", "-q");
+    assert.equal((await reread(`${extra}2`)).problem, undefined);
+  });
+
   test("com uma chave SSH, usa a do servidor e só pergunta a senha dela", async () => {
     // No lugar do ssh, um programa que pergunta como ele e roda o comando aqui mesmo.
     const ssh = path.join(root, "ssh.sh").replaceAll("\\", "/");

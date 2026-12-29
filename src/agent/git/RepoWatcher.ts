@@ -8,7 +8,7 @@ import { run } from "./run.ts";
 /** A pasta pode mudar a qualquer hora, por alguém no terminal. */
 const LOCAL_MS = 30_000;
 const REMOTE_MS = 5 * 60_000;
-/** Sem acesso, insistir não resolve: só a pessoa pode entrar. */
+/** Sem acesso, insistir não resolve: só a pessoa pode entrar. Se ela usar o Git nesta pasta, tenta na hora. */
 const NO_ACCESS_MS = 60 * 60_000;
 const FIND_MS = 20_000;
 
@@ -84,7 +84,7 @@ export class RepoWatcher {
       repo.apps = own.map(({ app }) => ({ key: app.key, cwd: app.cwd!, active: app.status !== "stopped" && app.status !== "finished" }));
       if (repo.syncing) return;
       const wait = repo.needsLogin ? NO_ACCESS_MS : REMOTE_MS;
-      const due = performance.now() - (this.askedAt.get(repo) ?? -Infinity) > wait;
+      const due = performance.now() - (this.askedAt.get(repo) ?? -Infinity) > wait || (repo.needsLogin && (await repo.fetchedOutside()));
       if (due) this.askedAt.set(repo, performance.now());
       await repo.check(due);
     }));
