@@ -23,7 +23,8 @@ function setTabs(machineId: string, paths: string[]): void {
 export const editorStates = new Map<string, { state: unknown; scrollTop: number }>();
 
 export const fileId = (machineId: string, path: string): string => `${machineId} ${path}`;
-export const openTabs = (machineId: string): string[] => tabs.get(machineId) ?? [];
+/** `project`: só os arquivos desta pasta. */
+export const openTabs = (machineId: string, project?: string): string[] => (tabs.get(machineId) ?? []).filter((path) => project === undefined || isUnder(path, project));
 
 export function openTab(machineId: string, path: string): void {
   const open = openTabs(machineId);
@@ -36,12 +37,11 @@ export function hasTab(id: string): boolean {
   return openTabs(id.slice(0, at)).includes(id.slice(at + 1));
 }
 
-/** Fecha a aba e esquece o que não foi salvo. Devolve a que fica no lugar dela, se houver. */
-export function closeTab(machineId: string, path: string): string | undefined {
-  const open = openTabs(machineId);
-  const at = open.indexOf(path);
-  const rest = open.filter((p) => p !== path);
-  setTabs(machineId, rest);
+/** Fecha a aba e esquece o que não foi salvo. Devolve a que fica no lugar dela, se houver, no mesmo `project`. */
+export function closeTab(machineId: string, path: string, project?: string): string | undefined {
+  const at = openTabs(machineId, project).indexOf(path);
+  setTabs(machineId, openTabs(machineId).filter((p) => p !== path));
+  const rest = openTabs(machineId, project);
   forget(fileId(machineId, path));
   return at < 0 ? undefined : rest[Math.min(at, rest.length - 1)];
 }

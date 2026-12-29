@@ -8,11 +8,11 @@ import { Menu, type MenuItem } from "@/components/Menu.tsx";
 import { isActive } from "@/lib/appStatus.ts";
 import { definitionsIn, marksOf } from "@/lib/codeSearch.ts";
 import { copyText } from "@/lib/copy.ts";
-import { appFolders, crumbsOf, downloadFile, drafts, fromEditor, joinPath, splitPath, uploadFile } from "@/lib/files.ts";
+import { downloadFile, drafts, fromEditor, joinPath, splitPath, uploadFile } from "@/lib/files.ts";
 import { iconOf, kindOf } from "@/lib/fileKinds.ts";
-import { plural, shortKey, splitKey } from "@/lib/format.ts";
+import { plural, splitKey } from "@/lib/format.ts";
 import { closeTab, dropTabs, fileId, isUnder, moveTabs, openTab, openTabs } from "@/lib/openFiles.ts";
-import { projectAround } from "@/lib/projectRoot.ts";
+import { crumbsIn, projectAround, projectsIn } from "@/lib/projectRoot.ts";
 import { filesPath } from "@/lib/route.ts";
 import { useSaved } from "@/lib/saved.ts";
 import { useMedia } from "@/lib/useMedia.ts";
@@ -132,15 +132,16 @@ export function Workspace({ machine, folder, file }: { machine: MachineInfo; fol
   useEffect(() => {
     if (!path || aside !== path) return;
     const before = last.current;
-    setAside(before !== path && before && openTabs(machine.id).includes(before) ? before : undefined);
+    setAside(before !== path && before && openTabs(machine.id, project).includes(before) ? before : undefined);
   }, [machine.id, path, aside]);
-  const beside = wide && path && aside !== path ? aside : undefined;
   // Fora de um projeto, entrar em uma pasta mais funda não muda onde a árvore começa.
   const top = useRef<string>(undefined);
   const project = projectAround(machine, here);
   if (project) top.current = project;
   else if (!top.current || !isUnder(here, top.current)) top.current = here;
   const root = top.current;
+  // Ao trocar de projeto, o que estava ao lado fica no de antes.
+  const beside = wide && path && aside && aside !== path && (!project || isUnder(aside, project)) ? aside : undefined;
   // Em uma tela estreita, o que importa é o fim do caminho.
   useEffect(() => { crumbs.current!.scrollLeft = crumbs.current!.scrollWidth; }, [here]);
 
@@ -184,7 +185,7 @@ export function Workspace({ machine, folder, file }: { machine: MachineInfo; fol
   const close = async (target: string) => {
     const { name } = splitPath(target);
     if (drafts.has(fileId(machine.id, target)) && !(await confirm({ title: `Fechar ${name} sem salvar?`, text: "O que você mudou nele será perdido.", button: "Fechar sem salvar" }))) return;
-    const next = closeTab(machine.id, target);
+    const next = closeTab(machine.id, target, project);
     if (target === aside) setAside(undefined);
     if (target !== path) redraw();
     else if (next) goTo(next);
@@ -280,7 +281,7 @@ export function Workspace({ machine, folder, file }: { machine: MachineInfo; fol
     if (type === "file" || type === "copy") goTo(target);
   };
   const saveAll = async () => {
-    const mine = [...drafts].filter(([id]) => id.startsWith(`${machine.id} `));
+    const mine = [...drafts].filter(([id]) => id.startsWith(`${machine.id} `) && (!project || isUnder(id.slice(machine.id.length + 1), project)));
     let saved = 0;
     const failed: string[] = [];
     for (const [id, draft] of mine) {
@@ -406,7 +407,7 @@ export function Workspace({ machine, folder, file }: { machine: MachineInfo; fol
   const tabs = (
     <>
       {path && !wide && <a className="icon-button" href={filesPath(machine.id, folder)} aria-label="Voltar para a pasta" title="Voltar para a pasta"><Icon name="folder" /></a>}
-      <FileTabs machineId={machine.id} current={path} onClose={(target) => void close(target)} />
+      <FileTabs machineId={machine.id} project={project} current={path} onClose={(target) => void close(target)} />
       {path && wide && !beside && <button type="button" className="icon-button" aria-label="Abrir outro arquivo ao lado" title="Abrir outro arquivo ao lado" onClick={() => setPicking("aside")}><Icon name="split" /></button>}
     </>
   );
@@ -418,13 +419,13 @@ export function Workspace({ machine, folder, file }: { machine: MachineInfo; fol
       <header className="files-head">
         <h1 className="sr-only">Arquivos em {machine.name}</h1>
         <nav ref={crumbs} className="crumbs" aria-label="Pasta">
-          <a className="crumbs-server" href="#/files" title="Todos os servidores"><Icon name="servers" />{machine.name}</a>
-          {here && crumbsOf(here).map((crumb) => <a key={crumb.path} href={filesPath(machine.id, crumb.path)} data-root={crumb.name === "/" || undefined}>{crumb.name}</a>)}
+          <a className="crumbs-server" href={`#/files/${machine.id}`} title="Todos os projetos deste servidor"><Icon name="servers" />{machine.name}</a>
+          {here && crumbsIn(here, project).map((crumb) => <a key={crumb.path} href={filesPath(machine.id, crumb.path)} data-root={crumb.name === "/" || undefined}>{crumb.name}</a>)}
         </nav>
         {status?.branch && <button type="button" className="head-branch" title={`${status.branch}: ${changes ? plural(changes, "arquivo mudado", "arquivos mudados") : "nada mudou"}`} onClick={() => setView("git")}><Icon name="git" /><b>{status.branch === "(detached)" ? "sem ramo" : status.branch}</b>{changes > 0 && <small>{changes}</small>}</button>}
-        <Menu label="Ir para a pasta de um app" icon="apps" items={[
-          ...appFolders(machine).map(({ path, apps }) => ({ label: apps.map(shortKey).join(", "), icon: "folder" as const, onSelect: () => { location.hash = filesPath(machine.id, path); } })),
-          { label: `Pasta de ${machine.terminal!.user}`, icon: "user", onSelect: () => { location.hash = filesPath(machine.id, ""); } },
+        <Menu label="Abrir outro projeto" icon="apps" items={[
+          ...projectsIn(machine).filter((p) => p.root !== project).map((p) => ({ label: splitPath(p.root).name, icon: "folder" as const, onSelect: () => { location.hash = filesPath(machine.id, p.root); } })),
+          { label: "Ver todos os projetos", icon: "servers", onSelect: () => { location.hash = `#/files/${machine.id}`; } },
         ]} />
         <button type="button" className="icon-button" disabled={!here} aria-label="Comandos" title="Comandos (Ctrl Shift P)" onClick={openCommands}><Icon name="menu" /></button>
         <button type="button" className="icon-button" disabled={!here} aria-label="Abrir terminal nesta pasta" title="Abrir terminal nesta pasta" onClick={() => openTerminal(machine.id, { folder: here })}><Icon name="terminal" /></button>
@@ -470,8 +471,8 @@ export function Workspace({ machine, folder, file }: { machine: MachineInfo; fol
             onDragOver={(e) => { if (!list || moving || !e.dataTransfer.types.includes("Files")) return; e.preventDefault(); setDropping(true); }}
             onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDropping(false); }}
             onDrop={(e) => { e.preventDefault(); setDropping(false); uploadItems(here, e.dataTransfer.items); }}>
-            {openTabs(machine.id).length > 0 && <div className="tabs-alone">{tabs}</div>}
-            <FolderList machineId={machine.id} here={here} list={list} problem={problems[folder]} menuOf={menuOf} />
+            {openTabs(machine.id, project).length > 0 && <div className="tabs-alone">{tabs}</div>}
+            <FolderList machineId={machine.id} here={here} list={list} problem={problems[folder]} up={here === project ? undefined : list?.parent} menuOf={menuOf} />
           </div>
         ))}
       </div>

@@ -3,6 +3,7 @@ import { test } from "node:test";
 import "./aliases.ts";
 
 const { isSecret, isVar, parseEnv, writeEnv } = await import("../src/lib/env.ts");
+const { crumbsIn, projectsIn } = await import("../src/lib/projectRoot.ts");
 const { bytes, crumbsOf, fromEditor, joinPath, splitPath } = await import("../src/lib/files.ts");
 const read = (text: string) => Object.fromEntries(parseEnv(text).filter(isVar).map((v) => [v.name, v.value]));
 const change = (text: string, name: string, value: string) => writeEnv(parseEnv(text).map((p) => (isVar(p) && p.name === name ? { ...p, value } : p)));
@@ -41,6 +42,9 @@ test(".env: esconde o que parece senha", () => {
 
 test("arquivos: caminhos do Linux e do Windows", () => {
   assert.deepEqual(crumbsOf("/srv/loja").map((c) => c.path), ["/", "/srv", "/srv/loja"]);
+  assert.deepEqual(crumbsIn("/srv/loja/src", "/srv/loja").map((c) => [c.name, c.path]), [["loja", "/srv/loja"], ["src", "/srv/loja/src"]]);
+  assert.deepEqual(crumbsIn("C:\\apps\\loja", "C:\\apps\\loja").map((c) => c.path), ["C:\\apps\\loja"]);
+  assert.deepEqual(crumbsIn("/srv/loja", undefined), crumbsOf("/srv/loja"));
   assert.deepEqual(crumbsOf("/").map((c) => c.path), ["/"]);
   assert.deepEqual(crumbsOf("C:\\apps\\loja").map((c) => c.path), ["C:\\", "C:\\apps", "C:\\apps\\loja"]);
   assert.deepEqual([joinPath("/", "a"), joinPath("/srv", "a"), joinPath("C:\\", "a"), joinPath("C:\\b", "a")], ["/a", "/srv/a", "C:\\a", "C:\\b\\a"]);
@@ -86,5 +90,18 @@ test("arquivos: as abas e o que não foi salvo seguem o arquivo renomeado", asyn
   dropTabs("1", "/srv/c");
   assert.deepEqual([openTabs("1"), drafts.size], [["/srv/ab/z.ts"], 0]);
   assert.equal(closeTab("1", "/srv/ab/z.ts"), undefined);
+  clearFiles();
+});
+
+test("arquivos: cada projeto tem a raiz e as abas dele", async () => {
+  const { clearFiles, closeTab, openTab, openTabs } = await import("../src/lib/openFiles.ts");
+  const app = (key: string, cwd: string) => ({ key, cwd });
+  const machine = { repos: [{ root: "/srv/loja" }], apps: [app("loja/api", "/srv/loja/api"), app("loja/web", "/srv/loja/web"), app("site/site", "/srv/loja2")] } as unknown as Parameters<typeof projectsIn>[0];
+  assert.deepEqual(projectsIn(machine), [{ root: "/srv/loja", apps: ["loja/api", "loja/web"] }, { root: "/srv/loja2", apps: ["site/site"] }]);
+  for (const path of ["/srv/loja/a", "/srv/loja2/b", "/srv/loja/c"]) openTab("1", path);
+  assert.deepEqual(openTabs("1", "/srv/loja"), ["/srv/loja/a", "/srv/loja/c"]);
+  assert.equal(closeTab("1", "/srv/loja/a", "/srv/loja"), "/srv/loja/c", "a que fica é do mesmo projeto");
+  assert.equal(closeTab("1", "/srv/loja/c", "/srv/loja"), undefined);
+  assert.deepEqual(openTabs("1"), ["/srv/loja2/b"]);
   clearFiles();
 });
