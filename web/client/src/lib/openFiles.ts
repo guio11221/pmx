@@ -1,7 +1,24 @@
 import { drafts, joinPath } from "./files.ts";
 
-/** As abas do editor em cada máquina, na ordem em que foram abertas. Vivem até a página recarregar. */
-const tabs = new Map<string, string[]>();
+const STORAGE_KEY = "pmx-open-files";
+
+/** As abas do editor em cada máquina, na ordem em que foram abertas. Os caminhos ficam nesta aba do navegador, para recarregar a página não fechá-las. */
+const tabs = readTabs();
+
+function readTabs(): Map<string, string[]> {
+  try {
+    const saved = JSON.parse(globalThis.sessionStorage?.getItem(STORAGE_KEY) ?? "[]") as Array<[string, string[]]>;
+    return new Map(saved.filter(([id, paths]) => typeof id === "string" && Array.isArray(paths) && paths.every((path) => typeof path === "string")));
+  } catch {
+    return new Map();
+  }
+}
+
+function setTabs(machineId: string, paths: string[]): void {
+  tabs.set(machineId, paths);
+  globalThis.sessionStorage?.setItem(STORAGE_KEY, JSON.stringify([...tabs]));
+}
+
 /** O histórico de desfazer, o cursor e a rolagem de cada arquivo, para voltar a uma aba como ela estava. */
 export const editorStates = new Map<string, { state: unknown; scrollTop: number }>();
 
@@ -10,7 +27,7 @@ export const openTabs = (machineId: string): string[] => tabs.get(machineId) ?? 
 
 export function openTab(machineId: string, path: string): void {
   const open = openTabs(machineId);
-  if (!open.includes(path)) tabs.set(machineId, [...open, path]);
+  if (!open.includes(path)) setTabs(machineId, [...open, path]);
 }
 
 /** Se o arquivo deste `fileId` tem uma aba. */
@@ -24,7 +41,7 @@ export function closeTab(machineId: string, path: string): string | undefined {
   const open = openTabs(machineId);
   const at = open.indexOf(path);
   const rest = open.filter((p) => p !== path);
-  tabs.set(machineId, rest);
+  setTabs(machineId, rest);
   forget(fileId(machineId, path));
   return at < 0 ? undefined : rest[Math.min(at, rest.length - 1)];
 }
@@ -40,7 +57,7 @@ export const isUnder = (path: string, top: string): boolean => path === top || p
 /** Depois de renomear um arquivo ou uma pasta: as abas e o que não foi salvo vão junto. */
 export function moveTabs(machineId: string, from: string, to: string): void {
   const rename = (path: string) => (isUnder(path, from) ? to + path.slice(from.length) : path);
-  tabs.set(machineId, openTabs(machineId).map(rename));
+  setTabs(machineId, openTabs(machineId).map(rename));
   for (const store of [drafts, editorStates] as Array<Map<string, unknown>>) {
     for (const [id, value] of [...store]) {
       const path = id.slice(machineId.length + 1);
@@ -60,6 +77,7 @@ export function dropTabs(machineId: string, path: string): void {
 /** Ao sair da conta. */
 export function clearFiles(): void {
   tabs.clear();
+  globalThis.sessionStorage?.removeItem(STORAGE_KEY);
   drafts.clear();
   editorStates.clear();
 }

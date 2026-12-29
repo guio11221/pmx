@@ -23,7 +23,7 @@
 /* A lista e o editor dividem a tela, e cada um rola sozinho. */
 main:has(> .files-page) { padding: 0; }
 .files-page { position: relative; display: flex; flex-direction: column; height: calc(100dvh - var(--bar) - var(--dock, 0px)); background: var(--page); }
-.files-page > :not(.files) { flex: none; }
+.files-page > :not(.ide) { flex: none; }
 .files-head { display: flex; align-items: center; gap: 8px; min-height: var(--bar); padding: 8px var(--gutter); border-bottom: 1px solid var(--rule); }
 .files-head > :is(button, .menu) { flex: none; }
 .crumbs { display: flex; flex: 1; align-items: center; min-width: 0; overflow-x: auto; font-size: 14px; white-space: nowrap; scrollbar-width: none; }
@@ -39,16 +39,69 @@ main:has(> .files-page) { padding: 0; }
 .crumbs .crumbs-server { display: flex; align-items: center; gap: 8px; margin-left: -6px; }
 .crumbs-server .icon { width: 15px; height: 15px; }
 
-.files { display: grid; flex: 1; grid-template-columns: minmax(0, 1fr); min-height: 0; }
-.files[data-editing] { grid-template-columns: minmax(200px, 270px) minmax(0, 1fr); }
-.files[data-beside] { grid-template-columns: minmax(200px, 270px) repeat(2, minmax(0, 1fr)); }
-.files[data-beside] > .editor:last-child { border-left: 1px solid var(--rule); }
-.files[data-list-hidden] { grid-template-columns: minmax(0, 1fr); }
-.files[data-list-hidden][data-beside] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.files[data-editing][data-searching] { grid-template-columns: minmax(240px, 330px) minmax(0, 1fr); }
-.files[data-beside][data-searching] { grid-template-columns: minmax(240px, 330px) repeat(2, minmax(0, 1fr)); }
-.file-list[hidden], .file-search[hidden] { display: none; }
-.files[data-list-hidden] .file-list { display: none; }
+/* A lateral, com o que a faixa de ícones escolhe, e o código ao lado. */
+.ide { display: flex; flex: 1; min-height: 0; }
+.ide-rail { display: flex; flex: none; flex-direction: column; gap: 2px; width: 46px; padding: 6px 5px; border-right: 1px solid var(--rule); background: var(--canvas); }
+.ide-rail button { position: relative; width: 36px; min-height: 36px; padding: 0; border: 0; background: none; color: var(--ink-2); }
+.ide-rail button:is(:hover, [aria-pressed="true"]) { background: var(--raised); color: var(--ink); }
+.ide-rail button[aria-pressed="true"] { color: var(--link); }
+.ide-rail small { position: absolute; top: 1px; right: 0; min-width: 15px; padding: 0 3px; border-radius: 8px; background: var(--action); color: #fff; font: 600 10px/15px var(--sans); text-align: center; }
+.ide-side { position: relative; display: flex; flex: none; flex-direction: column; width: 280px; min-height: 0; border-right: 1px solid var(--rule); }
+.ide-side[hidden] { display: none; }
+.ide-side > :not(.ide-grip) { flex: 1; min-height: 0; }
+.ide-tree, .git-panel, .apps-panel { overflow: auto; scrollbar-width: thin; scrollbar-color: var(--rule-strong) transparent; }
+.ide-grip { position: absolute; top: 0; right: -4px; bottom: 0; z-index: 2; width: 7px; cursor: col-resize; touch-action: none; }
+.ide-grip:is(:hover, :active, :focus-visible) { background: color-mix(in srgb, var(--link) 45%, transparent); outline: 0; }
+.ide-main { display: grid; flex: 1; grid-template-columns: minmax(0, 1fr); min-width: 0; min-height: 0; }
+.ide-main[data-beside] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ide-main[data-beside] > .editor:last-child { border-left: 1px solid var(--rule); }
+.ide-folder { position: relative; display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
+.ide-folder > .file-list { flex: 1; }
+.head-branch { gap: 7px; min-height: 30px; max-width: 220px; padding: 2px 10px; font-weight: 400; }
+.head-branch b { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.head-branch small { color: var(--wait); font-weight: 600; }
+
+.side-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 8px 0 14px; border-bottom: 1px solid var(--rule); background: var(--page); font-size: 13px; }
+.side-head b { flex: 1; }
+.side-note { padding: 12px 14px; color: var(--ink-2); font-size: 13px; white-space: pre-line; }
+.side-note.bad, .side-note .bad { color: var(--bad); overflow-wrap: anywhere; }
+.git-branch { display: grid; gap: 8px; padding: 10px 14px; }
+.git-branch p { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 13px; }
+.git-branch b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.git-branch small { font-variant-numeric: tabular-nums; }
+.git-commit { display: grid; gap: 8px; padding: 0 14px 12px; border-bottom: 1px solid var(--rule); }
+.git-commit textarea { width: 100%; min-height: 62px; padding: 7px 10px; border: 1px solid var(--rule-strong); border-radius: var(--radius-small); background: var(--panel); color: var(--ink); font: inherit; font-size: 13px; line-height: 1.45; resize: vertical; }
+.git-commit textarea::placeholder { color: var(--ink-2); }
+.git-files { padding: 6px 0 20px; font-size: 13px; }
+.git-files li { display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 0 12px 0 14px; }
+.git-files li:hover { background: var(--well); }
+.git-files input { flex: none; }
+.git-file { flex: 1; justify-content: flex-start; gap: 7px; min-width: 0; min-height: 28px; padding: 0; border: 0; background: none; font-size: inherit; font-weight: 400; }
+.git-file > span:not(.file-icon) { flex: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.git-file small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.git-file .file-icon .icon { width: 15px; height: 15px; }
+.git-files .icon-button { flex: none; width: 24px; min-height: 24px; opacity: 0; }
+.git-files li:is(:hover, :focus-within) .icon-button { opacity: 1; }
+.git-files abbr { flex: none; width: 12px; font-weight: 700; font-size: 12px; text-align: center; text-decoration: none; }
+/* A mesma cor na lista, na árvore e ao lado dos números das linhas. */
+:is(.git-files li, .tree-row)[data-state="changed"] { --mark: var(--link); }
+:is(.git-files li, .tree-row)[data-state="new"] { --mark: var(--good); }
+:is(.git-files li, .tree-row):is([data-state="deleted"], [data-state="conflict"]) { --mark: var(--bad); }
+.git-files abbr { color: var(--mark); }
+.git-files li[data-state="deleted"] .git-file > span:not(.file-icon) { text-decoration: line-through; }
+.tree-row[data-state] [data-item] > span:not(.tree-arrow, .file-icon) { color: var(--mark); }
+@media (hover: none) { .git-files .icon-button { opacity: 1; } }
+
+.side-apps li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 8px 8px 14px; border-bottom: 1px solid var(--rule); font-size: 13px; }
+.side-apps li > div:first-child { min-width: 0; }
+.side-apps b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.side-tools { display: flex; flex: none; }
+.side-scripts h3 { display: flex; justify-content: space-between; gap: 8px; padding: 14px 14px 4px; font-size: 12.5px; }
+.side-scripts button { display: grid; grid-template-columns: 14px auto minmax(0, 1fr); justify-content: start; gap: 8px; width: 100%; min-height: 30px; padding: 0 14px; border: 0; border-radius: 0; background: none; font-size: 13px; text-align: left; }
+.side-scripts button:hover { background: var(--well); }
+.side-scripts button .icon { width: 13px; height: 13px; color: var(--good); }
+.side-scripts button small { overflow: hidden; font-family: var(--mono); font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
+
 .file-list { position: relative; min-width: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--rule-strong) transparent; }
 .file-list-head { position: sticky; top: 0; z-index: 1; background: var(--page); border-bottom: 1px solid var(--rule); }
 .file-filter { position: relative; display: block; padding: 10px var(--gutter); }
@@ -60,9 +113,9 @@ main:has(> .files-page) { padding: 0; }
 .file-columns button:is(:hover, [aria-pressed="true"]) { color: var(--ink); }
 .file-columns button[aria-pressed="true"] { font-weight: 600; }
 .file-columns .icon { width: 13px; height: 13px; }
-.file-list[data-dropping]::after { content: attr(data-dropping); position: absolute; inset: 8px; z-index: 2; display: grid; place-items: center; border: 2px dashed var(--link); border-radius: 10px; background: color-mix(in srgb, var(--page) 86%, var(--link)); font-weight: 600; pointer-events: none; }
+.ide-folder[data-dropping]::after { content: attr(data-dropping); position: absolute; inset: 8px; z-index: 2; display: grid; place-items: center; border: 2px dashed var(--link); border-radius: 10px; background: color-mix(in srgb, var(--page) 86%, var(--link)); font-weight: 600; pointer-events: none; }
 .file-list > .problem { margin: 12px var(--gutter); }
-.file-list > ul:not(.file-tree) li { display: grid; grid-template-columns: minmax(0, 1fr) 90px 100px 32px; align-items: center; gap: 12px; padding-right: 12px; }
+.file-list > ul li { display: grid; grid-template-columns: minmax(0, 1fr) 90px 100px 32px; align-items: center; gap: 12px; padding-right: 12px; }
 .file-list li:hover { background: var(--well); }
 .file-list li > .empty { grid-column: 1 / -1; }
 .file-list li > :is(a, .muted) { display: flex; align-items: center; gap: 11px; min-width: 0; min-height: 36px; padding-left: var(--gutter); color: var(--ink); }
@@ -73,13 +126,10 @@ main:has(> .files-page) { padding: 0; }
 .file-list li a small { margin-left: 8px; }
 .file-list .unsaved { color: var(--wait); }
 .file-list li > small, .file-list time { color: var(--ink-2); font-size: 12.5px; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
-.files[data-editing] .file-list { border-right: 1px solid var(--rule); }
 
-/* Com um arquivo aberto, a lista dá lugar ao projeto em árvore. */
 .tree-root { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; height: 44px; padding: 0 14px; border-bottom: 1px solid var(--rule); background: var(--page); color: var(--ink); font-size: 13px; }
 .tree-root b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .file-tree { width: max-content; min-width: 100%; padding: 6px 0 20px; font-size: 13.5px; }
-.file-list > .file-tree li { display: block; padding: 0; background: none; }
 .tree-row { position: relative; display: flex; align-items: center; min-height: 28px; padding-right: 34px; }
 .tree-row > :is(a, button, .muted) { display: flex; flex: 1; align-items: center; justify-content: flex-start; gap: 7px; min-height: 28px; padding: 0 8px 0 0; border: 0; border-radius: 0; background: none; color: var(--ink); font-size: inherit; font-weight: 400; white-space: nowrap; }
 .tree-row > a:hover { text-decoration: none; }
@@ -99,17 +149,20 @@ main:has(> .files-page) { padding: 0; }
 .tree-row > .menu > button { position: absolute; top: -13px; right: -32px; min-height: 26px; }
 .tree-row:is(:hover, :focus-within) > .menu { opacity: 1; }
 
+.tree-row[data-target], .file-tree[data-target] { background: color-mix(in srgb, var(--link) 16%, transparent); }
 .file-search { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-.files[data-editing] > .file-search { border-right: 1px solid var(--rule); }
+.file-search[hidden] { display: none; }
 .file-search-head { display: grid; gap: 8px; padding: 6px 12px 10px; border-bottom: 1px solid var(--rule); }
 .file-search-head p { font-size: 12.5px; }
 .file-search-title { display: flex; align-items: center; justify-content: space-between; min-height: 32px; font-size: 13px; }
 .file-search-title b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .file-search-input { display: flex; gap: 4px; }
+.replace-value { margin-left: 36px; }
 .file-search-input input { flex: 1; min-width: 0; min-height: 34px; }
 .file-search-input .icon-button { flex: none; font-size: 13px; }
 .file-found { flex: 1; min-height: 0; padding-bottom: 20px; overflow: hidden auto; scrollbar-width: thin; }
 .file-found p { position: sticky; top: 0; display: flex; align-items: center; gap: 8px; padding: 7px 12px 5px; background: var(--page); font-size: 13px; white-space: nowrap; }
+.file-found p .link-button { flex: none; width: auto; min-height: 20px; margin-left: auto; padding: 0; color: var(--link); }
 .file-found p small { overflow: hidden; text-overflow: ellipsis; }
 .file-found .file-icon .icon { width: 15px; height: 15px; }
 .file-found button { display: flex; justify-content: flex-start; gap: 10px; width: 100%; min-height: 25px; padding: 0 12px; border: 0; border-radius: 0; background: none; color: var(--ink); font-weight: 400; }
@@ -174,17 +227,23 @@ main:has(> .files-page) { padding: 0; }
 .env-note { padding: 0 var(--gutter) 12px; }
 
 @media (max-width: 860px) {
-  /* Um de cada vez: não cabem os dois. */
-  .files[data-editing] { grid-template-columns: minmax(0, 1fr); }
-  .files[data-editing] .file-list { display: none; }
-  .files[data-editing][data-searching] { grid-template-columns: minmax(0, 1fr); }
-  .files[data-searching] > .editor { display: none; }
+  /* Um de cada vez: não cabem os dois. A faixa de ícones vai para cima. */
+  .ide { flex-direction: column; }
+  .ide-rail { flex-direction: row; width: auto; padding: 4px 8px; border-right: 0; border-bottom: 1px solid var(--rule); }
+  .ide-rail button { flex: 1; min-height: 40px; }
+  .ide-rail small { right: calc(50% - 20px); }
+  .ide-side { flex: 1; width: auto; border-right: 0; }
+  .git-files li { min-height: 40px; }
+  .head-branch { max-width: 110px; }
   .file-search-input input { font-size: 16px; }
   .file-found button { min-height: 36px; }
-  .file-list > ul:not(.file-tree) li, .file-columns { grid-template-columns: minmax(0, 1fr) auto 32px; }
+  .file-list > ul li, .file-columns { grid-template-columns: minmax(0, 1fr) auto 32px; }
   .file-list time, .file-columns button:nth-child(3), .footer-more { display: none; }
   .file-list li > :is(a, .muted) { min-height: 42px; }
-  .files-head { gap: 4px; }
+  .files-head { flex-wrap: wrap; gap: 4px 2px; }
+  .files-head > button:not(.icon-button, .head-branch) { padding: 0 9px; }
+  .files-head .crumbs { flex: 1 0 100%; }
+  .files-head .head-branch { margin-right: auto; }
   /* Com menos de 16px, o iPhone aproxima a página ao tocar no texto. */
   .editor-body { --code-size: 16px; }
   .env li { grid-template-columns: minmax(0, 1fr) 32px; gap: 0 8px; }

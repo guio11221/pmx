@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { execFileSync } from "node:child_process";
 import { after, before, describe, test } from "node:test";
-import type { FileBackup, FileContent, FileFind, FileList, FileRequest, FileSearch } from "../../src/shared/link.ts";
+import type { FileBackup, FileContent, FileFind, FileList, FileRequest, FileSearch, GitOriginal, GitStatus } from "../../src/shared/link.ts";
 
 const root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "pmx-files-")));
 const user = path.join(root, "usuario");
@@ -34,6 +35,72 @@ describe("arquivos da máquina", () => {
     fs.writeFileSync(at(".env"), "\uFEFFSENHA=um\r\n");
   });
   after(() => fs.rmSync(root, { recursive: true, force: true }));
+
+  test("move e duplica, sem passar por cima de nada", () => {
+    fs.mkdirSync(at("destino"));
+    fs.writeFileSync(at("a.txt"), "a");
+    ask({ type: "copy", path: at("a.txt"), name: "b.txt" });
+    ask({ type: "move", path: at("b.txt"), folder: at("destino") });
+    assert.equal(fs.readFileSync(at("destino", "b.txt"), "utf8"), "a");
+    assert.match(problem({ type: "copy", path: at("a.txt"), name: "a.txt" }), /Já existe/);
+    assert.match(problem({ type: "copy", path: at("a.txt"), name: "../a.txt" }), /barras/);
+    assert.match(problem({ type: "copy", path: at("destino"), name: "outra" }), /arquivos/);
+    fs.writeFileSync(at("b.txt"), "outro");
+    assert.match(problem({ type: "move", path: at("b.txt"), folder: at("destino") }), /Já existe/);
+    assert.match(problem({ type: "move", path: at("destino"), folder: at("destino") }), /dentro dela mesma/);
+    assert.match(problem({ type: "move", path: at("api"), folder: at("destino") }), /app cadastrado/);
+    for (const name of ["destino", "a.txt", "b.txt"]) ask({ type: "delete", path: at(name) });
+  });
+
+  test("git: mostra o que mudou, faz o commit só do que foi escolhido e volta atrás", async () => {
+    const repo = path.join(root, "repo");
+    const git = (...args: string[]) => execFileSync("git", args, { cwd: repo, encoding: "utf8" }).trim();
+    const put = (name: string, text: string) => { fs.mkdirSync(path.dirname(path.join(repo, name)), { recursive: true }); fs.writeFileSync(path.join(repo, name), text); };
+    const status = async (folder = repo) => { const { files: found, ...rest } = await seek<GitStatus>({ type: "git-status", path: folder }); return { ...rest, files: found.map((f) => `${f.state} ${f.path}`) }; };
+    const fails = async (request: FileRequest) => (await files.answer(request)).errors[0] ?? "";
+    fs.mkdirSync(repo);
+    assert.deepEqual(await status(), { files: [], ahead: 0, behind: 0 }, "uma pasta sem Git");
+    git("init", "-q", "-b", "principal");
+    for (const [name, value] of [["core.autocrlf", "false"], ["user.name", "Ana"], ["user.email", "ana@teste.dev"]]) git("config", name!, value!);
+    put("a.txt", "um\n"); put("b.txt", "um\n"); put("src/ação nova.ts", "um\n");
+    git("add", "."); git("commit", "-qm", "primeiro");
+    put("a.txt", "dois\n"); put("src/ação nova.ts", "dois\n"); put("novo[1].txt", "novo\n"); put("separado.txt", "x\n");
+    git("add", "separado.txt");
+    fs.rmSync(path.join(repo, "b.txt"));
+    const all = await status(path.join(repo, "src"));
+    assert.deepEqual([all.root, all.branch], [repo, "principal"]);
+    assert.deepEqual(all.files.sort(), ["changed a.txt", "changed src/ação nova.ts", "deleted b.txt", "new novo[1].txt", "new separado.txt"]);
+    assert.deepEqual(await seek<GitOriginal>({ type: "git-original", path: path.join(repo, "src", "ação nova.ts") }), { content: "um\n" });
+    assert.deepEqual(await seek<GitOriginal>({ type: "git-original", path: path.join(repo, "novo[1].txt") }), {});
+
+    // Um gancho que recusa não deixa nada separado.
+    const hook = path.join(repo, ".git", "hooks", "pre-commit");
+    fs.mkdirSync(path.dirname(hook), { recursive: true });
+    fs.writeFileSync(hook, "#!/bin/sh\necho 'os testes falharam'\nexit 1\n", { mode: 0o755 });
+    assert.match(await fails({ type: "git-commit", path: repo, files: ["novo[1].txt"], message: "x" }), /os testes falharam/);
+    assert.equal(git("diff", "--cached", "--name-only"), "separado.txt");
+    fs.rmSync(hook);
+
+    await files.answer({ type: "git-commit", path: repo, files: ["b.txt", "novo[1].txt", "src/ação nova.ts"], message: "-segundo\n\ncom detalhes" }).then((r) => assert.deepEqual(r.errors, []));
+    assert.equal(git("log", "-1", "--format=%B"), "-segundo\n\ncom detalhes");
+    assert.deepEqual((await status()).files, ["changed a.txt", "new separado.txt"]);
+    assert.equal(git("diff", "--cached", "--name-only"), "separado.txt", "o que já estava separado continua");
+
+    assert.match(await fails({ type: "git-discard", path: repo, files: ["a.txt", "b.txt"] }), /ficou velha/);
+    assert.equal(fs.readFileSync(path.join(repo, "a.txt"), "utf8"), "dois\n", "nada voltou pela metade");
+    assert.equal(await fails({ type: "git-discard", path: repo, files: ["a.txt", "separado.txt"] }), "");
+    assert.deepEqual((await status()).files, []);
+    assert.equal(fs.readFileSync(path.join(repo, "a.txt"), "utf8"), "um\n");
+    const [kept] = ask<FileBackup[]>({ type: "backups", path: path.join(repo, "a.txt") });
+    assert.equal(ask({ type: "read-backup", path: path.join(repo, "a.txt"), at: kept!.at }), "dois\n", "o descartado fica nas versões anteriores");
+
+    // Um conflito fica para o terminal.
+    git("switch", "-qc", "outro"); put("a.txt", "outro\n"); git("commit", "-qam", "outro");
+    git("switch", "-q", "principal"); put("a.txt", "daqui\n"); git("commit", "-qam", "daqui");
+    assert.throws(() => execFileSync("git", ["merge", "outro"], { cwd: repo, stdio: "ignore" }));
+    assert.deepEqual((await status()).files, ["conflict a.txt"]);
+    assert.match(await fails({ type: "git-discard", path: repo, files: ["a.txt"] }), /conflito/);
+  });
 
   test("sem a permissão do servidor, nada funciona", () => {
     assert.match(new Files(false, () => []).handle({ type: "list", path: "" }).errors[0]!, /pmx link --terminal/);

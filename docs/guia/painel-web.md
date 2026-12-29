@@ -165,18 +165,36 @@ No Linux, o PMX usa o comando `script`, que vem no pacote `util-linux`. No Windo
 
 ## Arquivos
 
-A tela **Arquivos** mostra as pastas do servidor, a começar pelas dos seus apps. Dá para abrir e editar textos, ver documentos e imagens, criar, renomear, apagar, baixar e enviar, também arrastando para a lista. Clique em **Nome**, **Tamanho** ou **Mudou** para ordenar.
+A tela **Arquivos** mostra as pastas do servidor, a começar pelas dos seus apps. Dá para abrir e editar textos, ver documentos e imagens, criar, renomear, apagar, baixar e enviar, também arrastando para a lista. Ao abrir um projeto, ela vira um editor de código completo, com o Git e os apps dele ao lado. Clique em **Nome**, **Tamanho** ou **Mudou** para ordenar.
 
 Ela usa a mesma permissão do [terminal](#terminal), porque quem grava um arquivo também controla o servidor: é preciso ter rodado `pmx link --terminal` e confirmar a senha, que vale por 30 minutos sem uso.
 
-O editor tem cores para as linguagens mais comuns e abre vários arquivos em abas. Um ponto laranja na aba diz que falta salvar. Ao lado do arquivo aberto fica o projeto em árvore, com as mesmas ações em cada pasta.
+O editor tem cores para as linguagens mais comuns e abre vários arquivos em abas. Um ponto laranja na aba diz que falta salvar. Recarregar a página não fecha as abas, mas perde o que não foi salvo.
+
+A faixa de ícones escolhe o que fica na lateral. Arraste a borda para mudar a largura, ou clique no ícone de novo para esconder.
+
+| Lateral | O que tem |
+| --- | --- |
+| **Arquivos** | O projeto em árvore, com cores no que mudou desde o último commit. Arraste para mover, `F2` renomeia e `Delete` apaga |
+| **Buscar** | Um texto em todo o projeto. A seta abre o campo para trocar em um arquivo ou em todos |
+| **Git** | O que mudou, e o commit do que você marcar |
+| **Apps e scripts** | Os apps que rodam nesta pasta, com iniciar, parar e logs, e os scripts do `package.json`, que rodam no terminal |
 
 | Para | Use |
 | --- | --- |
 | Salvar | `Ctrl S` |
 | Abrir um arquivo por um pedaço do nome | `Ctrl P`, e `:42` no fim para ir à linha |
 | Abrir ao lado do que está aberto | `Ctrl P` e depois `Ctrl Enter` |
+| Ver todos os comandos | `Ctrl Shift P` |
+| Salvar todos | `Ctrl Alt S` |
 | Buscar um texto em todo o projeto | `Ctrl Shift F` |
+| Ir para uma função, classe ou título do arquivo | `Ctrl Shift O` |
+| Ir para onde um nome é definido | `F12`, ou `Ctrl` e um clique |
+| Achar onde um nome é usado | `Shift F12` |
+| Formatar o arquivo | `Shift Alt F` |
+| Ir para a próxima mudança desde o commit | `Alt F5` |
+| Abrir o Git ou esconder a lateral | `Ctrl Shift G`, `Ctrl B` |
+| Fechar o arquivo | `Alt W` |
 | Buscar e trocar no arquivo | `Ctrl F` |
 | Ir para uma linha | `Ctrl Alt G` |
 | Editar vários lugares iguais | `Ctrl D`, uma vez para cada |
@@ -186,13 +204,27 @@ O editor tem cores para as linguagens mais comuns e abre vários arquivos em aba
 - **Dois arquivos lado a lado**: pelo botão no fim das abas, ou por **Abrir ao lado** no menu de um arquivo da árvore. Precisa de uma tela larga.
 - **Ver como fica**: em um Markdown, um `.csv` ou um `.svg`, mostra o resultado ao lado enquanto você digita.
 - **Buscar no projeto** não entra em `node_modules`, `.git`, `vendor`, `dist`, `build` e parecidos, nem em arquivos com mais de 1 MB. O projeto é o repositório do Git ou a pasta do app em volta de onde você está; fora de um, é a pasta aberta.
-- **Ver o que mudou**: antes de salvar, mostra no próprio texto o que foi posto e tirado, e volta atrás em um trecho só.
+- **Ir para a definição** procura pela forma do texto, sem entender o código como o VS Code. Se há vários lugares, mostra a lista.
+- **Formatar** usa o Prettier em JavaScript, TypeScript, JSON, CSS, HTML, Vue, Markdown e YAML. Segue o `.prettierrc` ou o `package.json` do projeto; sem eles, o jeito do próprio arquivo. Uma configuração em `.js` e os plugins não são lidos.
+- **Trocar em todos os arquivos** guarda antes o texto de cada um em **Versões anteriores**.
+- **Ver o que falta salvar**: antes de salvar, mostra no próprio texto o que foi posto e tirado, e volta atrás em um trecho só.
 - **Erro em JSON**: o editor sublinha o lugar e avisa embaixo. Salvar continua possível.
 - **Versões anteriores**: a cada vez que alguém salva pelo painel, o servidor guarda o que havia antes em `~/.pmx/backups`. Ficam as 10 últimas de cada arquivo, que só o usuário do PMX lê no Linux.
 - **Duas pessoas no mesmo arquivo**: se ele mudou depois que você abriu, o painel avisa em vez de apagar a mudança da outra. **Ver as diferenças** compara a sua com a dela.
 - **Trocar de tela ou de aba** não perde o que você digitou. Recarregar a página ou sair da conta, sim.
 - **Apagar e substituir** não têm volta. Uma pasta onde roda um app, a do usuário e a do PMX não podem ser apagadas nem renomeadas por aqui.
 - Só abre para editar texto em UTF-8 de até 2 MB. Os outros dá para baixar, até 1 GB.
+
+### Git
+
+A lateral **Git** mostra os arquivos mudados. Clique em um para compará-lo com o último commit. No editor, uma faixa ao lado dos números marca as linhas novas, mudadas e apagadas.
+
+- **Commit**: marque os arquivos, escreva a mensagem e confirme com `Ctrl Enter`. Ele sai com o nome e o e-mail configurados no Git do servidor.
+- **Enviar**: se o repositório é de um app do PMX, abre a [sincronização](#sincronizar-com-o-github). Se não, roda `git push` no terminal.
+- **Descartar** volta o arquivo ao último commit e apaga os que são novos. Até 2 MB, o texto de antes fica em **Versões anteriores**.
+- Conflitos e a troca de ramo ficam para o terminal.
+
+Precisa do PMX desta versão no servidor. Em um mais antigo, atualize e rode `pmx link --restart`, que não para os apps.
 
 ### Documentos
 

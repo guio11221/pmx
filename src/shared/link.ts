@@ -263,6 +263,8 @@ export interface LinkTerminal {
   databases?: boolean;
   /** Também apaga um arquivo de log e muda quanto guardar deles. Não depende de `enabled`. Ausente em um PMX antigo. */
   logs?: boolean;
+  /** Também move e duplica arquivos e mostra o que mudou no Git. Ausente em um PMX antigo. */
+  ide?: boolean;
 }
 
 /** Um projeto cadastrado e a pasta dele. */
@@ -472,11 +474,49 @@ export type FileRequest =
   | FileSearchRequest
   | { type: "create-folder"; path: string }
   | { type: "rename"; path: string; name: string }
+  /** Estes e os do Git, só para uma máquina com `terminal.ide`. Leva para outra pasta. */
+  | { type: "move"; path: string; folder: string }
+  /** Uma cópia do arquivo na mesma pasta. */
+  | { type: "copy"; path: string; name: string }
+  | GitRequest
   | { type: "delete"; path: string }
   /** Responde com um pedaço em base64 e o tamanho total. */
   | { type: "download"; path: string; offset: number }
   /** `data` em base64. `replace`: troca o arquivo que já existir. */
   | { type: "upload"; path: string; offset: number; data: string; last: boolean; replace: boolean };
+
+/** `files`: a partir da raiz do repositório, como vêm no GitStatus. */
+export type GitRequest =
+  /** Responde com um GitStatus. */
+  | { type: "git-status"; path: string }
+  /** Responde com um GitOriginal. */
+  | { type: "git-original"; path: string }
+  | { type: "git-discard"; path: string; files: string[] }
+  | { type: "git-commit"; path: string; files: string[]; message: string };
+
+export interface GitFile {
+  path: string;
+  state: "changed" | "new" | "deleted" | "conflict";
+  /** O Git ainda nem sabe dele. */
+  untracked?: boolean;
+}
+
+export interface GitStatus {
+  /** Ausente se a pasta não está em um repositório. */
+  root?: string;
+  branch?: string;
+  /** O ramo remoto, como "origin/master". */
+  upstream?: string;
+  /** Commits só daqui e só de lá, na última vez que o Git buscou. */
+  ahead: number;
+  behind: number;
+  files: GitFile[];
+  cut?: boolean;
+}
+
+export interface GitOriginal {
+  content?: string;
+}
 
 /** Procura um texto nos arquivos da pasta e das de dentro. */
 export interface FileSearchRequest {

@@ -1,4 +1,4 @@
-import { autocompletion, closeBrackets, closeBracketsKeymap, completionKeymap } from "@codemirror/autocomplete";
+import { autocompletion, closeBrackets, closeBracketsKeymap, completeAnyWord, completionKeymap, type CompletionContext } from "@codemirror/autocomplete";
 import { defaultKeymap, history, historyField, historyKeymap, indentWithTab } from "@codemirror/commands";
 import { bracketMatching, foldGutter, foldKeymap, indentOnInput, indentUnit } from "@codemirror/language";
 import { diagnosticCount, linter } from "@codemirror/lint";
@@ -10,8 +10,10 @@ import { useEffect, useImperativeHandle, useRef, type ReactNode, type Ref } from
 import { toEditor } from "@/lib/files.ts";
 import { indentOf } from "@/lib/fileKinds.ts";
 import { editorStates, hasTab } from "@/lib/openFiles.ts";
+import { committedGutter, nextChange, setCommitted } from "./changes.ts";
 import { isStrictJson, languageOf } from "./languages.ts";
 import { PHRASES } from "./phrases.ts";
+import { symbolsOf, type CodeSymbol } from "./symbols.ts";
 import { theme } from "./theme.ts";
 
 export interface CursorInfo {
@@ -29,12 +31,21 @@ export interface Jump {
   column?: number;
   /** Quanto selecionar. */
   length?: number;
+  /** Mostra o que mudou desde o último commit. */
+  diff?: boolean;
 }
 const done = new WeakSet<Jump>();
 
 export interface EditorHandle {
   search: () => void;
   focus: () => void;
+  symbols: () => CodeSymbol[];
+  /** O nome em que o cursor está. */
+  word: () => string | undefined;
+  cursor: () => number;
+  /** Troca o texto mexendo só no que mudou, para o desfazer e a rolagem continuarem. */
+  apply: (text: string, cursor: number) => void;
+  goToChange: (step: -1 | 1) => void;
 }
 
 interface Props {
@@ -46,26 +57,55 @@ interface Props {
   /** O que está no servidor. Com `comparing`, as diferenças aparecem no texto. */
   original: string;
   comparing: boolean;
+  /** Como estava no último commit. Ausente fora do Git, ou em um arquivo novo. */
+  committed?: string;
   wrap: boolean;
   jump?: Jump;
   onChange: (text: string) => void;
   onCursor: (info: CursorInfo) => void;
+  /** Ctrl e um clique em um nome. */
+  onDefinition: (word: string) => void;
+}
+
+function wordAt(state: EditorState, position: number): string | undefined {
+  const range = state.wordAt(position);
+  return range ? state.sliceDoc(range.from, range.to) : undefined;
 }
 
 const HISTORY = { history: historyField };
 
 /** O editor de código. Fica em um shadow root porque a política de segurança do painel recusa os estilos que ele criaria na página. */
-export default function CodeEditor({ ref, id, name, value, original, comparing, wrap, jump, onChange, onCursor }: Props): ReactNode {
+export default function CodeEditor({ ref, id, name, value, original, comparing, committed, wrap, jump, onChange, onCursor, onDefinition }: Props): ReactNode {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView>(undefined);
   const shown = useRef(value);
   const parts = useRef({ language: new Compartment(), wrap: new Compartment(), compare: new Compartment() });
-  const calls = useRef({ onChange, onCursor });
-  calls.current = { onChange, onCursor };
+  const calls = useRef({ onChange, onCursor, onDefinition });
+  calls.current = { onChange, onCursor, onDefinition };
 
   useImperativeHandle(ref, () => ({
     search: () => view.current && openSearchPanel(view.current),
     focus: () => view.current?.focus(),
+    symbols: () => (view.current ? symbolsOf(view.current.state) : []),
+    word: () => view.current && wordAt(view.current.state, view.current.state.selection.main.head),
+    cursor: () => view.current?.state.selection.main.head ?? 0,
+    apply: (text, cursor) => {
+      const old = view.current!.state.doc.toString();
+      const most = Math.min(old.length, text.length);
+      let start = 0;
+      while (start < most && old[start] === text[start]) start++;
+      let end = 0;
+      while (end < most - start && old[old.length - 1 - end] === text[text.length - 1 - end]) end++;
+      view.current!.dispatch({ changes: { from: start, to: old.length - end, insert: text.slice(start, text.length - end) }, selection: { anchor: Math.min(cursor, text.length) } });
+    },
+    goToChange: (step) => {
+      const { state } = view.current!;
+      const line = nextChange(state, step);
+      if (line === undefined) return;
+      const { from } = state.doc.line(line);
+      view.current!.dispatch({ selection: { anchor: from }, effects: EditorView.scrollIntoView(from, { y: "center" }) });
+      view.current!.focus();
+    },
   }), []);
 
   useEffect(() => {
@@ -76,10 +116,25 @@ export default function CodeEditor({ ref, id, name, value, original, comparing, 
       EditorView.clipboardInputFilter.of(toEditor),
       EditorState.phrases.of(PHRASES),
       EditorState.allowMultipleSelections.of(true),
+      // As palavras do próprio arquivo, quando a linguagem não sugere nada.
+      EditorState.languageData.of(() => [{ autocomplete: (context: CompletionContext) => (context.state.languageDataAt("autocomplete", context.pos).length > 1 ? null : completeAnyWord(context)) }]),
+      // O Ctrl com um clique vai à definição, então outro cursor é com o Alt, como no VS Code.
+      EditorView.clickAddsSelectionRange.of((event) => event.altKey),
+      EditorView.domEventHandlers({
+        mousedown: (event, editor) => {
+          if (!(event.ctrlKey || event.metaKey) || event.button !== 0) return false;
+          const position = editor.posAtCoords({ x: event.clientX, y: event.clientY });
+          const word = position === null ? undefined : wordAt(editor.state, position);
+          if (!word) return false;
+          event.preventDefault();
+          calls.current.onDefinition(word);
+          return true;
+        },
+      }),
       EditorState.tabSize.of(4),
       indentUnit.of(indentOf(shown.current)),
       EditorView.contentAttributes.of({ "aria-label": `Conteúdo de ${name}`, spellcheck: "false", autocapitalize: "none", autocorrect: "off" }),
-      lineNumbers(), foldGutter(), highlightActiveLineGutter(), highlightSpecialChars(), history(), drawSelection(), dropCursor(), indentOnInput(), bracketMatching(),
+      lineNumbers(), committedGutter, foldGutter(), highlightActiveLineGutter(), highlightSpecialChars(), history(), drawSelection(), dropCursor(), indentOnInput(), bracketMatching(),
       closeBrackets(), autocompletion(), rectangularSelection(), crosshairCursor(), highlightActiveLine(), highlightSelectionMatches(), search({ top: true }),
       keymap.of([...closeBracketsKeymap, ...searchKeymap, ...historyKeymap, ...foldKeymap, ...completionKeymap, ...defaultKeymap, indentWithTab]),
       language.of([]), wrapping.of([]), compare.of([]),
@@ -137,6 +192,7 @@ export default function CodeEditor({ ref, id, name, value, original, comparing, 
     view.current!.dispatch({ effects: compare.reconfigure([]) });
     if (comparing) view.current!.dispatch({ effects: compare.reconfigure(unifiedMergeView({ original, mergeControls: revertButton, collapseUnchanged: { margin: 3, minSize: 8 } })) });
   }, [comparing, original, id, name]);
+  useEffect(() => { view.current!.dispatch({ effects: setCommitted.of(committed) }); }, [committed, id, name]);
 
   useEffect(() => {
     if (!jump || done.has(jump)) return;
@@ -159,7 +215,8 @@ function revertButton(type: "reject" | "accept", action: (event: MouseEvent) => 
   const button = document.createElement("button");
   button.type = "button";
   button.className = "revert";
-  button.textContent = "Voltar este trecho";
+  button.textContent = "Voltar";
+  button.title = "Voltar este trecho";
   button.onmousedown = action;
   return button;
 }

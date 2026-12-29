@@ -13,7 +13,11 @@ test("arquivos: só passam pedidos conhecidos, e nada é cortado", () => {
   assert.deepEqual(readFileRequest({ type: "list", path: "" }), { type: "list", path: "" });
   assert.deepEqual(readFileRequest({ type: "find", path: "", extra: 1 }), { type: "find", path: "" });
   assert.deepEqual(readFileRequest({ type: "search", path: "/a", query: " x ", matchCase: true, wholeWord: false }), { type: "search", path: "/a", query: " x ", matchCase: true, wholeWord: false });
+  assert.deepEqual(readFileRequest({ type: "git-commit", path: "/a", files: ["b", "c d"], message: " oi \n", extra: 1 }), { type: "git-commit", path: "/a", files: ["b", "c d"], message: "oi" });
+  assert.deepEqual(readFileRequest({ type: "move", path: "/a", folder: "/b" }), { type: "move", path: "/a", folder: "/b" });
   for (const wrong of [
+    { type: "git-commit", path: "/a", files: [], message: "x" }, { type: "git-commit", path: "/a", files: ["b"], message: "  " }, { type: "git-discard", path: "/a", files: ["b\0"] }, { type: "git-discard", path: "/a", files: [5] },
+    { type: "git-discard", path: "/a", files: Array(301).fill("b") }, { type: "git-push", path: "/a" }, { type: "copy", path: "/a", name: "b/c" }, { type: "move", path: "/a" },
     { type: "search", path: "/a", query: "", matchCase: true, wholeWord: false }, { type: "search", path: "/a", query: "a\nb", matchCase: true, wholeWord: false }, { type: "search", path: "/a", query: "a".repeat(301), matchCase: true, wholeWord: false },
     null, { type: "exec", path: "/a" }, { type: "delete", path: "" }, { type: "delete" }, { type: "read", path: "/a\0" }, { type: "read", path: "a".repeat(5000) },
     { type: "write", path: "/a", content: "a".repeat(MAX_EDIT_BYTES + 1), version: "v" }, { type: "write", path: "/a", content: "x", version: 5 },

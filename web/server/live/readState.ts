@@ -147,6 +147,9 @@ export function readManage(value: unknown): LinkManage | undefined {
 const whole = (value: unknown, max: number): string | undefined => (typeof value === "string" && value.length <= max ? value : undefined);
 const MAX_PATH = 4096;
 
+/** Mais que isso não cabe em um comando do Windows. */
+const MAX_GIT_FILES = 300;
+
 export function readFileRequest(value: unknown): FileRequest | undefined {
   const [request] = list([value], 1);
   const path = whole(request?.path, MAX_PATH);
@@ -169,6 +172,25 @@ export function readFileRequest(value: unknown): FileRequest | undefined {
     case "rename": {
       const name = whole(request.name, 255);
       return name && !/[/\\\0]/.test(name) ? { type: "rename", path, name } : undefined;
+    }
+    case "copy": {
+      const name = whole(request.name, 255);
+      return name && !/[/\\\0]/.test(name) ? { type: "copy", path, name } : undefined;
+    }
+    case "move": {
+      const folder = whole(request.folder, MAX_PATH);
+      return folder && !folder.includes("\0") ? { type: "move", path, folder } : undefined;
+    }
+    case "git-status":
+    case "git-original": return { type: request.type, path };
+    case "git-discard":
+    case "git-commit": {
+      const names = Array.isArray(request.files) ? request.files : [];
+      const files = names.map((name) => whole(name, MAX_PATH));
+      const message = whole(request.message, 5000)?.trim();
+      if (!files.length || files.length > MAX_GIT_FILES || !files.every((name) => name !== undefined && name !== "" && !name.includes("\0"))) return undefined;
+      if (request.type === "git-discard") return { type: "git-discard", path, files: files as string[] };
+      return message && !message.includes("\0") ? { type: "git-commit", path, files: files as string[], message } : undefined;
     }
     case "write": {
       const content = whole(request.content, MAX_EDIT_BYTES);
@@ -447,8 +469,8 @@ export const readFolder = (value: unknown): string | undefined => (typeof value 
 
 export function readTerminal(value: unknown): LinkTerminal | undefined {
   if (typeof value !== "object" || value === null) return undefined;
-  const { enabled, user, files, projects, databases, logs } = value as Fields;
-  return { enabled: enabled === true, user: text(user), files: files === true, projects: projects === true, databases: databases === true, logs: logs === true };
+  const { enabled, user, files, projects, databases, logs, ide } = value as Fields;
+  return { enabled: enabled === true, user: text(user), files: files === true, projects: projects === true, databases: databases === true, logs: logs === true, ide: ide === true };
 }
 
 export function readKey(value: unknown): string | undefined {

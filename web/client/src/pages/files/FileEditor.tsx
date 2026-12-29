@@ -1,5 +1,5 @@
-import { lazy, Suspense, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import type { FileContent } from "@pmx/link.ts";
+import { lazy, Suspense, useEffect, useEffectEvent, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import type { FileContent, GitOriginal } from "@pmx/link.ts";
 import type { MachineInfo } from "@web/api.ts";
 import { Icon } from "@/components/Icon.tsx";
 import { Empty, Waiting } from "@/components/Panel.tsx";
@@ -12,7 +12,10 @@ import { usePanel } from "@/live/PanelContext.ts";
 import { BackupsDialog } from "./BackupsDialog.tsx";
 import { TextPreview } from "./documents/TextPreview.tsx";
 import type { CursorInfo, EditorHandle, Jump } from "./editor/CodeEditor.tsx";
+import { canFormat, format } from "./editor/format.ts";
 import { languageOf } from "./editor/languages.ts";
+import type { CodeSymbol } from "./editor/symbols.ts";
+import { readFormatConfig } from "./formatConfig.ts";
 
 // O editor só é baixado quando alguém abre um arquivo.
 const CodeEditor = lazy(() => import("./editor/CodeEditor.tsx"));
@@ -20,9 +23,33 @@ const isFlag = (value: unknown): value is boolean => typeof value === "boolean";
 /** Do texto que o servidor manda quando outra pessoa salvou antes. */
 const isConflict = (problem: string): boolean => problem.includes("mudou no servidor");
 
-interface Props {
+/** O que a paleta e as teclas pedem ao editor em que a pessoa está. */
+export interface EditorActions {
+  path: string;
+  save: () => void;
+  format: () => void;
+  find: () => void;
+  compare: () => void;
+  goToChange: (step: -1 | 1) => void;
+  symbols: () => CodeSymbol[];
+  word: () => string | undefined;
+  canFormat: boolean;
+  /** O projeto tem Git, e este arquivo já estava no último commit. */
+  inGit: boolean;
+}
+
+/** O caminho até as funções de agora do editor, que mudam a cada desenho. */
+export type ActiveEditor = RefObject<RefObject<EditorActions | undefined> | undefined>;
+
+export interface EditorProps {
   machine: MachineInfo;
   path: string;
+  /** A raiz do projeto, onde ficam as escolhas do formatador. */
+  root: string;
+  /** Muda quando os arquivos podem ter mudado por fora: o texto e o último commit são lidos de novo. */
+  revision: number;
+  /** Quem recebe os comandos: o último em que a pessoa mexeu. */
+  active: ActiveEditor;
   /** As abas, que dividem a linha com os botões. */
   tabs: ReactNode;
   jump?: Jump;
@@ -30,11 +57,12 @@ interface Props {
   /** Passou a ter, ou deixou de ter, algo por salvar. */
   onDraft: () => void;
   onDownload: () => void;
+  onDefinition: (word: string) => void;
 }
 
 /** Um arquivo de texto aberto para editar. O que não foi salvo continua lá se a pessoa trocar de tela. */
-export function FileEditor({ machine, path, tabs, jump, onSaved, onDraft, onDownload }: Props): ReactNode {
-  const { askFile, notify, confirm } = usePanel();
+export function FileEditor({ machine, path, root, revision, active, tabs, jump, onSaved, onDraft, onDownload, onDefinition }: EditorProps): ReactNode {
+  const { askFile, notify, fail, confirm } = usePanel();
   const id = fileId(machine.id, path);
   const { folder, name } = splitPath(path);
   const preview = previewOf(name);
@@ -43,7 +71,9 @@ export function FileEditor({ machine, path, tabs, jump, onSaved, onDraft, onDown
   const [problem, setProblem] = useState<string>();
   const [saving, setSaving] = useState(false);
   const [choosing, setChoosing] = useState(false);
-  const [comparing, setComparing] = useState(false);
+  /** Com o que está no servidor ou com o último commit. */
+  const [comparing, setComparing] = useState<"saved" | "commit">();
+  const [committed, setCommitted] = useState<string>();
   const [wrap, setWrap] = useSaved("pmx-editor-wrap", false, isFlag);
   const [previewing, setPreviewing] = useSaved("pmx-editor-preview", false, isFlag);
   const [cursor, setCursor] = useState<CursorInfo>({ line: 1, column: 1, selected: 0, errors: 0 });
@@ -61,6 +91,32 @@ export function FileEditor({ machine, path, tabs, jump, onSaved, onDraft, onDown
     }, (e: Error) => setProblem(e.message));
   };
   useEffect(load, [askFile, machine.id, path]);
+  /** Sem apagar a tela nem mostrar falhas: a pessoa não pediu nada. */
+  const refresh = useEffectEvent(() => {
+    askFile<FileContent>(machine.id, { type: "read", path }).then((read) => {
+      const draft = drafts.get(id);
+      if (!draft) {
+        setFile(read);
+        setText(toEditor(read.content));
+      } else if (draft.version !== read.version) setProblem("O arquivo mudou no servidor depois que você começou a editar. Salvar agora troca o que está lá pelo que está na tela.");
+    }, () => undefined);
+  });
+  const first = useRef(revision);
+  useEffect(() => { if (revision !== first.current) refresh(); }, [revision]);
+  useEffect(() => {
+    if (!machine.terminal?.ide) return;
+    let stale = false;
+    askFile<GitOriginal>(machine.id, { type: "git-original", path }).then(({ content }) => { if (!stale) setCommitted(content === undefined ? undefined : toEditor(content)); }, () => undefined);
+    return () => { stale = true; };
+  }, [askFile, machine.id, machine.terminal?.ide, path, revision]);
+  // Depois de um commit não há mais o que comparar.
+  useEffect(() => { if (committed === undefined || committed === saved) setComparing((mode) => (mode === "commit" ? undefined : mode)); }, [committed]);
+  useEffect(() => { if (jump?.diff) setComparing("commit"); }, [jump]);
+  const latest = useRef<EditorActions>(undefined);
+  useEffect(() => {
+    active.current = latest;
+    return () => { if (active.current === latest) active.current = undefined; };
+  }, [active]);
   useEffect(() => {
     onDraft();
     if (!changed) return;
@@ -69,6 +125,11 @@ export function FileEditor({ machine, path, tabs, jump, onSaved, onDraft, onDown
     return () => removeEventListener("beforeunload", warn);
   }, [changed]);
 
+  latest.current = {
+    path, canFormat: canFormat(name), inGit: committed !== undefined,
+    save: () => void save(), format: () => void tidy(), find: () => editor.current?.search(), compare: () => toggle("commit"),
+    goToChange: (step) => editor.current?.goToChange(step), symbols: () => editor.current?.symbols() ?? [], word: () => editor.current?.word(),
+  };
   if (!file) {
     return (
       <section className="editor" aria-label={name}>
@@ -77,20 +138,36 @@ export function FileEditor({ machine, path, tabs, jump, onSaved, onDraft, onDown
       </section>
     );
   }
-  const type = (value: string) => {
+  function type(value: string): void {
     setText(value);
     if (value === saved) drafts.delete(id);
-    else drafts.set(id, { text: value, version: file.version });
-  };
-  const save = async () => {
-    if (!changed || saving) return;
+    else drafts.set(id, { text: value, version: file!.version });
+  }
+  function toggle(mode: "saved" | "commit"): void {
+    setComparing(comparing === mode ? undefined : mode);
+  }
+  async function tidy(): Promise<void> {
+    if (!editor.current || !file) return;
+    try {
+      const before = text;
+      const done = await format(name, text, editor.current.cursor(), await readFormatConfig(askFile, machine.id, root, folder));
+      // Enquanto formatava, a pessoa pode ter continuado a digitar.
+      if ((drafts.get(id)?.text ?? saved) !== before) return;
+      if (done.text === before) notify("Já estava formatado");
+      else editor.current?.apply(done.text, done.cursor);
+    } catch (e) {
+      fail((e as Error).message);
+    }
+  }
+  async function save(): Promise<void> {
+    if (!file || !changed || saving) return;
     setSaving(true);
     setProblem(undefined);
     const content = fromEditor(text, file.content);
     try {
       const { version } = await askFile<{ version: string }>(machine.id, { type: "write", path, content, version: file.version });
       setFile({ content, version });
-      setComparing(false);
+      setComparing(undefined);
       // Enquanto salvava, a pessoa pode ter continuado a digitar.
       const draft = drafts.get(id);
       if (draft?.text === text) drafts.delete(id);
@@ -101,18 +178,18 @@ export function FileEditor({ machine, path, tabs, jump, onSaved, onDraft, onDown
       setProblem((e as Error).message);
     }
     setSaving(false);
-  };
+  }
   const discard = async () => {
     if (!(await confirm({ title: "Descartar o que você mudou?", text: `${name} volta a ficar como está no servidor.`, button: "Descartar" }))) return;
     drafts.delete(id);
-    setComparing(false);
+    setComparing(undefined);
     load();
   };
   /** Traz a versão que está no servidor agora e mostra as diferenças. O texto da tela fica, e salvar passa a valer. */
   const compareAgain = () => askFile<FileContent>(machine.id, { type: "read", path }).then((read) => {
     setFile(read);
     drafts.set(id, { text, version: read.version });
-    setComparing(true);
+    setComparing("saved");
     setProblem(undefined);
   }, (e: Error) => setProblem(e.message));
   const onKeyDown = (event: KeyboardEvent) => {
@@ -122,12 +199,14 @@ export function FileEditor({ machine, path, tabs, jump, onSaved, onDraft, onDown
   };
   const indent = indentOf(saved!);
   return (
-    <section className="editor" aria-label={name} onKeyDown={onKeyDown}>
+    <section className="editor" aria-label={name} onKeyDown={onKeyDown} onFocus={() => { active.current = latest; }}>
       <header>
         {tabs}
         <div className="editor-tools">
           <button type="button" className="icon-button" aria-label="Buscar e trocar" title="Buscar e trocar (Ctrl F)" onClick={() => editor.current?.search()}><Icon name="search" /></button>
-          <button type="button" className="icon-button" aria-label="Ver o que mudou" title="Ver o que mudou" aria-pressed={comparing} disabled={!changed && !comparing} onClick={() => setComparing(!comparing)}><Icon name="compare" /></button>
+          <button type="button" className="icon-button" aria-label="Ver o que falta salvar" title="Ver o que falta salvar" aria-pressed={comparing === "saved"} disabled={!changed && comparing !== "saved"} onClick={() => toggle("saved")}><Icon name="compare" /></button>
+          {committed !== undefined && <button type="button" className="icon-button" aria-label="Comparar com o último commit" title="Comparar com o último commit" aria-pressed={comparing === "commit"} disabled={committed === text && comparing !== "commit"} onClick={() => toggle("commit")}><Icon name="git" /></button>}
+          {canFormat(name) && <button type="button" className="icon-button" aria-label="Formatar" title="Formatar (Shift Alt F)" onClick={() => void tidy()}><Icon name="code" /></button>}
           <button type="button" className="icon-button" aria-label="Quebrar linhas" title="Quebrar linhas" aria-pressed={wrap} onClick={() => setWrap(!wrap)}><Icon name="wrap" /></button>
           {preview && <button type="button" className="icon-button" aria-label="Ver como fica" title="Ver como fica" aria-pressed={previewing} onClick={() => setPreviewing(!previewing)}><Icon name={preview === "table" ? "table" : "eye"} /></button>}
           <button type="button" className="icon-button" aria-label="Versões anteriores" title="Versões anteriores" onClick={() => setChoosing(true)}><Icon name="events" /></button>
@@ -144,7 +223,7 @@ export function FileEditor({ machine, path, tabs, jump, onSaved, onDraft, onDown
       )}
       <div className="editor-main" data-preview={(preview && previewing) || undefined}>
         <Suspense fallback={<Waiting />}>
-          <CodeEditor ref={editor} id={id} name={name} value={text} original={saved!} comparing={comparing} wrap={wrap} jump={jump} onChange={type} onCursor={setCursor} />
+          <CodeEditor ref={editor} id={id} name={name} value={text} original={comparing === "commit" ? committed ?? saved! : saved!} comparing={comparing !== undefined} committed={committed} wrap={wrap} jump={jump} onChange={type} onCursor={setCursor} onDefinition={onDefinition} />
         </Suspense>
         {preview && previewing && <TextPreview kind={preview} text={text} machineId={machine.id} folder={folder} />}
       </div>
@@ -158,7 +237,7 @@ export function FileEditor({ machine, path, tabs, jump, onSaved, onDraft, onDown
         <span className="footer-more">{file.content.includes("\r\n") ? "CRLF" : "LF"}</span>
         <span className="footer-more">{bytes(new Blob([text]).size)}</span>
       </footer>
-      {choosing && <BackupsDialog machineId={machine.id} path={path} onPick={(content) => { type(toEditor(content)); setComparing(true); }} onClose={() => setChoosing(false)} />}
+      {choosing && <BackupsDialog machineId={machine.id} path={path} onPick={(content) => { type(toEditor(content)); setComparing("saved"); }} onClose={() => setChoosing(false)} />}
     </section>
   );
 }

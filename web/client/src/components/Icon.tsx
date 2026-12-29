@@ -17,6 +17,7 @@ const PATHS = {
   slides: "M4 5h16v11H4zM12 16v4M8.5 20h7",
   split: "M4 5h16v14H4zM12 5v14",
   archive: "M4 5h16v4H4zM5.5 9v10h13V9M10 13h4",
+  git: "M9 5a2 2 0 1 1-4 0a2 2 0 0 1 4 0M9 19a2 2 0 1 1-4 0a2 2 0 0 1 4 0M19 8a2 2 0 1 1-4 0a2 2 0 0 1 4 0M7 7v10M17 10c0 4-10 2-10 7",
   compare: "M12 4v9M7.5 8.5h9M7.5 19h9",
   copy: "M9 9h11v11H9zM15 9V4H4v11h5",
   folder: "M3.5 6h6l2 2.5h9V19h-17z",
