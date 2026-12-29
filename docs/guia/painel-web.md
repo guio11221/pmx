@@ -102,7 +102,7 @@ Na página do projeto, **⋯ › Remover o projeto** para os apps e tira o proje
 
 Na tela **Processos**:
 
-- **Ache** pelo nome, porta, PID ou comando (atalho `/`), pela situação ou clicando em um servidor. Agrupe por projeto ou servidor, e clique no título de uma coluna para ordenar. Um projeto com um app só aparece em uma linha, sem título.
+- **Ache** pelo nome, porta, PID ou comando (atalho `/`), pela situação ou clicando em um servidor. Os apps vêm separados por servidor. Em **Agrupar por**, dá para separar por projeto ou não agrupar. Clique no título de uma coluna para ordenar. Ao agrupar por projeto, um projeto com um app só aparece em uma linha, sem título.
 - **Aja em um** pelos botões da linha. O **⋯** tem o resto: logs, processos, configurações, zerar os reinícios e limpar os logs.
 - **Aja em vários** marcando as linhas, ou pelo **⋯** do projeto ou do servidor.
 - **Clique na linha** para abrir o app ao lado, sem sair da lista.

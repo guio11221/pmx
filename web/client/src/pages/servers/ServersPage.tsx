@@ -20,7 +20,7 @@ import { ServerRow } from "./ServerRow.tsx";
 import { Summary } from "./Summary.tsx";
 
 const FILTERS: Record<StatusFilter, string> = { all: "Todos", running: "Rodando", problem: "Com problema", stopped: "Parados" };
-const GROUPINGS: Record<Grouping, string> = { project: "Projeto", server: "Servidor", none: "Nenhum" };
+const GROUPINGS: Record<Grouping, string> = { server: "Servidor", project: "Projeto", none: "Nenhum" };
 const isGrouping = (value: unknown): value is Grouping => typeof value === "string" && value in GROUPINGS;
 const isBoolean = (value: unknown): value is boolean => typeof value === "boolean";
 const isSorting = (value: unknown): value is Sorting | null => value === null || (typeof value === "object" && "column" in value);
@@ -31,7 +31,7 @@ export function ServersPage({ opened }: { opened?: string }): ReactNode {
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<StatusFilter>("all");
   const [server, setServer] = useState<string>();
-  const [grouping, setGrouping] = useSaved<Grouping>("pmx-grouping", "project", isGrouping);
+  const [grouping, setGrouping] = useSaved<Grouping>("pmx-grouping", "server", isGrouping);
   const [sorting, setSorting] = useSaved<Sorting | null>("pmx-sorting", null, isSorting);
   const [brief, setBrief] = useSaved("pmx-hide-summary", false, isBoolean);
   const [marked, setMarked] = useState<ReadonlySet<string>>(new Set());

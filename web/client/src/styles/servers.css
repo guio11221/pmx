@@ -61,6 +61,7 @@
 .process-table tr[data-opened] { background: var(--raised); box-shadow: inset 3px 0 var(--link); }
 .process-table .group-row :is(td, th) { height: 38px; padding-block: 3px; background: var(--page); color: var(--ink-2); }
 .process-table .group-row th { padding-left: 4px; color: var(--ink); font-size: 13.5px; font-weight: 600; }
+.group-row th > .icon { margin-right: 8px; color: var(--ink-2); vertical-align: -3px; }
 .group-row th a { color: inherit; }
 .group-row th small { display: inline; margin-left: 10px; }
 .app-name { min-height: 0; font-weight: 600; padding: 0; border: 0; background: none; font-size: 14px; }
