@@ -64,7 +64,7 @@ O sino, no alto do menu, conta o que precisa de atenção: servidores desconecta
 
 O menu também tem os servidores. Cada um abre os projetos dele, e cada projeto, os apps. O ponto mostra a pior situação do que está dentro. O botão no pé do menu, ou **Ctrl B**, deixa só os ícones. Assim, o nome aparece ao passar o mouse, e um clique no servidor abre os projetos dele ao lado. O **+** conecta outro servidor.
 
-- **Clique em um projeto** para ver os apps dele juntos, mesmo em servidores diferentes: a situação, o consumo somado, o que precisa de atenção, os erros e a disponibilidade. Os botões no topo iniciam, reiniciam ou param todos. A aba **Logs** mostra só o log dele.
+- **Clique em um projeto** para ver os apps dele juntos, mesmo em servidores diferentes: a situação, o que precisa de atenção, o consumo (somado ou de um app só, em 24 horas ou 7 dias), os erros e a disponibilidade. Os botões no topo iniciam, reiniciam ou param todos. A aba **Logs** mostra só o log dele.
 - **Clique em um app** para ver só ele, com abas para o painel, os problemas, os logs, as ações, os processos, as configurações e os eventos. O **Painel** mostra o consumo ao vivo ou de até 30 dias, os últimos 7 dias hora a hora e a [disponibilidade](#disponibilidade).
 
 Na **Visão geral**, os números são comparados com o período anterior quando ele foi medido o bastante. Em 30 dias não há comparação, porque o painel guarda só 30 dias de histórico.
@@ -197,7 +197,7 @@ Só volta o que está nesse banco. Usuários e senhas do PostgreSQL são do serv
 
 ## Sincronizar com o GitHub
 
-Se a pasta de um projeto for um clone do Git, o PMX a compara com o repositório a cada 5 minutos. Quando chegam commits novos, o projeto ganha um aviso no topo da tela **Processos**, na **Visão geral**, na tabela e no menu.
+Se a pasta de um projeto for um clone do Git, o PMX a compara com o repositório a cada 5 minutos. Quando chegam commits novos, o projeto ganha um aviso no topo da tela **Processos**, na **Visão geral**, na tabela e no menu. O **×** fecha o aviso neste navegador, e ele volta se algo mudar. Em dia, não há aviso: isso aparece ao lado do nome, na página do projeto.
 
 Clique em **Sincronizar** para ver os commits e escolher o que fazer. O servidor roda uma etapa de cada vez, e a janela mostra cada comando ao vivo:
 
@@ -232,7 +232,7 @@ Depois de sincronizar, o painel acompanha os apps do projeto por 10 minutos e co
 - um app cai, não inicia ou para de responder mais do que o normal dele;
 - os logs têm pelo menos 5 erros e mais de 3 vezes o normal.
 
-O projeto fica com **Resolver**, e a janela oferece **Voltar à versão anterior** ou **Ficar com esta versão**. Dá para voltar mesmo sem aviso, em **Ver detalhes** na página do projeto.
+O projeto fica com **Resolver**, e a janela oferece **Voltar à versão anterior** ou **Ficar com esta versão**. Dá para voltar mesmo sem aviso, em **Sincronizar com o GitHub**, no menu **⋯** da página do projeto.
 
 A volta roda `git reset --keep` e repete as etapas da atualização: dependências, build e reinício. Os commits tirados continuam no GitHub, e o projeto só volta a pedir para sincronizar quando chegar outro.
 

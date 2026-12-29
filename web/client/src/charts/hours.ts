@@ -56,10 +56,10 @@ export function sumHours(lists: HourPoint[][], read: (hour: HourPoint) => number
   return [...sums].map(([at, value]) => ({ at, value })).sort((a, b) => a.at - b.at);
 }
 
-/** As últimas 24 horas, para um gráfico com um ponto por hora. */
-export function daySpan(): Span {
+/** Os últimos dias, para um gráfico com um ponto por hora. */
+export function daySpan(days = 1): Span {
   const to = startOfHour(Date.now());
-  return { from: to - (DAY_HOURS - 1) * HOUR_MS, to, gapMs: HOUR_MS * 1.5 };
+  return { from: to - (days * DAY_HOURS - 1) * HOUR_MS, to, gapMs: HOUR_MS * 1.5 };
 }
 
 export const countErrors = (points: HourPoint[]): number => points.reduce((sum, p) => sum + p.errors, 0);

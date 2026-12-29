@@ -64,30 +64,8 @@ export function ProcessTable({ rows, sorting, onSort, selected, onSelect, opened
           </tr>
         </thead>
         <tbody>{rows.map((row) => <AppRow key={row.id} row={row} place={machines.length > 1 ? row.machine.name : ""} selected={selected.has(row.id)} opened={opened === row.id} onSelect={onSelect} />)}</tbody>
-        {rows.length > 1 && <Totals rows={rows} />}
       </table>
     </div>
-  );
-}
-
-/** A soma do que está à vista. */
-function Totals({ rows }: { rows: Row[] }): ReactNode {
-  const running = rows.filter((r) => r.app.status === "online");
-  const sum = (read: (row: Row) => number, from = running) => from.reduce((total, row) => total + read(row), 0);
-  const values: Partial<Record<SortColumn, ReactNode>> = {
-    status: `${count(running.length)} de ${count(rows.length)} rodando`,
-    cpu: percent(sum((r) => r.app.cpuPercent)), memory: megabytes(sum((r) => r.app.memoryBytes)),
-    requests: count(sum((r) => r.app.inside?.http?.perMinute ?? 0)), restarts: count(sum((r) => r.app.restarts, rows)), issues: count(sum((r) => r.issues, rows)),
-  };
-  return (
-    <tfoot>
-      <tr>
-        <td className="check" />
-        <th scope="row" data-column="name">Total</th>
-        {COLUMNS.slice(1).map(({ id }) => <td key={id} data-column={id}>{values[id]}</td>)}
-        <td className="row-end" />
-      </tr>
-    </tfoot>
   );
 }
 

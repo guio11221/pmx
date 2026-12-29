@@ -56,9 +56,9 @@ function Charts({ history, start }: { history: MachineHistory; start: string }):
     <div className="side-by-side">
       <Chart {...common} title="CPU média" current={percent(average)} note={`pico ${percent(top((p) => p.cpuMax))}`} max={Math.max(MIN_CPU_SCALE, top((p) => p.cpuAverage)) * 1.1} format={percent}
         points={points.map((p) => ({ at: p.at, value: p.cpuAverage }))} />
-      <Chart {...common} title="Memória máxima" current={gigabytes(top((p) => p.memoryMax))} note={`de ${gigabytes(total)}`} max={total} format={gigabytes}
+      <Chart {...common} title="Memória máxima" current={gigabytes(top((p) => p.memoryMax))} note={`de ${gigabytes(total)}`} max={total} exact format={gigabytes}
         points={points.map((p) => ({ at: p.at, value: p.memoryMax }))} />
-      {disk.length > 0 && <Chart {...common} title="Disco mais cheio" current={percent(disk.at(-1)!.value)} note="em uso" max={100} format={percent} points={disk} />}
+      {disk.length > 0 && <Chart {...common} title="Disco mais cheio" current={percent(disk.at(-1)!.value)} note="em uso" max={100} exact format={percent} points={disk} />}
     </div>
   );
 }

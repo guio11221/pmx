@@ -1,6 +1,7 @@
 import { useState, type PointerEvent, type ReactNode } from "react";
 import type { AppEvent } from "@pmx/protocol.ts";
 import type { ReleaseInfo } from "@web/api.ts";
+import { scaleOf, tickTime } from "./scale.ts";
 import { Plot, WIDTH, xOf, yOf, type Point, type Span } from "./Plot.tsx";
 
 interface ChartProps {
@@ -10,6 +11,8 @@ interface ChartProps {
   points: Point[];
   span: Span;
   max: number;
+  /** O máximo é um limite de verdade, como a memória do computador, e não o maior valor medido. */
+  exact?: boolean;
   limit?: number;
   events: AppEvent[];
   /** As atualizações do período, para ver o que mudou depois de cada uma. */
@@ -20,8 +23,10 @@ interface ChartProps {
 }
 
 /** Gráfico do app escolhido, com o valor de cada momento ao passar o mouse. */
-export function Chart({ title, current, note, points, span, max, limit, events, releases = [], format, formatTime, startLabel }: ChartProps): ReactNode {
+export function Chart({ title, current, note, points, span, max, exact, limit, events, releases = [], format, formatTime, startLabel }: ChartProps): ReactNode {
   const [pointer, setPointer] = useState<number>();
+  const { top, ticks } = scaleOf(max, exact);
+  const length = span.to - span.from;
   const move = (event: PointerEvent<HTMLDivElement>) => {
     const box = event.currentTarget.getBoundingClientRect();
     setPointer((event.clientX - box.left) / box.width);
@@ -42,13 +47,14 @@ export function Chart({ title, current, note, points, span, max, limit, events, 
         <span className="muted">{note}</span>
       </figcaption>
       <div className="plot" onPointerMove={move} onPointerLeave={() => setPointer(undefined)}>
-        <Plot points={points} span={span} max={max} events={events} />
-        {/* O limite já diz a escala, e os dois rótulos ficariam um sobre o outro. */}
-        {limit ? <span className="limit" style={{ top: `${yOf(limit, max)}%` }} /> : <span className="chart-top">{format(max)}</span>}
+        {ticks.map((value) => <span key={value} className="grid-line" style={{ top: `${yOf(value, top)}%` }}><small>{format(value).replace(/,0+(?=\D|$)/, "")}</small></span>)}
+        <Plot points={points} span={span} max={top} events={events} />
+        {limit !== undefined && <span className="limit" style={{ top: `${yOf(limit, top)}%` }} title={`Limite: ${format(limit)}`} />}
         {marks.map((m) => <span key={m.at} className="release-mark" style={{ left: `${place(m.at) * 100}%` }} title={m.text} />)}
         {near && (
           <>
             <span className="cross" style={{ left: `${x * 100}%` }} />
+            <span className="dot" style={{ left: `${x * 100}%`, top: `${yOf(near.value, top)}%` }} />
             {/* O balão fica do lado que tem espaço. */}
             <span className="tip" style={x < 0.5 ? { left: `${x * 100}%` } : { right: `${(1 - x) * 100}%` }}>
               <strong>{format(near.value)}</strong> {formatTime(near.at)}{mark && `, ${mark.text}`}
@@ -56,8 +62,9 @@ export function Chart({ title, current, note, points, span, max, limit, events, 
           </>
         )}
       </div>
-      <div className="chart-axis" aria-hidden="true">
+      <div className="chart-axis chart-times" aria-hidden="true">
         <span>{startLabel}</span>
+        {[0.25, 0.5, 0.75].map((share) => <span key={share}>{tickTime(span.from + length * share, length)}</span>)}
         <span>agora</span>
       </div>
     </figure>

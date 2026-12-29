@@ -35,7 +35,7 @@ export function AppPage({ target, tab, log, targets }: { target: LogTarget; tab:
   return (
     <>
       <PageHead trail={[...(machine ? [{ label: machine.name, href: serverPath(machine.id) }] : []), ...(project !== name ? [{ label: project, href: projectPath(project) }] : [])]} title={name} state={app && <Status app={app} busy={busy.get(id)} />}>
-        {machine && app && <><AppActions machine={machine} app={app} /><Menu label="Mais ações" items={menu({ machine, app }).filter((item) => item && /^(Zerar|Limpar|Abrir terminal)/.test(item.label))} /></>}
+        {machine && app && <><AppActions machine={machine} app={app} /><Menu label="Mais ações" items={menu({ machine, app }).filter((item) => item && /^(Sincronizar|Zerar|Limpar|Abrir terminal)/.test(item.label))} /></>}
       </PageHead>
       <nav className="tabs" aria-label={`Telas de ${name}`}>
         {APP_PAGES.map((page) => (

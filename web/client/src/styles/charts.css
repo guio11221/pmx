@@ -1,5 +1,6 @@
 .plot-lines { display: block; width: 100%; }
-.plot-lines .area { fill: var(--series); opacity: 0.12; }
+.plot-lines stop { stop-color: var(--series); stop-opacity: 0.26; }
+.plot-lines stop + stop { stop-opacity: 0.02; }
 .plot-lines .line { fill: none; stroke: var(--series); stroke-width: 1.75; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .plot-lines .mark { stroke: var(--rule-strong); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .plot-lines .mark-bad { stroke: var(--bad); stroke-width: 1.5; }
@@ -8,15 +9,21 @@ figcaption { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10p
 figcaption strong { font: 600 18px/1.3 var(--display); }
 figcaption > :last-child { margin-left: auto; }
 .chart-wait { min-height: 216px; }
-.plot { position: relative; height: 160px; border-bottom: 1px solid var(--rule-strong); background: repeating-linear-gradient(to bottom, var(--rule) 0 1px, transparent 1px 25%); }
+/* A escala fica à esquerda, fora do desenho. */
+.plot { --scale: 58px; position: relative; height: 172px; margin-left: var(--scale); }
+.grid-line { position: absolute; left: 0; right: 0; border-top: 1px solid var(--rule); }
+.grid-line small { position: absolute; top: -9px; right: calc(100% + 8px); font-size: 11.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .plot .plot-lines { position: absolute; inset: 0; height: 100%; }
-.chart-top { position: absolute; top: 3px; left: 0; padding-right: 6px; background: var(--page); color: var(--ink-2); font-size: 11.5px; }
 .limit { position: absolute; left: 0; right: 0; border-top: 1.5px dashed var(--ink-2); }
 .release-mark { position: absolute; top: 0; bottom: 0; border-left: 1.5px dashed var(--link); }
 .release-mark::before { content: ""; position: absolute; bottom: 0; left: -5px; border: 4px solid transparent; border-bottom: 7px solid var(--link); }
 .cross { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--ink-2); }
+.dot { position: absolute; width: 9px; height: 9px; margin: -4.5px; border: 2px solid var(--page); border-radius: 50%; background: var(--series); }
 .tip { position: absolute; top: 6px; margin: 0 8px; padding: 4px 9px; border-radius: var(--radius-small); background: var(--ink); color: var(--page); font-size: 12px; white-space: nowrap; pointer-events: none; }
 .chart-axis { display: flex; justify-content: space-between; margin: 6px 0; color: var(--ink-2); font-size: 11.5px; }
+
+.chart-times { margin-left: 58px; }
+@container stage (max-width: 560px) { .chart-times > :is(:nth-child(2), :nth-child(4)) { display: none; } }
 
 /* O balão das horas fica sempre no mesmo canto, então nunca sai da tela. */
 .hour-map, .week-map, .bars { position: relative; }
@@ -66,7 +73,7 @@ figcaption > :last-child { margin-left: auto; }
 .apps-table :is(th, td) { padding: 9px 28px 9px 0; vertical-align: middle; }
 .apps-table :is(th, td):first-child { padding-left: var(--gutter); }
 .apps-table :is(th, td):last-child { padding-right: var(--gutter); }
-.apps-table tbody tr:last-child td { padding-bottom: 9px; border-bottom: 1px solid var(--rule); }
+.apps-table tbody tr:last-child :is(th, td) { padding-bottom: 9px; border-bottom: 0; }
 .apps-table tbody tr:hover { background: var(--well); }
 .apps-table tbody th { width: 17%; color: var(--ink); font-size: 14px; }
 .apps-table tbody th a { color: inherit; }

@@ -52,19 +52,17 @@ export function OverviewPage(): ReactNode {
       <Panel title="Saúde dos projetos" tools={<TrackLegend />} flush>
         {!loaded ? <Waiting problem={problem} /> : projects.length ? <ProjectHealthList projects={projects} startLabel={startLabel} /> : <Empty>Nenhum app ainda. Inicie um com <code>pmx start</code> em um servidor conectado.</Empty>}
       </Panel>
-      <div className="overview-grid">
-        <Panel title="Precisa de atenção" flush><Attention items={attention} /></Panel>
-        <Panel title="Servidores" tools={<a href="#/servers">Ver processos</a>} flush>
-          <ul className="server-list">
-            {machines.map((machine) => (
-              <li key={machine.id}>
-                <header><h3><a href={serverPath(machine.id)}>{machine.name}</a></h3><ServerStatus machine={machine} /></header>
-                <ServerMeters machine={machine} />
-              </li>
-            ))}
-          </ul>
-        </Panel>
-      </div>
+      {attention.length > 0 && <Panel title="Precisa de atenção" flush><Attention items={attention} /></Panel>}
+      <Panel title="Servidores" tools={<a href="#/servers">Ver processos</a>} flush>
+        <ul className="server-list">
+          {machines.map((machine) => (
+            <li key={machine.id}>
+              <header><h3><a href={serverPath(machine.id)}>{machine.name}</a></h3><ServerStatus machine={machine} /></header>
+              <ServerMeters machine={machine} />
+            </li>
+          ))}
+        </ul>
+      </Panel>
       <div className="two">
         <Panel title="Onde estão os erros" tools={<a href="#/issues">Ver problemas</a>}>
           {loaded ? <><ErrorColumns cells={cellsOf(slots, [], loaded.hours)} startLabel={startLabel} /><Ranking apps={apps} read={(a) => a.errors} format={(n) => plural(n, "erro", "erros")} bad /></> : <Waiting problem={problem} />}

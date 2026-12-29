@@ -6,7 +6,7 @@ import { countErrors, HOUR_MS, lastHours } from "@/charts/hours.ts";
 import { MIN_CPU_SCALE } from "@/charts/live.ts";
 import { Plot } from "@/charts/Plot.tsx";
 import { PageHead } from "@/components/PageHead.tsx";
-import { Empty } from "@/components/Panel.tsx";
+import { Empty, Panel } from "@/components/Panel.tsx";
 import { Status } from "@/components/Status.tsx";
 import { count, megabytes, percent, splitKey } from "@/lib/format.ts";
 import { appPath } from "@/lib/route.ts";
@@ -24,12 +24,11 @@ export function AppsPage(): ReactNode {
   const apps = placedApps(machines).filter(({ machine, app }) => `${app.key} ${machine.name}`.toLowerCase().includes(wanted));
   return (
     <>
-      <PageHead title="Apps" note="As últimas 24 horas de cada um">
+      <PageHead title="Apps" note={`${apps.length} de ${placedApps(machines).length}`}>
         <input type="search" placeholder="Filtrar apps" aria-label="Filtrar apps" value={filter} onChange={(e) => setFilter(e.target.value)} />
       </PageHead>
       {!apps.length ? <Empty>{wanted ? "Nenhum app com esse nome." : "Nenhum app conectado agora. Confira a tela Processos."}</Empty> : (
-        <>
-          <div className="toolbar"><HourLegend /></div>
+        <Panel title="Últimas 24 horas" tools={<HourLegend />} flush>
           <div className="table apps-table">
             <table>
               <thead><tr><th scope="col">App</th><th scope="col">Situação</th><th scope="col">Hora a hora</th><th scope="col">Erros</th><th scope="col">CPU média</th><th scope="col">Memória</th></tr></thead>
@@ -56,7 +55,7 @@ export function AppsPage(): ReactNode {
               </tbody>
             </table>
           </div>
-        </>
+        </Panel>
       )}
     </>
   );

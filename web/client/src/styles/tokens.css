@@ -4,6 +4,8 @@
 :root, .sidebar, .entry-brand, .log, .term-page {
   /* A superfície de tudo. As telas se dividem por linhas, e não por quadros. */
   --page: light-dark(#ffffff, #141c25);
+  /* Atrás dos quadros de cada tela. */
+  --canvas: light-dark(#f3f5f8, #0f161e);
   /* O que fica por cima dela: menus, janelas e campos. */
   --panel: light-dark(#ffffff, #1b2530);
   --raised: light-dark(#e9edf2, #293542);

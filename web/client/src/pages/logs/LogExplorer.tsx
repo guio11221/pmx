@@ -91,14 +91,6 @@ export function LogExplorer({ log, targets, online }: { log: LogEntry[]; targets
       <div className="log-head">
         <div className="toolbar">
           <Segmented label="Forma de ver" value={view} onChange={setView} options={VIEWS} />
-          <div className="toolbar-end">
-            {isLines && <Toggle icon={frozen ? "start" : "pause"} on={frozen !== undefined} label={frozen ? "Voltar ao vivo" : "Pausar"} onClick={() => pause(!frozen)} />}
-            {view === "plain" && <Toggle icon="wrap" on={wrap} label="Quebrar as linhas longas" onClick={() => setWrap(!wrap)} />}
-            {view !== "files" && <button type="button" className="icon-button" title="Baixar as linhas mostradas" aria-label="Baixar as linhas mostradas" disabled={!shown.length} onClick={() => save(shown)}><Icon name="download" /></button>}
-            <Toggle icon="expand" on={full} label={full ? "Sair da tela cheia (Esc)" : "Tela cheia"} onClick={() => setFull(!full)} />
-          </div>
-        </div>
-        {(view !== "files" || labels.size > 0) && <div className="toolbar">
           {view !== "files" && <label className="log-search">
             <Icon name="search" />
             <input type="search" placeholder="Buscar no log" aria-label="Buscar no log" title={'Várias palavras valem juntas. -palavra exclui. "entre aspas" busca o trecho exato.'} autoComplete="off" spellCheck={false} value={query} onChange={(e) => setQuery(e.target.value)} />
@@ -110,7 +102,13 @@ export function LogExplorer({ log, targets, online }: { log: LogEntry[]; targets
             </select>
           )}
           {view !== "files" && <Segmented label="Nível" value={level} onChange={setLevel} options={{ all: "Tudo", warn: `Avisos e erros ${count(total("warn"))}`, error: `Erros ${count(total("error"))}` }} />}
-        </div>}
+          <div className="toolbar-end">
+            {isLines && <Toggle icon={frozen ? "start" : "pause"} on={frozen !== undefined} label={frozen ? "Voltar ao vivo" : "Pausar"} onClick={() => pause(!frozen)} />}
+            {view === "plain" && <Toggle icon="wrap" on={wrap} label="Quebrar as linhas longas" onClick={() => setWrap(!wrap)} />}
+            {view !== "files" && <button type="button" className="icon-button" title="Baixar as linhas mostradas" aria-label="Baixar as linhas mostradas" disabled={!shown.length} onClick={() => save(shown)}><Icon name="download" /></button>}
+            <Toggle icon="expand" on={full} label={full ? "Sair da tela cheia (Esc)" : "Tela cheia"} onClick={() => setFull(!full)} />
+          </div>
+        </div>
         {(only || range || hiding.length > 0) && (
           <div className="filters" role="group" aria-label="Filtros ativos">
             {only && <Filter label="Só" onRemove={() => setOnly("")}>{only}</Filter>}

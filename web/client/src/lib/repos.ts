@@ -66,6 +66,12 @@ export function describeRepo(repo: LinkRepo, release?: ReleaseInfo): string {
   }
 }
 
+/** O aviso de um repositório. Muda quando chega outro commit, outra falha ou outra atualização. */
+export function noticeId(placed: PlacedRepo): string {
+  const { repo } = placed;
+  return [repoId(placed), stateOf(repo, releaseOf(placed)), repo.incoming[0]?.id, repo.outgoing[0]?.id, repo.problem?.text, repo.release?.at].join(" ");
+}
+
 /** O que já vem marcado. Um app em modo de desenvolvimento compila sozinho. */
 export function defaultOptions({ machine, repo }: PlacedRepo): SyncOptions {
   const commands = machine.apps.filter((app) => repo.apps.includes(app.key)).map((app) => app.command ?? "");

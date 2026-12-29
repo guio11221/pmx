@@ -59,7 +59,7 @@
 }
 
 /* A tabela completa, na tela de um projeto. */
-.process-table { border-block: 1px solid var(--rule); }
+.process-table { border-top: 1px solid var(--rule); }
 .process-table th, .process-table td { height: 44px; padding: 6px 8px; border-bottom: 1px solid var(--rule); vertical-align: middle; white-space: nowrap; }
 .process-table thead th { height: 34px; padding-block: 3px; background: var(--well); }
 .process-table thead button { gap: 3px; min-height: 28px; padding: 0; border: 0; background: none; color: var(--ink-2); font-size: 12px; font-weight: 600; }
@@ -75,7 +75,6 @@
 .process-table [data-column]:not([data-column="name"], [data-column="status"]) { text-align: right; }
 .process-table[data-hidden~="loop"] [data-column="loop"], .process-table[data-hidden~="requests"] [data-column="requests"], .process-table[data-hidden~="latency"] [data-column="latency"] { display: none; }
 .process-table small { display: block; }
-.process-table tfoot :is(td, th) { height: 42px; border-top: 1px solid var(--rule-strong); border-bottom: 0; background: var(--well); color: var(--ink); font-size: 13.5px; font-weight: 600; }
 .process-table tbody tr { cursor: pointer; }
 .process-table tbody tr:hover { background: var(--well); }
 .process-table tr[data-selected] { background: color-mix(in srgb, var(--link) 9%, transparent); }
@@ -88,6 +87,8 @@
 .row-end { text-align: right; }
 /* Os botões ficam sempre à vista, mesmo com a tabela mais larga que a tela. */
 .process-table tbody .row-end { position: sticky; right: 0; padding-right: 16px; background: var(--page); background-clip: padding-box; }
+/* Uma célula presa não mostra a borda de baixo. */
+.process-table tbody tr:not(:last-child) .row-end { box-shadow: 0 1px var(--rule); }
 .process-table tbody tr:hover .row-end { background: var(--well); }
 .process-table tr[data-opened] .row-end { background: var(--raised); }
 .process-table tr[data-selected]:not([data-opened]) .row-end { background: color-mix(in srgb, var(--link) 9%, var(--page)); }
@@ -118,7 +119,6 @@
   .process-table :is([data-column="memory"], .row-end > button) { display: none; }
   .process-table .check { padding-left: 10px; }
   .process-table .status { gap: 5px; padding-inline: 6px 7px; font-size: 12px; }
-  .process-table tfoot td { white-space: normal; }
   .process-table .row-error { max-width: 74px; }
   .process-table th, .process-table td { padding-inline: 6px; }
   /* O nome fica com todo o espaço que sobra. */
