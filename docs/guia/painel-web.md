@@ -62,9 +62,9 @@ Em **Processos**, se algo precisar de atenção, o aviso ao lado do título leva
 
 O sino, no alto do menu, conta o que precisa de atenção: servidores desconectados, apps caídos ou acima do limite e problemas em aberto. Clique nele para ver a lista e abrir cada um.
 
-O menu também tem os servidores. Cada um abre os projetos dele, e cada projeto, os apps. O ponto mostra a pior situação do que está dentro. O botão no pé do menu, ou **Ctrl B**, deixa só os ícones. Assim, o nome aparece ao passar o mouse, e um clique no servidor abre os projetos dele ao lado. O **+** conecta outro servidor.
+O menu também tem os servidores, um quadro para cada. Cada um abre os projetos dele, e um projeto com vários apps abre os apps. O ponto mostra a pior situação do que está dentro. O botão no pé do menu, ou **Ctrl B**, deixa só os ícones. Assim, o nome aparece ao passar o mouse, e um clique no servidor abre os projetos dele ao lado. O **+** conecta outro servidor.
 
-- **Clique em um projeto** para ver os apps dele juntos, mesmo em servidores diferentes: a situação, o que precisa de atenção, o consumo (somado ou de um app só, em 24 horas ou 7 dias), os erros e a disponibilidade. Os botões no topo iniciam, reiniciam ou param todos. A aba **Logs** mostra só o log dele.
+- **Clique em um projeto** para ver os apps dele juntos: a situação, o que precisa de atenção, o consumo (somado ou de um app só, em 24 horas ou 7 dias), os erros e a disponibilidade. Os botões no topo iniciam, reiniciam ou param todos. A aba **Logs** mostra só o log dele. O mesmo projeto em dois servidores são dois projetos, cada um com a própria página e os próprios números.
 - **Clique em um app** para ver só ele, com abas para o painel, os problemas, os logs, as ações, os processos, as configurações e os eventos. O **Painel** mostra o consumo ao vivo ou de até 30 dias, os últimos 7 dias hora a hora e a [disponibilidade](#disponibilidade).
 
 Na **Visão geral**, os números são comparados com o período anterior quando ele foi medido o bastante. Em 30 dias não há comparação, porque o painel guarda só 30 dias de histórico.

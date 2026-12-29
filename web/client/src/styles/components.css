@@ -130,6 +130,7 @@ dialog.bare { margin-top: 14vh; padding: 0; overflow: hidden; }
 .health-name { display: grid; gap: 1px; min-width: 0; }
 .health-name h3 { overflow: hidden; font-size: 15px; text-overflow: ellipsis; }
 .health-name h3 a { color: inherit; }
+.health-name h3 small { margin-left: 8px; font-weight: 400; }
 .health-name ul { display: flex; flex-wrap: wrap; gap: 2px 14px; }
 .health-name li a { display: flex; align-items: center; gap: 7px; min-height: 24px; color: var(--ink-2); font-size: 13px; }
 .health-name li a:hover { color: var(--ink); }

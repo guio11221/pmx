@@ -17,22 +17,23 @@ export type Route =
   /** `folder`: o caminho inteiro. Vazio, a pasta do usuário. */
   | { page: "files"; machineId?: string; folder?: string; file?: string }
   | { page: "issue" | "server"; id: string }
-  | { page: "project"; project: string; tab: ProjectPage }
+  /** Um projeto de um servidor. O de mesmo nome em outro servidor é outro projeto. Sem `project`, é um link antigo, só com o nome. */
+  | { page: "project"; machineId: string; project?: string; tab: ProjectPage }
   | { page: "app"; machineId: string; key: string; tab: AppPage };
 
 export const appPath = (machineId: string, key: string, tab: AppPage = "dashboard"): string => `#/app/${machineId}/${key}/${tab}`;
-export const projectPath = (project: string, tab: ProjectPage = "dashboard"): string => `#/project/${project}${tab === "dashboard" ? "" : `/${tab}`}`;
+export const projectPath = (machineId: string, project: string, tab: ProjectPage = "dashboard"): string => `#/project/${machineId}/${project}${tab === "dashboard" ? "" : `/${tab}`}`;
 export const serverPath = (id: string): string => `#/server/${id}`;
 export const filesPath = (machineId: string, folder: string, file?: string): string => `#/files/${machineId}/${encodeURIComponent(folder)}${file === undefined ? "" : `/${encodeURIComponent(file)}`}`;
 export const databasePath = (machineId: string, id: string): string => `#/databases/${machineId}/${id}`;
 export const issuePath = (id: string): string => `#/issue/${id}`;
 
-/** Onde ver o log destes apps: na página do app, na do projeto ou, se são de vários, na tela Logs. */
+/** Onde ver o log destes apps: na página do app, na do projeto ou, se são de vários projetos ou servidores, na tela Logs. */
 export function logsPath(targets: LogTarget[]): string {
   const [first] = targets;
   if (first && targets.length === 1) return appPath(first.machineId, first.key, "logs");
-  const projects = new Set(targets.map((t) => splitKey(t.key).project));
-  return projects.size === 1 ? projectPath([...projects][0]!, "logs") : "#/logs";
+  const together = first && targets.every((t) => t.machineId === first.machineId && splitKey(t.key).project === splitKey(first.key).project);
+  return together ? projectPath(first.machineId, splitKey(first.key).project, "logs") : "#/logs";
 }
 
 /** Um endereço digitado errado não pode derrubar a página. */
@@ -55,7 +56,7 @@ export function useRoute(): Route {
   const [, page, id, project, name, tab] = hash.split("/");
   if (page === "app" && id && project && name) return { page, machineId: id, key: `${project}/${name}`, tab: APP_PAGES.find((t) => t === tab) ?? "dashboard" };
   if ((page === "issue" || page === "server") && id) return { page, id };
-  if (page === "project" && id) return { page, project: id, tab: PROJECT_PAGES.find((t) => t === project) ?? "dashboard" };
+  if (page === "project" && id) return { page, machineId: id, project: project || undefined, tab: PROJECT_PAGES.find((t) => t === name) ?? "dashboard" };
   if (page === "account") return { page };
   if (page === "databases") return { page, machineId: id || undefined, id: project || undefined };
   if (page === "files") return { page, machineId: id || undefined, folder: decode(project), file: decode(name) };

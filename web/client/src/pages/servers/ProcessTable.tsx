@@ -40,7 +40,6 @@ interface Props {
 }
 
 export function ProcessTable({ rows, sorting, onSort, selected, onSelect, opened }: Props): ReactNode {
-  const { machines } = usePanel();
   const ids = rows.map((r) => r.id);
   const hidden = emptyColumns(rows).filter((column) => column !== sorting?.column);
   /** Um clique ordena, o segundo inverte e o terceiro volta à ordem do PMX. Números começam do maior. */
@@ -63,13 +62,13 @@ export function ProcessTable({ rows, sorting, onSort, selected, onSelect, opened
             <th aria-label="Ações" />
           </tr>
         </thead>
-        <tbody>{rows.map((row) => <AppRow key={row.id} row={row} place={machines.length > 1 ? row.machine.name : ""} selected={selected.has(row.id)} opened={opened === row.id} onSelect={onSelect} />)}</tbody>
+        <tbody>{rows.map((row) => <AppRow key={row.id} row={row} selected={selected.has(row.id)} opened={opened === row.id} onSelect={onSelect} />)}</tbody>
       </table>
     </div>
   );
 }
 
-function AppRow({ row, place, selected, opened, onSelect }: { row: Row; place: string; selected: boolean; opened: boolean; onSelect: Props["onSelect"] }): ReactNode {
+function AppRow({ row, selected, opened, onSelect }: { row: Row; selected: boolean; opened: boolean; onSelect: Props["onSelect"] }): ReactNode {
   const { busy, inspect } = usePanel();
   const { menu } = useAppControls();
   const { machine, app, id, issues } = row;
@@ -88,7 +87,7 @@ function AppRow({ row, place, selected, opened, onSelect }: { row: Row; place: s
       <td className="check" onClick={(e) => e.stopPropagation()}><Check label={`Selecionar ${names.name}`} ids={[id]} selected={selected ? new Set([id]) : NONE} onSelect={onSelect} /></td>
       <td data-column="name">
         <button type="button" className="app-name" aria-expanded={opened} onClick={(e) => { e.stopPropagation(); open(); }}>{names.name}</button>
-        <small>{[place, app.ports.length > 0 && `:${app.ports.join(", :")}`].filter(Boolean).join(" · ")}</small>
+        {app.ports.length > 0 && <small>:{app.ports.join(", :")}</small>}
       </td>
       <td data-column="status"><Status app={app} busy={busy.get(id)} />{app.off && <small>{machine.online || !machine.lastSeenAt ? "PMX desligado" : `visto ${ago(machine.lastSeenAt)}`}</small>}{app.error && <small className="row-error" title={app.error}>{app.error}</small>}</td>
       <td data-column="cpu">{online ? <Spark value={percent(app.cpuPercent)} bad={over.has("cpu")} title={over.get("cpu")}><Plot points={usage.cpu} span={span} max={usage.cpuMax} /></Spark> : none}</td>
