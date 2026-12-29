@@ -28,6 +28,8 @@ const isConflict = (problem: string): boolean => problem.includes("mudou no serv
 /** O que a paleta e as teclas pedem ao editor em que a pessoa está. */
 export interface EditorActions {
   path: string;
+  /** Onde está o cursor. */
+  line: number;
   save: () => void;
   format: () => void;
   find: () => void;
@@ -130,7 +132,7 @@ export function FileEditor({ machine, path, root, revision, active, tabs, status
   }, [changed]);
 
   latest.current = {
-    path, canFormat: canFormat(name), inGit: committed !== undefined,
+    path, line: cursor.line, canFormat: canFormat(name), inGit: committed !== undefined,
     save: () => void save(), format: () => void tidy(), find: () => editor.current?.search(), compare: () => toggle("commit"),
     goToChange: (step) => editor.current?.goToChange(step), symbols: () => editor.current?.symbols() ?? [], word: () => editor.current?.word(),
   };

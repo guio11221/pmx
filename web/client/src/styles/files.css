@@ -309,3 +309,4 @@ html:has(.files-page[data-full]) { scrollbar-gutter: auto; overflow: hidden; }
   .editor-tools > button:not(.icon-button) + button { margin-left: 4px; }
   .footer-more { display: none; }
 }
+.vscode-note { font-size: 13px; }

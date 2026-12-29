@@ -22,6 +22,7 @@ const PATHS = {
   copy: "M9 9h11v11H9zM15 9V4H4v11h5",
   "file-new": "M6 3.5h8l4 4v13H6zM14 3.5v4h4M12 11v6M9 14h6",
   "folder-new": "M3.5 6h6l2 2.5h9V19h-17zM12 11v5M9.5 13.5h5",
+  "open-out": "M10 5H5v14h14v-5M14 4h6v6M20 4l-9 9",
   collapse: "M8 4h12v12M4 8h12v12H4zM7.5 14h5",
   folder: "M3.5 6h6l2 2.5h9V19h-17z",
   file: "M6 3.5h8l4 4v13H6zM14 3.5v4h4",
