@@ -34,6 +34,15 @@
   --app-3: light-dark(#008a17, #0aac23);
   --app-4: light-dark(#6a4ce2, #9887ef);
   --app-5: light-dark(#00b894, #00a888);
+  /* O código no editor. */
+  --code-comment: light-dark(#66757f, #8496a6);
+  --code-keyword: light-dark(#8a3ab9, #c99bf5);
+  --code-string: light-dark(#17723f, #7fd6a0);
+  --code-number: light-dark(#a8500a, #f2ab6d);
+  --code-function: light-dark(#0a62b3, #72b8ff);
+  --code-type: light-dark(#0a7285, #5fd0dd);
+  --code-name: light-dark(#9c2f5a, #f29ab8);
+  --code-size: 13px;
   --shadow: 0 12px 32px rgb(8 14 22 / 0.24);
   --radius: 8px;
   --radius-small: 6px;

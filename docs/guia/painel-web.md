@@ -145,13 +145,26 @@ No Linux, o PMX usa o comando `script`, que vem no pacote `util-linux`. No Windo
 
 ## Arquivos
 
-A tela **Arquivos** mostra as pastas do servidor, a começar pelas dos seus apps. Dá para abrir e editar textos, criar, renomear, apagar, baixar e enviar, também arrastando para a lista.
+A tela **Arquivos** mostra as pastas do servidor, a começar pelas dos seus apps. Dá para abrir e editar textos, ver imagens, criar, renomear, apagar, baixar e enviar, também arrastando para a lista. Clique em **Nome**, **Tamanho** ou **Mudou** para ordenar.
 
 Ela usa a mesma permissão do [terminal](#terminal), porque quem grava um arquivo também controla o servidor: é preciso ter rodado `pmx link --terminal` e confirmar a senha, que vale por 30 minutos sem uso.
 
+O editor tem cores para as linguagens mais comuns e abre vários arquivos em abas. Um ponto laranja na aba diz que falta salvar.
+
+| Para | Use |
+| --- | --- |
+| Salvar | `Ctrl S` |
+| Buscar e trocar | `Ctrl F` |
+| Ir para uma linha | `Ctrl Alt G` |
+| Editar vários lugares iguais | `Ctrl D`, uma vez para cada |
+| Comentar a linha | `Ctrl /` |
+| Mover a linha | `Alt` e as setas |
+
+- **Ver o que mudou**: antes de salvar, mostra no próprio texto o que foi posto e tirado, e volta atrás em um trecho só.
+- **Erro em JSON**: o editor sublinha o lugar e avisa embaixo. Salvar continua possível.
 - **Versões anteriores**: a cada vez que alguém salva pelo painel, o servidor guarda o que havia antes em `~/.pmx/backups`. Ficam as 10 últimas de cada arquivo, que só o usuário do PMX lê no Linux.
-- **Duas pessoas no mesmo arquivo**: se ele mudou depois que você abriu, o painel avisa em vez de apagar a mudança da outra.
-- **Trocar de tela** não perde o que você digitou. Recarregar a página ou sair da conta, sim.
+- **Duas pessoas no mesmo arquivo**: se ele mudou depois que você abriu, o painel avisa em vez de apagar a mudança da outra. **Ver as diferenças** compara a sua com a dela.
+- **Trocar de tela ou de aba** não perde o que você digitou. Recarregar a página ou sair da conta, sim.
 - **Apagar e substituir** não têm volta. Uma pasta onde roda um app, a do usuário e a do PMX não podem ser apagadas nem renomeadas por aqui.
 - Só abre para editar texto em UTF-8 de até 2 MB. Os outros dá para baixar, até 1 GB.
 
