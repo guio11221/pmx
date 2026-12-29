@@ -129,6 +129,13 @@ export class Terminals {
     return [...this.views].filter(([, view]) => view.page === page);
   }
 
+  /** Confere a senha para algo tão sensível quanto o terminal, e conta como uso. */
+  use(page: Page): boolean {
+    if (!this.isUnlocked(page)) return false;
+    this.unlock(page.session.id);
+    return true;
+  }
+
   private isUnlocked(page: Page): boolean {
     return (this.unlocked.get(page.session.id) ?? 0) > Date.now();
   }

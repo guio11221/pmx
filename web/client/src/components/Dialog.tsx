@@ -6,7 +6,11 @@ export function Dialog({ title, bare, children, onClose }: { title: string; bare
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const element = dialog.current!;
-    if (!element.open) element.showModal();
+    if (!element.open) {
+      element.showModal();
+      // O navegador escolhe o botão de fechar, e o autoFocus do React age antes de a janela aparecer.
+      element.querySelector<HTMLElement>("input:not([type=checkbox], [type=radio], [type=file], [readonly]), textarea")?.focus();
+    }
     return () => element.close();
   }, []);
   return (

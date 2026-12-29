@@ -2,6 +2,7 @@ import os from "node:os";
 import { CLOSE_CODES, HEARTBEAT_MS, LINK_PROTOCOL, type AgentMessage, type AgentStatus, type LinkLogLine, type PanelMessage } from "../shared/link.ts";
 import type { Link } from "../storage/LinkStore.ts";
 import type { AppReporter } from "./AppReporter.ts";
+import { Files } from "./files/Files.ts";
 import { Terminals } from "./terminal/Terminals.ts";
 
 /** Com alguém olhando o painel, e sem ninguém. */
@@ -31,6 +32,7 @@ export class Agent {
   private readonly version: string;
   private readonly reporter: AppReporter;
   private readonly terminals: Terminals;
+  private readonly files: Files;
   private socket: WebSocket | undefined;
   private retryMs = MIN_RETRY_MS;
   private live = false;
@@ -45,6 +47,7 @@ export class Agent {
     this.version = version;
     this.reporter = reporter;
     this.terminals = new Terminals(link.terminal === true, (message) => this.send(message));
+    this.files = new Files(link.terminal === true, () => reporter.folders);
     this.status = { url: link.url, state: "connecting" };
   }
 
@@ -100,6 +103,12 @@ export class Agent {
         await this.report();
         return this.answer(message.id, result);
       }
+      case "project": {
+        const errors = this.link.terminal === true ? await this.reporter.projects.handle(message.request).catch((e: Error) => [e.message]) : ["O acesso não foi liberado neste servidor. Rode nele: pmx link --terminal"];
+        await this.report();
+        return this.answer(message.id, { errors });
+      }
+      case "files": return this.answer(message.id, this.files.handle(message.request));
       case "terminal-open":
         return this.answer(message.id, await this.terminals.start(message).then(() => ({ errors: [] }), (e: Error) => ({ errors: [e.message] })));
       case "terminal-attach": {
@@ -121,6 +130,7 @@ export class Agent {
   /** O agente vai sair. */
   close(): void {
     this.terminals.closeAll();
+    this.files.close();
   }
 
   /** Algo mudou antes da próxima leitura. Vários avisos seguidos viram um envio só. */

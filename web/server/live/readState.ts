@@ -1,4 +1,5 @@
-import type { LinkApp, LinkCommit, LinkIssue, LinkLogLine, LinkManage, LinkRepo, LinkSystem, LinkTerminal, RepoProblem, RepoQuestion, RepoRelease, RepoRequest } from "../../../src/shared/link.ts";
+import { FILE_PART_BYTES, MAX_EDIT_BYTES, type FileRequest } from "../../../src/shared/link.ts";
+import type { LinkApp, LinkCommit, LinkIssue, LinkLogLine, LinkManage, LinkProject, LinkRepo, LinkSetup, LinkSystem, LinkTerminal, ProjectRequest, RepoProblem, RepoQuestion, RepoRelease, RepoRequest, RepoSync, SetupApp, SyncOptions } from "../../../src/shared/link.ts";
 import type { AppEvent, AppInside, AppSettings, HttpUsage, InsideRequest } from "../../../src/shared/protocol.ts";
 
 /**
@@ -20,6 +21,7 @@ const MAX_DISKS = 20;
 const MAX_COMMITS = 20;
 const MAX_STEPS = 40;
 const STEP_STATUSES = ["waiting", "running", "done", "skipped", "failed"] as const;
+const STAGES: Array<LinkSetup["stage"]> = ["clone", "review", "install", "done"];
 const PROBLEMS = ["auth", "network", "other"] as const;
 const MAX_OUTPUT = 16 * 1024 * 1024;
 
@@ -133,6 +135,42 @@ export function readManage(value: unknown): LinkManage | undefined {
   }
 }
 
+/** Devolve um texto só se ele couber inteiro: um arquivo ou um caminho cortado seria outro. */
+const whole = (value: unknown, max: number): string | undefined => (typeof value === "string" && value.length <= max ? value : undefined);
+const MAX_PATH = 4096;
+
+export function readFileRequest(value: unknown): FileRequest | undefined {
+  const [request] = list([value], 1);
+  const path = whole(request?.path, MAX_PATH);
+  if (!request || path === undefined || path.includes("\0") || (!path && request.type !== "list")) return undefined;
+  const offset = number(request.offset);
+  if (!Number.isSafeInteger(offset)) return undefined;
+  switch (request.type) {
+    case "list":
+    case "read":
+    case "backups":
+    case "create-folder":
+    case "delete": return { type: request.type, path };
+    case "read-backup": return { type: "read-backup", path, at: Math.floor(number(request.at)) };
+    case "download": return { type: "download", path, offset };
+    case "rename": {
+      const name = whole(request.name, 255);
+      return name && !/[/\\\0]/.test(name) ? { type: "rename", path, name } : undefined;
+    }
+    case "write": {
+      const content = whole(request.content, MAX_EDIT_BYTES);
+      const version = whole(request.version, 100);
+      // Uma versão estranha não pode virar "sem versão", que cria um arquivo.
+      return content === undefined || (request.version !== undefined && version === undefined) ? undefined : { type: "write", path, content, version };
+    }
+    case "upload": {
+      const data = whole(request.data, Math.ceil(FILE_PART_BYTES / 3) * 4);
+      return data === undefined ? undefined : { type: "upload", path, offset, data, last: request.last === true, replace: request.replace === true };
+    }
+    default: return undefined;
+  }
+}
+
 export function readOutput(value: unknown): string | undefined {
   return optional(value, (output) => clean(output, MAX_OUTPUT));
 }
@@ -166,7 +204,6 @@ export function readRepos(value: unknown): LinkRepo[] {
   return list(value, MAX_APPS).flatMap((repo) => {
     const root = text(repo.root);
     if (!root) return [];
-    const [sync] = list([repo.sync], 1);
     return [{
       root,
       apps: (Array.isArray(repo.apps) ? repo.apps : []).slice(0, MAX_APPS).flatMap((key) => readKey(key) ?? []),
@@ -183,17 +220,75 @@ export function readRepos(value: unknown): LinkRepo[] {
       savedAnswers: repo.savedAnswers === true,
       unfinished: repo.unfinished === true,
       release: readRelease(repo.release),
-      sync: sync && {
-        startedAt: number(sync.startedAt),
-        finishedAt: optional(sync.finishedAt, number),
-        fetchOnly: sync.fetchOnly === true,
-        undo: sync.undo === true,
-        question: readQuestion(sync.question),
-        steps: list(sync.steps, MAX_STEPS).map((s) => ({ title: text(s.title), command: text(s.command), status: oneOf(STEP_STATUSES, s.status) ?? "waiting", output: clean(s.output, MAX_LOG_TEXT) })),
-        problem: readProblem(sync.problem),
-      },
+      sync: readSync(repo.sync),
     }];
   });
+}
+
+function readSync(value: unknown): RepoSync | undefined {
+  const [sync] = list([value], 1);
+  return sync && {
+    startedAt: number(sync.startedAt),
+    finishedAt: optional(sync.finishedAt, number),
+    fetchOnly: sync.fetchOnly === true,
+    undo: sync.undo === true,
+    question: readQuestion(sync.question),
+    steps: list(sync.steps, MAX_STEPS).map((s) => ({ title: text(s.title), command: text(s.command), status: oneOf(STEP_STATUSES, s.status) ?? "waiting", output: clean(s.output, MAX_LOG_TEXT) })),
+    problem: readProblem(sync.problem),
+  };
+}
+
+const readSetupApp = (app: Fields): SetupApp => ({ name: clean(app.name, 200), command: text(app.command), cwd: optional(app.cwd, text) || undefined, port: optional(app.port, number) });
+
+export const readProjects = (value: unknown): LinkProject[] => list(value, MAX_APPS).map((p) => ({ name: clean(p.name, 200), folder: text(p.folder) }));
+
+/** O projeto que a máquina está criando. */
+export function readSetup(value: unknown): LinkSetup | undefined {
+  const [setup] = list([value], 1);
+  const sync = readSync(setup?.sync);
+  const stage = oneOf(STAGES, setup?.stage);
+  if (!setup || !sync || !stage) return undefined;
+  const [plan] = list([setup.plan], 1);
+  return {
+    id: clean(setup.id, 100), url: text(setup.url), folder: text(setup.folder), stage, sync,
+    plan: plan && {
+      name: clean(plan.name, 200),
+      fromFile: plan.fromFile === true,
+      apps: list(plan.apps, MAX_APPS).map(readSetupApp),
+      install: plan.install === true,
+      build: plan.build === true,
+      envs: list(plan.envs, MAX_APPS).map((env) => ({ folder: text(env.folder), exists: env.exists === true, example: optional(env.example, (name) => clean(name, 255)) })),
+    },
+  };
+}
+
+/** O que uma página pede sobre um projeto inteiro. A máquina confere de novo. */
+export function readProjectRequest(value: unknown): ProjectRequest | undefined {
+  const [request] = list([value], 1);
+  if (!request) return undefined;
+  const id = clean(request.id, 100);
+  switch (request.type) {
+    case "clone": {
+      const [url, folder, branch] = [whole(request.url, MAX_TEXT), whole(request.folder, MAX_PATH), whole(request.branch, 255)];
+      if (!url || !folder || /[\0\r\n]/.test(url + folder + (branch ?? "")) || (request.branch !== undefined && !branch)) return undefined;
+      return { type: "clone", url, folder, branch };
+    }
+    case "install": {
+      const apps = list(request.apps, MAX_APPS).map(readSetupApp);
+      // Um comando cortado seria outro comando.
+      if (apps.some((app) => app.command.length >= MAX_TEXT)) return undefined;
+      return id ? { type: "install", id, name: clean(request.name, 200), apps, install: request.install === true, build: request.build === true } : undefined;
+    }
+    case "answer": return readAnswer(request);
+    case "cancel": return { type: "cancel" };
+    case "close": return id ? { type: "close", id } : undefined;
+    case "remove": {
+      const [project, folder] = [whole(request.project, 200), whole(request.folder, MAX_PATH)];
+      // Uma pasta estranha não pode virar "sem pasta", que é outro pedido.
+      return project && /^[a-z0-9_-]+$/.test(project) && (request.folder === undefined || folder) ? { type: "remove", project, folder } : undefined;
+    }
+    default: return undefined;
+  }
 }
 
 const readCommits = (value: unknown): LinkCommit[] =>
@@ -206,7 +301,7 @@ function readRelease(value: unknown): RepoRelease | undefined {
   const [at, undoneAt] = [number(release?.at), optional(release?.undoneAt, number)];
   // Como nos eventos: o banco não aceita qualquer data.
   if (!release || !from || !to || ![at, undoneAt ?? at].every((time) => time > 0 && time < 4e12)) return undefined;
-  return { from, to, at, undoneAt, done: release.done === true, held: release.held === true };
+  return { from, to, at, undoneAt, fromBranch: optional(release.fromBranch, text), done: release.done === true, held: release.held === true };
 }
 
 function readProblem(value: unknown): RepoProblem | undefined {
@@ -227,18 +322,31 @@ export function readRepoRequest(value: unknown): RepoRequest | undefined {
     case "connect":
     case "cancel":
     case "forget": return { type: request.type };
-    case "answer": {
-      const [id, value] = [clean(request.id, 100), clean(request.value, MAX_TEXT)];
-      // O Git lê uma linha: o que viesse depois dela seria outra coisa.
-      return id && value && !/[\r\n]/.test(value) ? { type: "answer", id, value, remember: request.remember === true } : undefined;
+    case "branches": return { type: "branches" };
+    case "switch": {
+      const branch = whole(request.branch, 255);
+      const options = readSyncOptions(request.options);
+      return branch && options && !/[\0\s]/.test(branch) ? { type: "switch", branch, options } : undefined;
     }
+    case "answer": return readAnswer(request);
     case "undo": return { type: "undo", stash: request.stash === true };
     case "sync": {
-      const [options] = list([request.options], 1);
-      return options && { type: "sync", options: { stash: options.stash === true, push: options.push === true, install: options.install === true, build: options.build === true, restart: options.restart === true } };
+      const options = readSyncOptions(request.options);
+      return options && { type: "sync", options };
     }
     default: return undefined;
   }
+}
+
+function readSyncOptions(value: unknown): SyncOptions | undefined {
+  const [options] = list([value], 1);
+  return options && { stash: options.stash === true, push: options.push === true, install: options.install === true, build: options.build === true, restart: options.restart === true };
+}
+
+function readAnswer(request: Fields): (RepoRequest & ProjectRequest & { type: "answer" }) | undefined {
+  const [id, value] = [clean(request.id, 100), clean(request.value, MAX_TEXT)];
+  // O Git lê uma linha: o que viesse depois dela seria outra coisa.
+  return id && value && !/[\r\n]/.test(value) ? { type: "answer", id, value, remember: request.remember === true } : undefined;
 }
 
 export function readIssues(value: unknown): LinkIssue[] {
@@ -263,8 +371,8 @@ export function readLogLines(value: unknown): LinkLogLine[] {
 
 export function readTerminal(value: unknown): LinkTerminal | undefined {
   if (typeof value !== "object" || value === null) return undefined;
-  const { enabled, user } = value as Fields;
-  return { enabled: enabled === true, user: text(user) };
+  const { enabled, user, files, projects } = value as Fields;
+  return { enabled: enabled === true, user: text(user), files: files === true, projects: projects === true };
 }
 
 export function readKey(value: unknown): string | undefined {

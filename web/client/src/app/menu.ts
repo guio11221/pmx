@@ -9,6 +9,7 @@ export const MENU: Array<{ page: GlobalPage; icon: IconName; label: string }> = 
   { page: "issues", icon: "issues", label: "Problemas" },
   { page: "logs", icon: "logs", label: "Logs" },
   { page: "events", icon: "events", label: "Eventos" },
+  { page: "files", icon: "folder", label: "Arquivos" },
   { page: "terminal", icon: "terminal", label: "Terminal" },
   { page: "alerts", icon: "alerts", label: "Avisos" },
 ];

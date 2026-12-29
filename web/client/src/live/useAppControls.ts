@@ -3,7 +3,7 @@ import type { MenuItem } from "@/components/Menu.tsx";
 import { isActive } from "@/lib/appStatus.ts";
 import { plural, splitKey } from "@/lib/format.ts";
 import { siteOf } from "@/lib/repos.ts";
-import { appPath } from "@/lib/route.ts";
+import { appPath, filesPath } from "@/lib/route.ts";
 import { targetId, targetOf, type PlacedApp } from "@/lib/target.ts";
 import { usePanel } from "./PanelContext.ts";
 
@@ -65,6 +65,7 @@ export function useAppControls(): AppControls {
         { label: "Ver processos", icon: "cpu", onSelect: () => inspect(target, "processes") },
         { label: "Configurar", icon: "settings", onSelect: () => inspect(target, "settings") },
         repo && { label: `Sincronizar com o ${siteOf(repo)}`, icon: "sync", onSelect: () => openSync({ machine, repo }) },
+        machine.terminal?.enabled && machine.terminal.files && app.cwd !== undefined && { label: "Ver os arquivos", icon: "folder", onSelect: () => { location.hash = filesPath(machine.id, app.cwd!); } },
         machine.terminal?.enabled && { label: "Abrir terminal na pasta", icon: "terminal", onSelect: () => openTerminal(machine.id, app.key) },
         { label: "Abrir a página do app", icon: "overview", onSelect: () => { location.hash = appPath(machine.id, app.key); } },
         { label: "Zerar reinícios", icon: "check", disabled: old || !app.restarts, onSelect: () => controls.resetRestarts(placed) },

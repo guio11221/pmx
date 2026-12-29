@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { FastifyBaseLogger } from "fastify";
 import type { WebSocket } from "ws";
-import { CLOSE_CODES, HEARTBEAT_MS, LINK_PROTOCOL, type AgentMessage, type LinkAction, type LinkApp, type LinkIssue, type LinkManage, type LinkRepo, type LinkSystem, type LinkTerminal, type PanelMessage } from "../../../src/shared/link.ts";
+import { CLOSE_CODES, HEARTBEAT_MS, LINK_PROTOCOL, type AgentMessage, type FileRequest, type LinkAction, type LinkApp, type LinkIssue, type LinkManage, type LinkProject, type LinkRepo, type LinkSetup, type LinkSystem, type LinkTerminal, type PanelMessage, type ProjectRequest } from "../../../src/shared/link.ts";
 import type { AppEvent, AppSettings } from "../../../src/shared/protocol.ts";
 import { MAX_LOGS, TERMINAL_LOCKED, type LiveMessage, type LogTarget, type MachineInfo, type OverLimit, type PageMessage, type PanelApp, type ReleaseInfo } from "../../shared/api.ts";
 import { hashSecret } from "../auth/secrets.ts";
@@ -11,7 +11,7 @@ import type { Machine } from "../generated/client.ts";
 import type { IssueStore } from "./IssueStore.ts";
 import type { LimitWatcher } from "./LimitWatcher.ts";
 import type { Notifier } from "./Notifier.ts";
-import { number, readApps, readEvents, readIssues, readKey, readLogLines, readManage, readOutput, readRepoRequest, readRepos, readRun, readSystem, readTerminal, text } from "./readState.ts";
+import { number, readApps, readEvents, readFileRequest, readIssues, readKey, readLogLines, readManage, readOutput, readProjectRequest, readProjects, readRepoRequest, readRepos, readRun, readSetup, readSystem, readTerminal, text } from "./readState.ts";
 import type { Recorder } from "./Recorder.ts";
 import type { ReleaseWatcher } from "./ReleaseWatcher.ts";
 import { Terminals } from "./Terminals.ts";
@@ -35,6 +35,8 @@ interface Agent {
   events: AppEvent[];
   /** Ausente até a primeira notícia. */
   repos?: LinkRepo[];
+  setup?: LinkSetup;
+  projects?: LinkProject[];
   terminal?: LinkTerminal;
   /** Quem espera a resposta de cada ação. */
   pending: Map<string, (result: Result) => void>;
@@ -222,6 +224,8 @@ export class Hub {
         agent.apps = readApps(message.apps);
         const known = agent.repos;
         agent.repos = readRepos(message.repos);
+        agent.setup = readSetup(message.setup);
+        agent.projects = readProjects(message.projects);
         agent.terminal = readTerminal(message.terminal);
         if (known) this.notifier.repos(agent.machine, known, agent.repos);
         const events = readEvents(message.events);
@@ -274,6 +278,12 @@ export class Hub {
     } else if (message.type === "repo") {
       const id = String(message.id);
       send<LiveMessage>(page.socket, { type: "result", id, ...(await this.repo(page, message)) });
+    } else if (message.type === "project") {
+      const id = String(message.id);
+      send<LiveMessage>(page.socket, { type: "result", id, ...(await this.project(page, message)) });
+    } else if (message.type === "files") {
+      const id = String(message.id);
+      send<LiveMessage>(page.socket, { type: "result", id, ...(await this.files(page, message)) });
     } else if (message.type === "terminal-open" || message.type === "terminal-attach") {
       const id = String(message.id);
       send<LiveMessage>(page.socket, { type: "result", id, ...(await this.openTerminal(page, message)) });
@@ -326,13 +336,48 @@ export class Hub {
     const repo = agent.repos?.find((r) => r.root === root);
     if (!repo) return failed("Este projeto não está mais ligado a um repositório.");
     // Uma versão antiga não diz o usuário, nem entende estes pedidos.
-    if (!repo.user || (request.type === "undo" && !repo.release)) return failed("O PMX deste servidor é de uma versão anterior. Na pasta dele, rode npm run build e pmx link --restart. Os apps não param.");
+    const changesBranch = request.type === "switch" || request.type === "branches";
+    if (!repo.user || (request.type === "undo" && !repo.release) || (changesBranch && !agent.terminal?.projects)) return failed(OLD_AGENT);
     const result = await this.ask(agent, (id) => ({ type: "repo", id, root, request }));
     if (request.type === "sync") {
       const detail = [repo.behind && `${repo.behind} para baixar`, request.options.push && repo.ahead && `${repo.ahead} para enviar`].filter(Boolean).join(", ");
       await this.audit(page, machineId, repo.apps, "sync", detail ? `${repo.branch}: ${detail}` : repo.branch, result);
-    } else if (request.type === "undo") await this.audit(page, machineId, repo.apps, "undo", `de ${repo.release!.to.id} para ${repo.release!.from.id}`, result);
+    } else if (request.type === "switch") await this.audit(page, machineId, repo.apps, "switch", `de ${repo.branch} para ${request.branch}`, result);
+    else if (request.type === "undo") await this.audit(page, machineId, repo.apps, "undo", `de ${repo.release!.to.id} para ${repo.release!.from.id}`, result);
     else if (request.type === "forget") await this.audit(page, machineId, repo.apps, request.type, undefined, result);
+    return result;
+  }
+
+  /** Criar um projeto executa o que vier no repositório, então pede o mesmo que o terminal. */
+  private async project(page: Page, { machineId, request: asked }: PageMessage & { type: "project" }): Promise<Result> {
+    const request = readProjectRequest(asked);
+    if (!request) return failed("Pedido inválido.");
+    const agent = this.agentOf(page, machineId);
+    if (!agent) return failed("A máquina está desconectada.");
+    if (!agent.terminal?.projects) return failed(OLD_AGENT);
+    // O agente confere de novo: é ele quem manda no que pode acontecer lá.
+    if (!agent.terminal.enabled) return failed("O acesso não foi liberado neste servidor. Rode nele: pmx link --terminal");
+    if (!this.terminals.use(page)) return failed(TERMINAL_LOCKED);
+    const { setup } = agent;
+    const result = await this.ask(agent, (id) => ({ type: "project", id, request }));
+    const said = describeProject(request, setup);
+    if (said) await this.audit(page, machineId, [""], `project-${request.type}`, said, result);
+    return result;
+  }
+
+  /** O que há nos arquivos só passa por aqui: não vai para o banco nem para o log do painel. */
+  private async files(page: Page, { machineId, request: asked }: PageMessage & { type: "files" }): Promise<Result> {
+    const request = readFileRequest(asked);
+    if (!request) return failed("Pedido inválido.");
+    const agent = this.agentOf(page, machineId);
+    if (!agent) return failed("A máquina está desconectada.");
+    if (!agent.terminal?.files) return failed(OLD_AGENT);
+    // O agente confere de novo: é ele quem manda no que pode acontecer lá.
+    if (!agent.terminal.enabled) return failed("O acesso aos arquivos não foi liberado neste servidor. Rode nele: pmx link --terminal");
+    if (!this.terminals.use(page)) return failed(TERMINAL_LOCKED);
+    const result = await this.ask(agent, (id) => ({ type: "files", id, request }));
+    const said = describeFile(request, result);
+    if (said) await this.audit(page, machineId, [""], `file-${request.type}`, said, result);
     return result;
   }
 
@@ -478,6 +523,32 @@ function describeManage(request: LinkManage, old: AppSettings): string | undefin
   return (Object.keys(SETTING_NAMES) as Array<keyof AppSettings>).filter((name) => request.settings[name] !== old[name]).map((name) => `${SETTING_NAMES[name]}: ${say(request.settings[name])}`).join(", ") || "sem mudanças";
 }
 
+const OLD_AGENT = "O PMX deste servidor é de uma versão anterior. Na pasta dele, rode npm run build e pmx link --restart. Os apps não param.";
+
+/** O que vale registrar de um projeto. Uma resposta ao Git, nunca. */
+function describeProject(request: ProjectRequest, setup: LinkSetup | undefined): string | undefined {
+  switch (request.type) {
+    case "clone": return `${request.url.replace(/\/\/[^/@]*@/, "//")} em ${request.folder}`;
+    case "install": return setup?.plan?.fromFile ? setup.plan.name : `${request.name}: ${request.apps.map((app) => app.command).join(", ")}`;
+    case "remove": return request.folder === undefined ? request.project : `${request.project}, com a pasta ${request.folder}`;
+    default: return undefined;
+  }
+}
+
+/** O que vale registrar: o que muda algo, e o que sai da máquina. De um arquivo em partes, só a primeira ou a última. */
+function describeFile(request: FileRequest, { errors }: Result): string | undefined {
+  switch (request.type) {
+    case "list":
+    case "read":
+    case "backups":
+    case "read-backup": return undefined;
+    case "rename": return `${request.path} para ${request.name}`;
+    case "download": return request.offset === 0 ? request.path : undefined;
+    case "upload": return request.last || errors.length ? request.path : undefined;
+    default: return request.path;
+  }
+}
+
 const failed = (error: string): Result => ({ errors: [error] });
 
 function send<T>(socket: WebSocket, message: T): void {
@@ -518,5 +589,7 @@ function toInfo(machine: Machine, agent: Agent | undefined, overLimits: OverLimi
     repos: agent?.repos ?? [],
     releases,
     terminal: agent?.terminal,
+    setup: agent?.setup,
+    projects: agent?.projects ?? [],
   };
 }

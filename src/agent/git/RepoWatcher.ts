@@ -1,5 +1,5 @@
 import path from "node:path";
-import type { LinkApp, LinkRepo, RepoRequest } from "../../shared/link.ts";
+import type { LinkApp, LinkBranch, LinkRepo, RepoRequest } from "../../shared/link.ts";
 import { AnswerStore } from "./AnswerStore.ts";
 import { ReleaseStore } from "./ReleaseStore.ts";
 import { Repo } from "./Repo.ts";
@@ -18,7 +18,7 @@ const FIND_MS = 20_000;
  */
 export class RepoWatcher {
   private readonly repos = new Map<string, Repo>();
-  private readonly answers = new AnswerStore();
+  readonly answers = new AnswerStore();
   private readonly releases = new ReleaseStore();
   private readonly restart: (keys: string[]) => Promise<string[]>;
   private readonly onProgress: () => void;
@@ -45,8 +45,15 @@ export class RepoWatcher {
     return [...this.repos.values()].flatMap((repo) => repo.view() ?? []);
   }
 
+  /** Os ramos que dá para usar em uma pasta. */
+  async branches(root: string): Promise<LinkBranch[]> {
+    const repo = this.repos.get(root);
+    if (!repo) throw new Error("Este projeto não está mais ligado a um repositório.");
+    return repo.branches();
+  }
+
   /** Devolve os erros, como as outras ações. */
-  async handle(root: string, request: RepoRequest): Promise<string[]> {
+  async handle(root: string, request: Exclude<RepoRequest, { type: "branches" }>): Promise<string[]> {
     const repo = this.repos.get(root);
     if (!repo) return ["Este projeto não está mais ligado a um repositório."];
     switch (request.type) {
@@ -60,6 +67,7 @@ export class RepoWatcher {
         return [];
       case "connect": return errorsOf(repo.start());
       case "sync": return errorsOf(repo.start(request.options));
+      case "switch": return errorsOf(repo.switchTo(request.branch, request.options));
       case "undo": return errorsOf(repo.undo(request.stash));
       case "answer": return errorsOf(repo.answer(request.id, { value: request.value, remember: request.remember }));
       case "cancel": return errorsOf(repo.answer(undefined));

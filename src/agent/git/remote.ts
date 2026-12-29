@@ -20,6 +20,8 @@ const NETWORK = /could not resolve|failed to connect|couldn't connect|timed? out
 
 /** Diz em português o que o Git escreveu em inglês. */
 export function explain(output: string, root: string): RepoProblem {
+  if (/spawn git ENOENT/.test(output)) return { kind: "other", text: "O Git não está instalado neste servidor. No Ubuntu ou Debian, rode no terminal dele: apt install git" };
+  if (/remote branch .+ not found/i.test(output)) return { kind: "other", text: "O repositório não tem esse ramo. Confira o nome, ou deixe em branco para usar o principal." };
   if (/dubious ownership/.test(output)) {
     return { kind: "other", text: `A pasta é de outro usuário, e o Git não a usa por segurança. Se ela é sua, rode no servidor:\ngit config --global --add safe.directory "${root}"` };
   }

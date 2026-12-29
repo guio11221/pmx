@@ -40,6 +40,8 @@ export const paths = {
   git: path.join(home, "git.json"),
   /** A versão de antes de cada projeto sincronizado pelo painel. */
   releases: path.join(home, "releases.json"),
+  /** O que os arquivos mudados pelo painel tinham antes. */
+  backups: path.join(home, "backups"),
   /** O programa que o Git roda para perguntar algo. */
   askpass: path.join(home, "askpass.sh"),
   /** Log do agente que fala com o painel web. */

@@ -15,7 +15,7 @@ export class LinkCommand implements Command {
     ["pmx link <endereço> <token>", "conecta esta máquina a um painel web"],
     ["    --insecure", "aceita um painel sem https fora desta máquina"],
     ["pmx link", "mostra a situação da conexão"],
-    ["    --terminal", "deixa abrir um terminal desta máquina pelo painel"],
+    ["    --terminal", "libera no painel o terminal, os arquivos e criar projetos"],
     ["    --no-terminal", "deixa de permitir isso"],
     ["    --restart", "reinicia a conexão, sem mexer nos apps"],
   ] as const;
@@ -63,7 +63,7 @@ export class LinkCommand implements Command {
     if (!link) return console.log("Esta máquina não está conectada a um painel. Conecte com: pmx link <endereço> <token>");
     const status = await agentClient.status();
     if (!status) return console.log(`Configurada para ${link.url}, mas o agente está parado. Ele volta com o próximo comando que abrir o PMX, como pmx start.`);
-    if (status.state === "connected") return console.log(`Conectada a ${status.url} como ${styleText("bold", status.machine ?? "")}.${link.terminal ? " O terminal pelo painel está liberado." : ""}`);
+    if (status.state === "connected") return console.log(`Conectada a ${status.url} como ${styleText("bold", status.machine ?? "")}.${link.terminal ? " O terminal e os arquivos estão liberados no painel." : ""}`);
     console.log(`${styleText("yellow", `Sem conexão com ${status.url}.`)} ${status.problem ?? "Conectando..."}`);
   }
 

@@ -338,4 +338,40 @@ describe("git: sincronização", () => {
     await until("leitura", () => own.read(both).length > 0);
     assert.deepEqual(own.read(both).map((r) => r.apps), [["a/dentro"]]);
   });
+
+  test("troca de ramo, instala o que mudou e volta ao ramo de antes", async () => {
+    await git(other, "checkout", "-q", "-b", "novidade");
+    await commit(other, "tela.txt", "nova", "tela nova");
+    await git(other, "push", "-q", "-u", "origin", "novidade");
+    await git(other, "checkout", "-q", "master");
+    const branches = await watcher.branches(local);
+    assert.deepEqual([branches[0]!.name, branches[0]!.title, branches.some((b) => b.name === "HEAD")], ["novidade", "tela nova", false]);
+    const turn = async (branch: string) => {
+      assert.deepEqual(await watcher.handle(local, { type: "switch", branch, options: ALL }), []);
+      await until("fim da troca", () => view()?.sync?.finishedAt !== undefined);
+      return view()!;
+    };
+    assert.match((await turn("--orphan")).sync!.problem!.text, /não existe mais/);
+
+    const there = await turn("novidade");
+    assert.equal(there.sync!.problem, undefined);
+    assert.deepEqual([there.branch, there.behind, there.release!.fromBranch, there.release!.done, restarted], ["novidade", 0, "master", true, [["loja/api"]]]);
+    assert.ok(fs.existsSync(path.join(local, "tela.txt")));
+
+    assert.deepEqual(await watcher.handle(local, { type: "undo", stash: false }), []);
+    await until("fim da volta", () => view()?.sync?.undo === true && view()?.sync?.finishedAt !== undefined);
+    assert.deepEqual([view()!.sync!.problem, view()!.branch, view()!.release!.undoneAt !== undefined], [undefined, "master", true]);
+    assert.ok(!fs.existsSync(path.join(local, "tela.txt")));
+
+    // O ramo daqui ficou para trás: a troca também baixa o que há de novo nele.
+    await git(other, "checkout", "-q", "novidade");
+    await commit(other, "tela.txt", "nova 2", "tela nova 2");
+    await git(other, "push", "-q");
+    await git(other, "checkout", "-q", "master");
+    assert.deepEqual([(await turn("novidade")).behind, fs.readFileSync(path.join(local, "tela.txt"), "utf8")], [0, "nova 2"]);
+    write(local, "tela.txt", "mexido aqui");
+    assert.match((await turn("master")).sync!.problem!.text, /alterações sem commit/);
+    assert.deepEqual([view()!.branch, fs.readFileSync(path.join(local, "tela.txt"), "utf8")], ["novidade", "mexido aqui"], "nada se perde");
+    await git(local, "checkout", "-qf", "master");
+  });
 });
