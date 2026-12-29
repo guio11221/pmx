@@ -10,14 +10,14 @@ const BUTTONS: Record<RepoState, string> = {
   syncing: "Acompanhar", login: "Sincronizar", blocked: "Ver detalhes", diverged: "Ver detalhes", behind: "Sincronizar", unfinished: "Continuar", worse: "Resolver", held: "Ver detalhes", watching: "Ver detalhes", ahead: "Enviar", checking: "Ver detalhes", synced: "Ver detalhes",
 };
 
-/** Os projetos diferentes do GitHub, ou que acabaram de ser atualizados, um por linha. Com `project`, só os dele, mesmo em dia. Com `app`, só o dele. */
+/** Os projetos que precisam de alguém, um por linha. Com `project`, só os dele, mesmo em dia ou recém-atualizados. Com `app`, só o dele. */
 export function SyncNotices({ project, app }: { project?: string; app?: PlacedApp }): ReactNode {
   const { machines } = usePanel();
   const shown = placedRepos(machines).filter((placed) => {
     const { machine, repo } = placed;
     if (project) return repo.apps.some((key) => key.startsWith(`${project}/`));
     if (app && (machine.id !== app.machine.id || !repo.apps.includes(app.app.key))) return false;
-    return needsSync(placed) || placedState(placed) === "watching";
+    return needsSync(placed);
   });
   if (!shown.length) return null;
   return (
