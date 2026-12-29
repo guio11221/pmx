@@ -2,21 +2,23 @@ import "@xterm/xterm/css/xterm.css";
 import { FitAddon } from "@xterm/addon-fit";
 import { SearchAddon } from "@xterm/addon-search";
 import { WebLinksAddon } from "@xterm/addon-web-links";
-import { Terminal } from "@xterm/xterm";
+import { Terminal, type ITerminalOptions } from "@xterm/xterm";
 import { copyText } from "@/lib/copy.ts";
 import { pastedLines } from "@/lib/terminal.ts";
+import { fontFamily, LINE_HEIGHT, mix, THEMES, type TerminalLook } from "@/lib/terminalLook.ts";
 
-/** As cores do painel, para o terminal não parecer de outro lugar. */
-const THEME = {
-  background: "#0f1720", foreground: "#d7e0e8", cursor: "#20cfa0", cursorAccent: "#0f1720", selectionBackground: "#2f5f86",
-  black: "#1c2530", red: "#ff7391", green: "#20cfa0", yellow: "#f5a64a", blue: "#4fb8ff", magenta: "#c79bff", cyan: "#4fd6e0", white: "#d7e0e8",
-  brightBlack: "#6d8093", brightRed: "#ff9db1", brightGreen: "#6eecc9", brightYellow: "#ffc67d", brightBlue: "#8ad0ff", brightMagenta: "#dcc2ff", brightCyan: "#8ce9f0", brightWhite: "#ffffff",
-};
-const FONT = '"Cascadia Mono", "JetBrains Mono", Consolas, "DejaVu Sans Mono", ui-monospace, monospace';
-
-/** As cores do que a busca acha. A que está escolhida é a mais forte. */
-const FOUND = { matchBackground: "#5a4a1e", activeMatchBackground: "#b57a1f", matchOverviewRuler: "#f5a64a", activeMatchColorOverviewRuler: "#ffffff" };
 const LINK_HINT = `${/Mac/.test(navigator.userAgent) ? "Cmd" : "Ctrl"} e clique para abrir`;
+
+/** A aparência escolhida, como o emulador a entende. */
+function optionsOf({ theme, font, fontSize, spacing, cursor, blink }: TerminalLook): ITerminalOptions {
+  const { background, foreground, accent, selection, light, colors } = THEMES[theme];
+  return {
+    theme: { ...colors, background, foreground, cursor: accent, cursorAccent: background, selectionBackground: selection, scrollbarSliderBackground: `${foreground}26`, scrollbarSliderHoverBackground: `${foreground}40`, scrollbarSliderActiveBackground: `${foreground}59` },
+    fontFamily: fontFamily(font), fontSize, lineHeight: LINE_HEIGHT[spacing], cursorStyle: cursor, cursorWidth: 2, cursorBlink: blink, cursorInactiveStyle: "outline",
+    // Muitos programas escrevem em branco ou amarelo, contando com um fundo escuro.
+    minimumContrastRatio: light ? 4.5 : 1,
+  };
+}
 
 export type Shortcut = "find" | "split" | "previous" | "next" | "commands";
 const SHORTCUTS: Record<string, Shortcut> = { KeyF: "find", KeyD: "split", KeyS: "commands", ArrowLeft: "previous", ArrowRight: "next" };
@@ -48,10 +50,12 @@ export class Screen {
   private readonly events: ScreenEvents;
   private styles: CSSStyleSheet[] = [];
   private replaying = false;
+  private look: TerminalLook;
 
-  constructor(fontSize: number, events: ScreenEvents) {
+  constructor(look: TerminalLook, events: ScreenEvents) {
     this.events = events;
-    this.terminal = new Terminal({ theme: THEME, fontFamily: FONT, fontSize, lineHeight: 1.2, cursorBlink: true, scrollback: 10_000, macOptionIsMeta: true, rightClickSelectsWord: false, allowProposedApi: true,
+    this.look = look;
+    this.terminal = new Terminal({ ...optionsOf(look), scrollback: 10_000, macOptionIsMeta: true, rightClickSelectsWord: false, allowProposedApi: true,
       // Um link que o programa manda pronto pode mostrar um texto e levar a outro lugar, então o destino aparece antes.
       linkHandler: { activate: openLink, hover: (_, url) => this.hint(`${url}\n${LINK_HINT}`), leave: () => this.hint("") } });
     this.element.className = "term-host";
@@ -113,7 +117,10 @@ export class Screen {
       if (this.terminal.hasSelection()) this.terminal.clearSelection();
       return;
     }
-    const options = { caseSensitive: matchCase, decorations: FOUND };
+    const { background, colors } = THEMES[this.look.theme];
+    // A que está escolhida é a mais forte.
+    const decorations = { matchBackground: mix(colors.yellow, background, 0.3), activeMatchBackground: mix(colors.yellow, background, 0.6), matchOverviewRuler: colors.yellow, activeMatchColorOverviewRuler: colors.brightWhite };
+    const options = { caseSensitive: matchCase, decorations };
     // Do fim para o começo: o que interessa costuma ser o mais recente.
     if (typing) this.terminal.clearSelection();
     if (back) this.searcher.findPrevious(text, options);
@@ -144,8 +151,9 @@ export class Screen {
     return `${lines.join("\n").trimEnd()}\n`;
   }
 
-  setFontSize(size: number): void {
-    this.terminal.options.fontSize = size;
+  setLook(look: TerminalLook): void {
+    this.look = look;
+    Object.assign(this.terminal.options, optionsOf(look));
     this.fit();
   }
 
