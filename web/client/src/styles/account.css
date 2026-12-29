@@ -1,4 +1,4 @@
-.sign-in { flex: none; display: grid; align-content: center; gap: 24px; width: min(392px, 100% - 32px); min-height: 100vh; padding: 32px 0 12vh; }
+.sign-in { flex: none; display: grid; align-content: center; gap: 24px; width: min(392px, 100% - 32px); min-height: 100vh; padding: 32px 0 12vh; background: none; }
 .sign-in .logo { justify-self: center; height: 32px; }
 .sign-in > button { justify-self: center; }
 .welcome { max-width: 680px; padding: 40px var(--gutter); border: 0; }
@@ -15,24 +15,34 @@
 .accesses li > span:first-child { flex: 1; min-width: 200px; }
 .accesses b { display: block; font-weight: 600; }
 
-/* A entrada: a marca de um lado, com o X do logo cortado pela borda, e o formulário do outro. */
-.entry { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 100vh; background: var(--page); }
-.entry-brand { color-scheme: dark; position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; gap: 28px; padding: clamp(28px, 4vw, 56px); background: var(--side); color: var(--ink); }
-.entry-brand .logo { align-self: flex-start; height: 30px; }
-.entry-title { position: relative; z-index: 1; order: 1; max-width: 9em; font: 600 clamp(30px, 3.6vw, 52px)/1.1 var(--display); letter-spacing: -0.025em; text-wrap: balance; }
-.entry-brand .logo-short { position: absolute; top: 47%; right: -7%; height: min(60%, 34vw); color: rgb(255 255 255 / 0.06); transform: translateY(-50%); }
-main.entry-form { align-self: center; gap: 28px; width: min(360px, 100% - 40px); margin: 0 auto; padding: 32px 0; }
-.entry-form header { display: grid; gap: 6px; }
-.entry-form h1 { font-size: 28px; letter-spacing: -0.02em; }
-.entry-form .form { gap: 18px; }
-.entry-form .field input:not(.code-field input) { min-height: 44px; }
-.entry-form .form > button { width: 100%; min-height: 44px; font-size: 14px; }
+/* A entrada: o formulário e, ao lado, um quadro com a marca. Os dois seguem o tema. */
+.entry { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); min-height: 100vh; background: var(--page); }
+.entry-brand { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 28px; margin: 14px 0 14px 14px; padding: clamp(28px, 3.4vw, 48px); overflow: hidden; border-radius: 18px; background: light-dark(#e6ecf2, #0b1118); color: light-dark(#14202c, #eef3f7); }
+.entry-brand .logo { align-self: flex-start; height: 28px; }
+/* Encosta no recuo da direita. O começo dos traços sai pela esquerda. */
+.logo-art { position: absolute; top: 47%; right: clamp(28px, 3.4vw, 48px); width: auto; height: min(36vh, 21vw); transform: translateY(-50%); }
+.logo-art .logo-mark { fill: var(--brand); }
+.entry-title { max-width: 15em; font: 600 clamp(24px, 2.3vw, 34px)/1.2 var(--display); letter-spacing: -0.02em; text-wrap: balance; }
+main.entry-form { align-self: center; gap: 30px; width: min(368px, 100% - 48px); margin: 0 auto; padding: 40px 0; background: none; }
+.entry-form header { display: grid; gap: 8px; }
+.entry-form h1 { font: 600 32px/1.2 var(--display); letter-spacing: -0.025em; }
+.entry-form header p { font-size: 15px; }
+.entry-form .form { gap: 20px; }
+.entry-form .field input:not(.code-field input) { min-height: 48px; padding-left: 14px; border-radius: 9px; font-size: 15px; transition: border-color 0.12s, box-shadow 0.12s; }
+.entry-form .field input:hover { border-color: var(--ink-2); }
+.entry-form .field input:focus-visible { border-color: var(--link); outline: 0; box-shadow: 0 0 0 3px color-mix(in srgb, var(--link) 24%, transparent); }
+.entry-form .form > button { width: 100%; min-height: 48px; margin-top: 4px; border-radius: 9px; font-size: 15px; }
 .entry-links { display: flex; justify-content: space-between; gap: 16px; }
+/* Só na chegada: os traços andam até o X. */
+@media (prefers-reduced-motion: no-preference) {
+  .logo-art { animation: arrive 0.7s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  @keyframes arrive { from { opacity: 0; translate: -48px 0; } }
+}
 @media (max-width: 860px) {
   .entry { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
-  .entry-brand { padding: 22px 20px; }
-  .entry-brand .logo { height: 24px; }
+  .entry-brand { height: 104px; justify-content: center; margin: 10px 10px 0; padding: 20px; border-radius: 14px; }
+  .entry-brand .logo { height: 22px; }
   .entry-title { display: none; }
-  .entry-brand .logo-short { right: -20px; height: 200%; }
-  main.entry-form { align-self: start; padding-top: 40px; }
+  .logo-art { top: 50%; right: 20px; height: 56px; }
+  main.entry-form { align-self: start; padding-top: 36px; }
 }

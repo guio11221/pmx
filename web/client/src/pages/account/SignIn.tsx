@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import type { SessionInfo } from "@web/api.ts";
 import { CodeField, Field, Form, PasswordField } from "@/components/Form.tsx";
-import { Logo, LogoMark } from "@/components/Logo.tsx";
+import { Logo, LogoArt } from "@/components/Logo.tsx";
 import { api } from "@/lib/api.ts";
 import { NEW_PASSWORD } from "./password.ts";
 
@@ -17,8 +17,8 @@ export function SignIn({ setup, onDone }: { setup: boolean; onDone: (session: Se
     <div className="entry">
       <aside className="entry-brand">
         <Logo />
+        <LogoArt />
         <p className="entry-title">Seus servidores e apps, sob controle.</p>
-        <LogoMark />
       </aside>
       <main className="entry-form">{setup ? <SetupForm onDone={onDone} /> : <LoginForm onDone={onDone} />}</main>
     </div>
