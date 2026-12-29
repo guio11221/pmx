@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { CodeText, OpenCode } from "@/components/CodeText.tsx";
 import { Facts } from "@/components/Facts.tsx";
 import { copyText } from "@/lib/copy.ts";
 import { clock, dateTime, milliseconds, plural } from "@/lib/format.ts";
@@ -27,7 +28,7 @@ export function LogDetail({ record, textShown, filtering, onAround, onOnly, onHi
   const copy = () => void copyText(raw).then(setCopied);
   return (
     <div className="log-detail">
-      {!textShown && <pre>{raw}</pre>}
+      {!textShown && <pre><CodeText text={raw} target={record} /></pre>}
       <Facts items={[
         ["App", <a href={appPath(machineId, key)}>{key}</a>],
         ["Servidor", machines.find((m) => m.id === machineId)?.name],
@@ -39,6 +40,7 @@ export function LogDetail({ record, textShown, filtering, onAround, onOnly, onHi
         ...fields,
       ]} />
       <div className="buttons">
+        {!event && <OpenCode text={raw} target={record} />}
         {issue && <a className="button" href={issuePath(issue.id)}>Ver o problema</a>}
         <button type="button" onClick={copy}>{copied ? "Copiado" : "Copiar"}</button>
         {filtering && onAround && <button type="button" onClick={() => onAround(record)}>Ver o que veio antes e depois</button>}

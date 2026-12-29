@@ -14,8 +14,8 @@ export type Route =
   | { page: Exclude<GlobalPage, "files" | "databases"> | "account" }
   /** Com os dois, um banco. */
   | { page: "databases"; machineId?: string; id?: string }
-  /** `folder`: o caminho inteiro. Vazio, a pasta do usuário. */
-  | { page: "files"; machineId?: string; folder?: string; file?: string }
+  /** `folder`: o caminho inteiro. Vazio, a pasta do usuário. `at`: a linha e a coluna, como `12:5`. */
+  | { page: "files"; machineId?: string; folder?: string; file?: string; at?: string }
   | { page: "issue" | "server"; id: string }
   /** Um projeto de um servidor. O de mesmo nome em outro servidor é outro projeto. Sem `project`, é um link antigo, só com o nome. */
   | { page: "project"; machineId: string; project?: string; tab: ProjectPage }
@@ -24,7 +24,7 @@ export type Route =
 export const appPath = (machineId: string, key: string, tab: AppPage = "dashboard"): string => `#/app/${machineId}/${key}/${tab}`;
 export const projectPath = (machineId: string, project: string, tab: ProjectPage = "dashboard"): string => `#/project/${machineId}/${project}${tab === "dashboard" ? "" : `/${tab}`}`;
 export const serverPath = (id: string): string => `#/server/${id}`;
-export const filesPath = (machineId: string, folder: string, file?: string): string => `#/files/${machineId}/${encodeURIComponent(folder)}${file === undefined ? "" : `/${encodeURIComponent(file)}`}`;
+export const filesPath = (machineId: string, folder: string, file?: string, at?: { line: number; column?: number }): string => `#/files/${machineId}/${encodeURIComponent(folder)}${file === undefined ? "" : `/${encodeURIComponent(file)}${at ? `/${at.line}${at.column ? `:${at.column}` : ""}` : ""}`}`;
 export const databasePath = (machineId: string, id: string): string => `#/databases/${machineId}/${id}`;
 export const issuePath = (id: string): string => `#/issue/${id}`;
 
@@ -59,6 +59,6 @@ export function useRoute(): Route {
   if (page === "project" && id) return { page, machineId: id, project: project || undefined, tab: PROJECT_PAGES.find((t) => t === name) ?? "dashboard" };
   if (page === "account") return { page };
   if (page === "databases") return { page, machineId: id || undefined, id: project || undefined };
-  if (page === "files") return { page, machineId: id || undefined, folder: decode(project), file: decode(name) };
+  if (page === "files") return { page, machineId: id || undefined, folder: decode(project), file: decode(name), at: tab || undefined };
   return { page: GLOBAL_PAGES.find((p) => p === page) ?? "servers" };
 }

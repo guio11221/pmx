@@ -20,3 +20,6 @@
   .issues li { grid-template-columns: 16px minmax(0, 1fr) auto; gap: 12px; padding-block: 12px; }
   .issues li > :is(.bars, .issue-when) { display: none; }
 }
+/* Um arquivo com linha, em uma pilha ou em um log. */
+.code-place { color: inherit; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: 3px; }
+.code-place:hover { color: var(--link); text-decoration-color: currentColor; }

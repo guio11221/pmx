@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { IssueDetail } from "@web/api.ts";
+import { CodeText, OpenCode } from "@/components/CodeText.tsx";
 import { ErrorBars } from "@/charts/ErrorBars.tsx";
 import { Facts } from "@/components/Facts.tsx";
 import { PageHead } from "@/components/PageHead.tsx";
@@ -17,6 +18,7 @@ export function IssuePage({ id }: { id: string }): ReactNode {
   return (
     <>
       <PageHead trail={[{ label: "Problemas", href: "#/issues" }]} title={issue.title} note={<><span className="tag" data-kind={issue.kind}>{KINDS[issue.kind]}</span>{VIEWS[issue.status].label}</>}>
+        <OpenCode text={issue.stack || issue.source || ""} target={issue} />
         {ACTIONS[issue.status].map(({ status, label }) => <button key={status} type="button" onClick={() => setStatus([issue.id], status).catch((e: Error) => fail(e.message))}>{label}</button>)}
       </PageHead>
       <div className="two">
@@ -27,13 +29,13 @@ export function IssuePage({ id }: { id: string }): ReactNode {
             ["Aconteceu", plural(issue.count, "vez", "vezes")],
             ["Primeira vez", dateTime(issue.firstSeenAt)],
             ["Última vez", dateTime(issue.lastSeenAt)],
-            ["Onde", issue.source && <code>{issue.source}</code>],
+            ["Onde", issue.source && <code><CodeText text={issue.source} target={issue} /></code>],
           ]} />
         </Panel>
         <Panel title="Últimas 24 horas"><ErrorBars points={issue.hours} axis /></Panel>
       </div>
-      {issue.stack && <Panel title="Pilha de chamadas"><pre className="code">{issue.stack}</pre></Panel>}
-      {issue.before && <Panel title="Log antes do erro"><pre className="code">{issue.before}</pre></Panel>}
+      {issue.stack && <Panel title="Pilha de chamadas"><pre className="code"><CodeText text={issue.stack} target={issue} /></pre></Panel>}
+      {issue.before && <Panel title="Log antes do erro"><pre className="code"><CodeText text={issue.before} target={issue} /></pre></Panel>}
     </>
   );
 }
