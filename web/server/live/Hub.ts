@@ -347,6 +347,7 @@ export class Hub {
     const app = agent.apps.find((a) => a.key === key);
     // Um agente antigo ignoraria o pedido, e a pessoa esperaria à toa.
     if (!app?.settings) return failed(app ? "Atualize o PMX desta máquina para usar isto." : "App não encontrado.");
+    if (NEEDS_LOGS.includes(request.type) && !agent.terminal?.logs) return failed(OLD_AGENT);
     const result = await this.ask(agent, (id) => ({ type: "manage", id, key, manage: request }));
     if (!READ_ONLY.includes(request.type)) await this.audit(page, machineId, [key], request.type, describeManage(request, app.settings), result);
     return result;
@@ -552,12 +553,15 @@ export class Hub {
 }
 
 /** Consultas, que não mudam nada. */
-const READ_ONLY: Array<LinkManage["type"]> = ["log-files", "search-logs", "read-log"];
+const READ_ONLY: Array<LinkManage["type"]> = ["log-files", "search-logs", "read-log", "log-limits"];
+const NEEDS_LOGS: Array<LinkManage["type"]> = ["log-limits", "set-log-limits", "delete-log"];
 const SETTING_NAMES: Record<keyof AppSettings, string> = { autorestart: "reinício automático", metrics: "métricas", port: "porta", health: "saúde", maxMemory: "limite de memória", restartAt: "reinício diário" };
 
 /** Só o que mudou nas configurações, ou o processo encerrado. */
 function describeManage(request: LinkManage, old: AppSettings): string | undefined {
   if (request.type === "kill-process") return `PID ${request.pid}`;
+  if (request.type === "delete-log") return request.name;
+  if (request.type === "set-log-limits") return `até ${request.limits.megabytes} MB por arquivo, ${request.limits.copies} cópias, ${request.limits.days} dias`;
   if (request.type !== "settings") return undefined;
   const say = (value: AppSettings[keyof AppSettings]) => (value === true ? "sim" : value === false ? "não" : (value ?? "desligado"));
   return (Object.keys(SETTING_NAMES) as Array<keyof AppSettings>).filter((name) => request.settings[name] !== old[name]).map((name) => `${SETTING_NAMES[name]}: ${say(request.settings[name])}`).join(", ") || "sem mudanças";

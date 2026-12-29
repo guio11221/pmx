@@ -97,12 +97,17 @@ describe("conexão com o PMX", { skip }, () => {
     assert.match((await manage({ type: "settings", settings: { ...settings, restartAt: "99:99" } })).errors[0]!, /restartAt/);
     const found = JSON.parse((await manage({ type: "search-logs", query: "no ar", onlyErrors: false, skip: 0 })).output!);
     assert.ok(found.matches.length > 0);
+    const limits = { megabytes: 20, copies: 3, days: 30 };
+    assert.deepEqual((await manage({ type: "set-log-limits", limits })).errors, []);
+    assert.deepEqual(JSON.parse((await manage({ type: "log-limits" })).output!), { ...limits, applied: true });
+    assert.match((await manage({ type: "set-log-limits", limits: null })).errors[0]!, /inválido/);
+    assert.match((await manage({ type: "delete-log", name: "../../link.json" })).errors[0]!, /não existe/);
     assert.match((await manage({ type: "kill-process", pid: process.pid })).errors[0]!, /não é mais deste app/);
     for (const wrong of [{ type: "formatar" }, null, { type: "settings" }]) assert.match((await manage(wrong)).errors[0]!, /inválido/);
     assert.match((await manage({ type: "reset" }, "loja-virtual/outro")).errors[0]!, /não encontrado/);
 
     const rows = (await panel.request("GET", `/api/activity?machineId=${machine.id}&key=${KEY}`, { cookie })).body;
-    assert.deepEqual(rows.map((a: { action: string }) => a.action).reverse(), ["start", "action", "profile", "settings", "settings", "kill-process"], "consultas e recusas do painel não entram");
+    assert.deepEqual(rows.map((a: { action: string }) => a.action).reverse(), ["start", "action", "profile", "settings", "settings", "set-log-limits", "delete-log", "kill-process"], "consultas e recusas do painel não entram");
     assert.equal(rows.at(-4).detail, "limite de memória: 700M");
     assert.ok(rows[0].problem && rows[0].user && !rows.at(-4).problem);
   });

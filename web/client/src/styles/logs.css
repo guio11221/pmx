@@ -9,7 +9,6 @@ main:has(.explorer) { padding-bottom: 0; }
 [data-app="5"] { --app: var(--app-5); }
 
 .explorer { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 520px; }
-.log-filter { max-width: 240px; }
 .log-search { position: relative; flex: 1 1 220px; max-width: 420px; }
 .log-search .icon { position: absolute; left: 11px; color: var(--ink-2); pointer-events: none; }
 .log-search input { width: 100%; padding-left: 36px; }
@@ -21,6 +20,22 @@ main:has(.explorer) { padding-bottom: 0; }
 .log-head { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 10px var(--gutter); border-bottom: 1px solid var(--rule); }
 .explorer .log { border: 0; border-radius: 0; }
 .log-foot { display: flex; justify-content: space-between; gap: 16px; padding: 6px var(--gutter); border-top: 1px solid var(--rule); color: var(--ink-2); font-size: 12px; font-variant-numeric: tabular-nums; }
+
+/* Um app por ficha. Com muitos, rolam em vez de empurrar o log para baixo. */
+.log-apps { display: flex; flex-wrap: wrap; gap: 6px; max-height: 66px; overflow-y: auto; scrollbar-width: thin; }
+.log-apps button { gap: 7px; min-height: 28px; padding: 2px 10px; border-radius: 14px; font-size: 12.5px; font-weight: 400; }
+.log-apps button > span:not(.sr-only) { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.log-apps i { width: 8px; height: 8px; border-radius: 50%; background: var(--app); }
+.log-apps small { color: var(--ink-2); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.log-apps small.bad { color: var(--bad); font-weight: 600; }
+.log-apps [aria-pressed="true"] { border-color: var(--link); background: color-mix(in srgb, var(--link) 14%, transparent); }
+
+.log-jump { display: flex; align-items: center; color: var(--ink-2); font-size: 12.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.log-pulse { display: flex; flex: 1; align-items: center; gap: 10px; min-width: 0; white-space: nowrap; }
+.log-beats { display: flex; align-items: flex-end; gap: 1px; width: 180px; height: 16px; border-bottom: 1px solid var(--rule-strong); }
+.log-beats i { display: flex; flex: 1; align-items: flex-end; min-width: 0; background: var(--series); }
+.log-beats b { width: 100%; min-height: 3px; background: var(--level-error); }
+.log-times { margin-left: 10px; padding: 0 7px; border-radius: 9px; background: #2b3a4a; color: #d7e0e8; font-size: 11.5px; font-weight: 600; user-select: none; }
 
 .log-buckets { position: relative; display: flex; gap: 2px; height: 44px; border-bottom: 1px solid var(--rule-strong); }
 .log-buckets button { flex: 1; flex-direction: column; justify-content: flex-end; gap: 0; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; }
@@ -83,6 +98,22 @@ main:has(.explorer) { padding-bottom: 0; }
 .log-pane .log-box { min-height: 200px; }
 .log-pane .plain-line { column-gap: 10px; padding-inline: 10px; font-size: 12px; }
 
+.log-file { display: flex; flex: 1; flex-direction: column; min-height: 420px; }
+.log-file > .toolbar { padding: 10px var(--gutter); }
+.log-file > .toolbar > .icon-button .icon { transform: rotate(90deg); }
+.log-files { border-top: 1px solid var(--rule); }
+.log-files summary { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto minmax(60px, 180px) 80px; align-items: center; gap: 12px; padding: 10px 2px; cursor: pointer; list-style: none; }
+.log-files summary:hover { background: var(--raised); }
+.log-files summary > .icon { width: 14px; height: 14px; color: var(--ink-2); transform: rotate(-90deg); }
+.log-files[open] summary > .icon { transform: none; }
+.log-files summary b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.log-files summary > span:last-child { font-variant-numeric: tabular-nums; text-align: right; }
+.log-files > .buttons { margin: 4px 0 8px; padding-left: 28px; }
+.log-files > .table { margin: 0 0 14px 28px; }
+.log-size { height: 5px; border-radius: 3px; background: var(--raised); }
+.log-size i { display: block; min-width: 2px; height: 100%; border-radius: 3px; background: var(--series); }
+.file-actions { display: flex; gap: 14px; justify-content: flex-end; }
+
 .found { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
 /* Muitos resultados não empurram a lista de arquivos para longe. */
 .found { max-height: 65vh; overflow-y: auto; }
@@ -99,7 +130,8 @@ main:has(.explorer) { padding-bottom: 0; }
 .log.plain { padding-block: 0 8px; }
 .plain-line { display: grid; grid-template-columns: auto auto minmax(0, 1fr); column-gap: 14px; padding: 1px var(--gutter); font: 12.5px/1.6 var(--mono); }
 .plain-line:not(:has(.plain-app)) { grid-template-columns: auto minmax(0, 1fr); }
-.plain-line:hover { background: var(--raised); }
+.plain-line:hover, .plain-line[data-open] { background: var(--raised); }
+.plain-line[data-marked] { outline: 1.5px solid var(--link); outline-offset: -1.5px; }
 .plain-line time { width: 8ch; color: #7d8fa0; user-select: none; }
 .plain-app { width: calc(var(--name) + 15px); overflow: hidden; padding-right: 14px; border-right: 1px solid var(--rule-strong); color: var(--app, var(--link)); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; user-select: none; }
 .plain-line pre { font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -122,6 +154,10 @@ main:has(.explorer) { padding-bottom: 0; }
 .routes td:not(:first-child), .routes th:not(:first-child) { width: 1%; padding-right: 28px; }
 .routes td:first-child { white-space: normal; overflow-wrap: anywhere; }
 .routes label { display: flex; align-items: center; gap: 8px; color: var(--ink-2); }
+.patterns td:first-child .route { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.patterns [data-level-name="error"] .route, .patterns [data-level-name="error"] .pattern-level { color: var(--bad); }
+.patterns [data-level-name="warn"] .pattern-level { color: var(--wait); }
+.pattern-app { color: var(--app); font-weight: 600; }
 .route { min-height: 0; padding: 0; border: 0; background: none; font: 12.5px/1.6 var(--mono); text-align: left; white-space: normal; }
 .route b { flex: none; }
 .route:hover { background: none; text-decoration: underline; }
@@ -131,8 +167,13 @@ main:has(.explorer) { padding-bottom: 0; }
 .route-time.slow i { background: var(--wait); }
 
 @media (max-width: 860px) {
+  .log-apps { flex-wrap: nowrap; overflow: auto hidden; }
+  .log-apps button { flex: none; }
+  .log-beats { width: 80px; }
+  .log-files summary { grid-template-columns: 16px minmax(0, 1fr) 80px; }
+  .log-files summary > :is(.muted, .log-size) { display: none; }
+  .log-files > .buttons, .log-files > .table { margin-left: 0; padding-left: 0; }
   .log-search { max-width: none; flex-basis: 100%; }
-  .log-filter { flex: 1; max-width: none; }
   .log-line { position: relative; flex-wrap: wrap; gap: 0 10px; padding: 5px 12px 5px 0; }
   .log-line > .icon { display: none; }
   .log-toggle { position: absolute; left: 0; height: 100%; }

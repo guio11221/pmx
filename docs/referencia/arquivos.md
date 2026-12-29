@@ -8,13 +8,14 @@ Fica em `%USERPROFILE%\.pmx`, ou em `~/.pmx` no Linux:
 
 ```
 .pmx/
-├── config.json       projetos cadastrados
-├── ids.json          id de cada app
-├── state.json        o que está rodando agora
-├── events.jsonl      histórico, um evento por linha
-├── daemon.log        log do próprio PMX
-├── link.json         endereço e token do painel web
-├── agent.log         log da conexão com o painel web
+├── config.json      projetos cadastrados
+├── ids.json         id de cada app
+├── state.json       o que está rodando agora
+├── events.jsonl     histórico, um evento por linha
+├── daemon.log       log do próprio PMX
+├── log-limits.json  quanto guardar dos logs, se você mudou
+├── link.json        endereço e token do painel web
+├── agent.log        log da conexão com o painel web
 └── logs/
     └── loja/
         ├── api-out.log
@@ -33,7 +34,7 @@ Os arquivos JSON são gravados em um temporário e depois renomeados, então uma
 
 | Arquivo | Tamanho | Cópias antigas |
 | --- | --- | --- |
-| Logs dos apps | 10 MB cada | 5, por até 90 dias |
+| Logs dos apps, [se você não mudar](../guia/logs.md#mudar-quanto-guardar) | 10 MB cada | 5, por até 90 dias |
 | `daemon.log` e `agent.log` | 10 MB cada | 5, por até 90 dias |
 | `events.jsonl` | 2 MB | 1 |
 

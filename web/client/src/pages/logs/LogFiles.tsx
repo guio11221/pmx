@@ -3,14 +3,17 @@ import type { LinkManage, LogChunk, LogFileInfo, LogMatch, LogSearch } from "@pm
 import type { LogTarget } from "@web/api.ts";
 import { Highlight } from "@/components/Highlight.tsx";
 import { Icon } from "@/components/Icon.tsx";
-import { Panel, Waiting } from "@/components/Panel.tsx";
+import { Empty, Panel, Waiting } from "@/components/Panel.tsx";
 import { Table } from "@/components/Table.tsx";
 import { download, fileTime } from "@/lib/download.ts";
-import type { AppLabel } from "./appLabels.ts";
 import { dateTime, plural, splitKey } from "@/lib/format.ts";
+import { bytes } from "@/lib/files.ts";
 import { targetId, type PlacedApp } from "@/lib/target.ts";
 import { usePanel } from "@/live/PanelContext.ts";
 import { useAppControls } from "@/live/useAppControls.ts";
+import type { AppLabel } from "./appLabels.ts";
+import { LimitsDialog } from "./LimitsDialog.tsx";
+import { LogFileView } from "./LogFileView.tsx";
 
 interface Found {
   matches: LogMatch[];
@@ -18,11 +21,11 @@ interface Found {
   problem?: string;
 }
 
-const fileSize = (bytes: number) => (bytes < 1024 ** 2 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 ** 2).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} MB`);
+const sizeOf = (files: Array<{ file: LogFileInfo }>) => files.reduce((sum, { file }) => sum + file.sizeBytes, 0);
 
 /** O histórico em disco: busca em todos os arquivos de log, inclusive os antigos, e baixa os inteiros. */
 export function LogFiles({ targets, labels }: { targets: LogTarget[]; labels: ReadonlyMap<string, AppLabel> }): ReactNode {
-  const { machines, manage, fail } = usePanel();
+  const { machines, manage, confirm, notify, fail } = usePanel();
   const { clearLogs } = useAppControls();
   const [query, setQuery] = useState("");
   const [onlyErrors, setOnlyErrors] = useState(false);
@@ -32,6 +35,8 @@ export function LogFiles({ targets, labels }: { targets: LogTarget[]; labels: Re
   const [problem, setProblem] = useState("");
   const [downloading, setDownloading] = useState("");
   const [version, setVersion] = useState(0);
+  const [viewing, setViewing] = useState<{ target: LogTarget; file: LogFileInfo }>();
+  const [limiting, setLimiting] = useState<LogTarget[]>();
   const terms = useMemo(() => found?.query.split(/\s+/) ?? [], [found?.query]);
   const nameOf = (target: LogTarget) => labels.get(targetId(target))?.name ?? splitKey(target.key).name;
 
@@ -76,16 +81,27 @@ export function LogFiles({ targets, labels }: { targets: LogTarget[]; labels: Re
     const next = await searchIn(target, found!.query, found!.onlyErrors, found!.results.get(id)!.matches);
     setFound((old) => old && { ...old, results: new Map(old.results).set(id, next) });
   };
+  const readFrom = async (target: LogTarget, name: string, start: number): Promise<string> => {
+    const parts: string[] = [];
+    for (let offset: number | undefined = start; offset !== undefined;) {
+      const chunk: LogChunk = await ask<LogChunk>(target, { type: "read-log", name, offset });
+      parts.push(chunk.text);
+      offset = chunk.next;
+    }
+    return parts.join("");
+  };
+  const remove = async (target: LogTarget, name: string) => {
+    const inUse = !/\.\d+$/.test(name);
+    if (!(await confirm({ title: inUse ? `Esvaziar ${name}?` : `Apagar ${name}?`, text: `${nameOf(target)} ${inUse ? "continua escrevendo nele, a partir do zero. " : "não usa mais este arquivo, que é uma cópia antiga. "}Não dá para desfazer.`, button: inUse ? "Esvaziar" : "Apagar" }))) return;
+    const { errors } = await manage(target.machineId, target.key, { type: "delete-log", name });
+    if (errors.length) return fail(errors.join("\n"));
+    notify(inUse ? "Arquivo esvaziado" : "Arquivo apagado");
+    setVersion((v) => v + 1);
+  };
   const save = async (target: LogTarget, name: string) => {
     setDownloading(`${targetId(target)} ${name}`);
     try {
-      const parts: string[] = [];
-      for (let offset: number | undefined = 0; offset !== undefined;) {
-        const chunk: LogChunk = await ask<LogChunk>(target, { type: "read-log", name, offset });
-        parts.push(chunk.text);
-        offset = chunk.next;
-      }
-      download(`${name.replace(/\.log(\.\d+)?$/, "$1")}-${fileTime()}.log`, parts.join(""));
+      download(`${name.replace(/\.log(\.\d+)?$/, "$1")}-${fileTime()}.log`, await readFrom(target, name, 0));
     } catch (e) {
       fail((e as Error).message);
     } finally {
@@ -99,6 +115,24 @@ export function LogFiles({ targets, labels }: { targets: LogTarget[]; labels: Re
   });
   const total = found ? [...found.results.values()].reduce((sum, r) => sum + r.matches.length, 0) : 0;
 
+  const clear = async (apps: PlacedApp[]) => {
+    await clearLogs(apps);
+    setVersion((v) => v + 1);
+  };
+  const isPlace = (p: PlacedApp, t: LogTarget) => p.machine.id === t.machineId && p.app.key === t.key;
+  /** Um PMX antigo só sabe limpar tudo. */
+  const canLimit = (t: LogTarget) => machines.find((m) => m.id === t.machineId)?.terminal?.logs === true;
+  const limitable = targets.filter(canLimit);
+  // O que ocupa mais vem antes.
+  const groups = targets.map((target) => {
+    const own = (files ?? []).filter((f) => targetId(f.target) === targetId(target)).map((f) => f.file);
+    return { target, own, size: own.reduce((sum, f) => sum + f.sizeBytes, 0) };
+  }).filter((g) => g.own.length).sort((a, b) => b.size - a.size);
+
+  if (viewing) {
+    const { target, file } = viewing;
+    return <LogFileView key={`${targetId(target)} ${file.name}`} target={target} file={file} name={nameOf(target)} read={readFrom} onDownload={() => void save(target, file.name)} onClose={() => setViewing(undefined)} />;
+  }
   return (
     <>
       <Panel title="Buscar no histórico">
@@ -122,16 +156,34 @@ export function LogFiles({ targets, labels }: { targets: LogTarget[]; labels: Re
           );
         })}
       </Panel>
-      <Panel title="Arquivos" tools={<button type="button" className="danger" disabled={!placed.length || placed.some((p) => !p.app.settings)} onClick={async () => { await clearLogs(placed); setVersion((v) => v + 1); }}>Limpar logs</button>}>
+      <Panel title="Arquivos" amount={files && bytes(sizeOf(files))} tools={(
+        <div className="buttons">
+          <button type="button" disabled={!limitable.length} title={limitable.length ? undefined : "Atualize o PMX do servidor para mudar isto"} onClick={() => setLimiting(limitable)}>Quanto guardar</button>
+          <button type="button" className="danger" disabled={!placed.length || placed.some((p) => !p.app.settings)} onClick={() => void clear(placed)}>Limpar logs</button>
+        </div>
+      )}>
         {problem && <p className="problem">{problem}</p>}
-        {!files ? <Waiting /> : (
-          <Table titles={["App", "Arquivo", "O que tem", "Tamanho", "Última linha", ""]} empty="Nenhum arquivo de log ainda." rows={files.map(({ target, file }) => {
-            const busy = downloading === `${targetId(target)} ${file.name}`;
-            return [nameOf(target), <code>{file.name}</code>, file.source === "error" ? "erros" : "saída normal", fileSize(file.sizeBytes), <time>{dateTime(file.modifiedAt)}</time>,
-              <button type="button" className="link-button" disabled={Boolean(downloading)} onClick={() => void save(target, file.name)}>{busy ? "Baixando…" : "Baixar"}</button>];
-          })} />
-        )}
+        {!files ? <Waiting /> : !files.length ? <Empty>Nenhum arquivo de log ainda.</Empty> : groups.map(({ target, own, size }) => (
+          <details key={targetId(target)} className="log-files" open={groups.length === 1 || undefined}>
+            <summary>
+              <Icon name="chevron" /><b>{nameOf(target)}</b><span className="muted">{plural(own.length, "arquivo", "arquivos")}</span>
+              <span className="log-size"><i style={{ width: `${(size / groups[0]!.size) * 100}%` }} /></span><span>{bytes(size)}</span>
+            </summary>
+            <div className="buttons">
+              <button type="button" disabled={!canLimit(target)} onClick={() => setLimiting([target])}>Quanto guardar</button>
+              <button type="button" className="danger" disabled={!placed.some((p) => isPlace(p, target) && p.app.settings)} onClick={() => void clear(placed.filter((p) => isPlace(p, target)))}>Limpar logs</button>
+            </div>
+            <Table titles={["Arquivo", "O que tem", "Tamanho", "Última linha", ""]} empty="" rows={own.map((file) => [
+              <button type="button" className="link-button" onClick={() => setViewing({ target, file })}><code>{file.name}</code></button>, file.source === "error" ? "erros" : "saída normal", bytes(file.sizeBytes), <time>{dateTime(file.modifiedAt)}</time>,
+              <div className="file-actions">
+                <button type="button" className="link-button" disabled={Boolean(downloading)} onClick={() => void save(target, file.name)}>{downloading === `${targetId(target)} ${file.name}` ? "Baixando…" : "Baixar"}</button>
+                {canLimit(target) && <button type="button" className="link-button bad" onClick={() => void remove(target, file.name)}>{/\.\d+$/.test(file.name) ? "Apagar" : "Esvaziar"}</button>}
+              </div>,
+            ])} />
+          </details>
+        ))}
       </Panel>
+      {limiting && <LimitsDialog targets={limiting} onClose={() => setLimiting(undefined)} />}
     </>
   );
 }

@@ -58,6 +58,8 @@ export const paths = {
   modulePipe: channel("module"),
   /** O mesmo, para o agente. */
   agentPipe: channel("agent"),
+  /** Quanto guardar dos logs de cada app, quando não é o de sempre. */
+  logLimits: path.join(home, "log-limits.json"),
   /** Pasta com os logs de todos os apps. */
   logs: path.join(home, "logs"),
   /** Logs de um app; a chave "loja/api" vira logs/loja/api-out.log e api-error.log. */

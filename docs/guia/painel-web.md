@@ -313,25 +313,52 @@ Como no `pmx logs`, tudo aparece em um log só, na ordem em que foi escrito. Cad
 
 Para ver só um projeto, abra a página dele e vá na aba **Logs**. Cada app também tem a sua. As telas são iguais, com os mesmos filtros.
 
-Há quatro formas de ver, e a escolhida fica guardada:
+Há cinco formas de ver, e a escolhida fica guardada:
 
 - **Corrido**: como no terminal. A hora e o app à esquerda, e o texto inteiro ao lado, com os erros em vermelho. O horário que o app escreve no começo da linha sai do texto, para não aparecer duas vezes.
 - **Detalhado**: uma linha para cada registro, com nível, status e duração em colunas.
+- **Resumo**: as mensagens que mais se repetem, com quantas vezes, o app e a última. As que só mudam nos números contam como uma. Clique em uma para ver as linhas dela, ou desmarque **Mostrar** para tirá-la da frente.
 - **Rotas**: chamadas, falhas, média e p95 de cada rota. O p95 é o tempo que 95 de cada 100 chamadas não passaram.
-- **Histórico**: busca nos arquivos inteiros, inclusive nos antigos que não aparecem ao vivo. Abra um resultado para ver as linhas em volta. Também mostra os arquivos, para baixar ou limpar.
+- **Histórico**: busca nos arquivos inteiros, inclusive nos antigos que não aparecem ao vivo. Abra um resultado para ver as linhas em volta. Também mostra os arquivos de cada app, para abrir, baixar ou apagar.
 
 No **Detalhado**, o painel entende o que cada linha diz. Ele reconhece NestJS, JSON (pino e winston), Python, .NET, linhas que começam com data e nível, e chamadas HTTP como `GET /api/pedidos 200 35ms`. Uma linha em outro formato aparece como foi escrita. Não precisa mudar nada no app.
 
-- **App**: mostra só as linhas de um deles, quando há mais de um. O filtro não fica guardado: ao voltar, estão todos lá.
+- **Apps**: cada um tem um botão com a cor dele, quantas linhas escreveu e quantas são erros. Escolha um ou vários. O filtro não fica guardado: ao voltar, estão todos lá.
 - **Nível**: tudo, avisos e erros, ou só erros.
 - **Busca**: várias palavras valem juntas, `-palavra` exclui e `"entre aspas"` busca o trecho exato.
-- **Botões no canto**: pausar, quebrar as linhas longas, baixar o que está na tela e tela cheia.
-- **Colunas do tempo**, no Detalhado e em Rotas: clique em uma para ver só aquele trecho.
-- **Clique em uma linha**, no Detalhado, para ver o texto inteiro e a pilha, copiar, mostrar só linhas como ela ou escondê-las. Serve para tirar da frente uma rota que se repete o tempo todo. O filtro fica visível no topo, e um clique o desfaz.
+- **Botões no canto**: erro anterior e próximo, filtros salvos, juntar as linhas repetidas e seguidas em uma só (com `×12` ao lado), pausar, quebrar as linhas longas, baixar o que está na tela e tela cheia.
+- **Filtros salvos**: guardam a busca e o nível, só neste navegador.
+- **Ritmo**, embaixo: quantas linhas chegam por segundo e o último minuto em colunas, com os erros em vermelho.
+- **Colunas do tempo**, no Detalhado, no Resumo e em Rotas: clique em uma para ver só aquele trecho.
+- **Clique em uma linha**, no Corrido ou no Detalhado, para ver o texto inteiro e a pilha, copiar, mostrar só linhas como ela ou escondê-las. Serve para tirar da frente uma rota que se repete o tempo todo. O filtro fica visível no topo, e um clique o desfaz.
 - **Linhas antigas, sem horário**: foram escritas antes de o PMX começar a acompanhar o log, e o app não escreve a hora. Ficam no começo.
-- **Rolar para cima** pausa. **Voltar ao vivo** vai para o final.
+- **Rolar para cima** pausa. **Voltar ao vivo** vai para o final, e o botão conta as linhas e os erros que chegaram enquanto isso.
+
+A busca também aceita filtros, que podem ser combinados e excluídos com `-`:
+
+| Filtro | O que mostra |
+| --- | --- |
+| `status:500`, `status:5xx`, `status:>=400` | Respostas com esse status |
+| `tempo:>500`, `tempo:>2s` | Chamadas mais lentas que isso. Sem unidade, em milissegundos |
+| `nivel:erro`, `nivel:aviso` | Só esse nível |
+| `app:api` | Apps com esse texto no nome |
+| `re:pedido-\d+` | Uma expressão regular. Se tiver espaço, use aspas: `re:"pedido \d+"` |
+
+| Tecla | O que faz |
+| --- | --- |
+| `/` | Vai para a busca |
+| `P` | Pausa e volta ao vivo |
+| `E` e `Shift E` | Erro anterior e próximo |
 
 Quedas e reinícios do app aparecem no meio das linhas, no horário em que aconteceram. Fora do **Histórico**, tudo usa só o que o navegador recebeu: as últimas 1.000 linhas de cada arquivo e o que chegar depois.
+
+### Arquivos e quanto guardar
+
+No **Histórico**, os arquivos ficam separados por app, com o que ocupa mais primeiro. Clique no nome de um para abri-lo a partir do fim, sem baixar. **Apagar** remove uma cópia antiga. O arquivo em uso só pode ser esvaziado, porque o app continua escrevendo nele.
+
+**Quanto guardar** muda o limite de um app ou de todos os que estão na tela: tamanho de cada arquivo, número de cópias e dias. O normal é 10 MB, 5 cópias e 90 dias. A janela mostra quanto isso pode ocupar em disco. Diminuir apaga, em até uma hora, as cópias que passarem do limite.
+
+Apagar e mudar os limites fica registrado em **Eventos › Feito pelo painel**. Os dois precisam do PMX atualizado no servidor. Se o daemon antigo continuar no ar depois de atualizar, a janela avisa que o limite novo ainda não vale.
 
 ## Problemas
 

@@ -176,4 +176,6 @@ export interface DaemonReply {
   output?: string;
   /** Só na resposta ao "ping". */
   protocol?: number;
+  /** Também no "ping": segue o que cada app escolheu guardar dos logs. Ausente em um daemon aberto antes de atualizar o PMX. */
+  logLimits?: boolean;
 }

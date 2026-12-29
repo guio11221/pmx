@@ -4,8 +4,9 @@ import { EventStream } from "../cli/logs/EventStream.ts";
 import { plain } from "../cli/ui/text.ts";
 import { controlsOf } from "../config/ProjectRepository.ts";
 import { parseMemory } from "../config/memory.ts";
-import type { AgentMessage, LinkAction, LinkApp, LinkLogLine, LinkManage, LogChunk, LogFileInfo, LogSearch, RepoRequest } from "../shared/link.ts";
+import type { AgentMessage, LinkAction, LinkApp, LinkLogLine, LinkManage, LogChunk, LogFileInfo, LogLimitsInfo, LogSearch, RepoRequest } from "../shared/link.ts";
 import type { AppDetails, AppEvent, InsideRequest } from "../shared/protocol.ts";
+import { logLimits } from "../storage/logLimits.ts";
 import { paths } from "../storage/paths.ts";
 import { Databases } from "./databases/Databases.ts";
 import { DiskReader } from "./DiskReader.ts";
@@ -95,11 +96,18 @@ export class AppReporter {
   async manage(key: string, manage: LinkManage): Promise<{ errors: string[]; output?: string }> {
     if (!this.keys.has(key)) return { errors: [`App não encontrado: ${key}`] };
     const archive = new LogArchive(key);
-    const answer = (value: LogFileInfo[] | LogSearch | LogChunk) => ({ errors: [], output: JSON.stringify(value) });
+    const answer = (value: LogFileInfo[] | LogSearch | LogChunk | LogLimitsInfo) => ({ errors: [], output: JSON.stringify(value) });
     switch (manage.type) {
       case "log-files": return answer(archive.files());
       case "search-logs": return answer(await archive.search(manage.query, manage.onlyErrors, manage.skip));
       case "read-log": return answer(await archive.read(manage.name, manage.offset));
+      case "log-limits": return answer({ ...logLimits.of(key), applied: (await this.client.requestIfRunning({ method: "ping" }))?.logLimits === true });
+      case "set-log-limits":
+        logLimits.set(key, manage.limits);
+        return { errors: [] };
+      case "delete-log":
+        archive.delete(manage.name);
+        return { errors: [] };
     }
     const reply = await this.client.requestIfRunning(manage.type === "clear-logs" ? { method: "flush", cwd: paths.home, targets: [key] } : { method: "manage", key, manage });
     return { errors: reply ? reply.errors : ["O PMX não está rodando nesta máquina."] };

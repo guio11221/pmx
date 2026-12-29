@@ -54,6 +54,10 @@ Os logs antigos são apagados sozinhos depois de 3 meses. Vale para todos os app
 
 As linhas não têm data, então a limpeza é feita por arquivo: a cada 30 dias o log vira uma cópia, e cada cópia é apagada 90 dias depois. Por isso uma linha pode durar até 4 meses. Um app que escreve muito perde as linhas antes disso, pelo limite de 10 MB por arquivo.
 
+## Mudar quanto guardar
+
+Pelo [painel web](painel-web.md#arquivos-e-quanto-guardar), cada app pode ter outro tamanho de arquivo, número de cópias e prazo. A escolha fica em `~/.pmx/log-limits.json`. Os números acima valem para quem não mudou nada.
+
 ## Limpar na hora
 
 ```powershell

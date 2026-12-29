@@ -121,7 +121,14 @@ export function readManage(value: unknown): LinkManage | undefined {
   switch (manage?.type) {
     case "reset":
     case "clear-logs":
-    case "log-files": return { type: manage.type };
+    case "log-files":
+    case "log-limits": return { type: manage.type };
+    case "delete-log": return { type: "delete-log", name: clean(manage.name, 300) };
+    case "set-log-limits": {
+      const [limits] = list([manage.limits], 1);
+      // Os intervalos são conferidos pela máquina.
+      return limits && { type: "set-log-limits", limits: { megabytes: number(limits.megabytes), copies: number(limits.copies), days: number(limits.days) } };
+    }
     case "kill-process": return Number.isInteger(manage.pid) ? { type: "kill-process", pid: number(manage.pid) } : undefined;
     case "settings": {
       const settings = readSettings(manage.settings);
@@ -440,8 +447,8 @@ export const readFolder = (value: unknown): string | undefined => (typeof value 
 
 export function readTerminal(value: unknown): LinkTerminal | undefined {
   if (typeof value !== "object" || value === null) return undefined;
-  const { enabled, user, files, projects, databases } = value as Fields;
-  return { enabled: enabled === true, user: text(user), files: files === true, projects: projects === true, databases: databases === true };
+  const { enabled, user, files, projects, databases, logs } = value as Fields;
+  return { enabled: enabled === true, user: text(user), files: files === true, projects: projects === true, databases: databases === true, logs: logs === true };
 }
 
 export function readKey(value: unknown): string | undefined {

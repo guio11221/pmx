@@ -1,4 +1,5 @@
 import { LogFile } from "./LogFile.ts";
+import { logLimits } from "./logLimits.ts";
 import { paths } from "./paths.ts";
 
 /**
@@ -11,8 +12,9 @@ export class AppLogs {
 
   constructor(key: string) {
     const files = paths.appLogs(key);
-    this.out = new LogFile(files.out);
-    this.error = new LogFile(files.error);
+    const limits = () => logLimits.rotation(key);
+    this.out = new LogFile(files.out, limits);
+    this.error = new LogFile(files.error, limits);
   }
 
   rotateIfNeeded(): void {

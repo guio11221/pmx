@@ -32,7 +32,7 @@ export class Terminals {
   private readonly open = new Map<string, Open | undefined>();
 
   constructor(enabled: boolean, send: (message: AgentMessage) => void) {
-    this.info = { enabled, user: os.userInfo().username, files: true, projects: true, databases: true };
+    this.info = { enabled, user: os.userInfo().username, files: true, projects: true, databases: true, logs: true };
     this.send = send;
   }
 

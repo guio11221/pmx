@@ -3,10 +3,13 @@ import type { LinkAction, LinkLogLine, LinkManage, RepoRequest } from "@pmx/link
 import type { InsideRequest } from "@pmx/protocol.ts";
 import { enter, liveProtocols } from "@/lib/api.ts";
 import { targetId } from "@/lib/target.ts";
+import { addBatches, type LogBatch } from "./logBuffer.ts";
 import { MAX_LOGS, type LiveMessage, type LogTarget, type MachineInfo, type PageMessage } from "@web/api.ts";
 
 /** Divididas entre os apps, para um que escreve muito não apagar o log dos outros. */
 const MAX_LOG_LINES = 10_000;
+/** Com muitos apps, chegam centenas de pedaços por segundo. Desenhar todos de uma vez, algumas vezes por segundo, parece ao vivo e não trava. */
+const DRAW_MS = 120;
 const RETRY_MS = 2000;
 const BUSY: Record<LinkAction, string> = { start: "iniciando…", stop: "parando…", restart: "reiniciando…" };
 
@@ -53,16 +56,6 @@ export interface Live {
 export type TerminalNews = LiveMessage & { type: `terminal-${string}` };
 const isTerminal = (message: LiveMessage): message is TerminalNews => message.type.startsWith("terminal-");
 
-/** Junta as linhas novas de um app e tira as mais antigas dele que passarem do limite. */
-function addLines(old: LogEntry[], added: LogEntry[], max: number): LogEntry[] {
-  const all = [...old, ...added.slice(-max)];
-  const [first] = added;
-  if (!first) return all;
-  const isSame = (l: LogEntry) => l.machineId === first.machineId && l.key === first.key;
-  let excess = all.filter(isSame).length - max;
-  return excess > 0 ? all.filter((l) => !(isSame(l) && excess-- > 0)) : all;
-}
-
 /** A conexão com o servidor: tudo o que a página mostra ao vivo chega por aqui. `follow` diz de quais apps trazer o log. */
 export function useLive(follow: (machines: MachineInfo[]) => LogTarget[], onSignedOut: () => void): Live {
   const [machines, setMachines] = useState<MachineInfo[]>();
@@ -75,6 +68,8 @@ export function useLive(follow: (machines: MachineInfo[]) => LogTarget[], onSign
   const terminalListeners = useRef(new Set<(message: TerminalNews) => void>());
   const nextId = useRef(0);
   const following = useRef<string[]>([]);
+  const arrived = useRef<LogBatch[]>([]);
+  const drawing = useRef<ReturnType<typeof setTimeout>>(undefined);
   const signedOut = useRef(onSignedOut);
   signedOut.current = onSignedOut;
 
@@ -102,8 +97,13 @@ export function useLive(follow: (machines: MachineInfo[]) => LogTarget[], onSign
           const { machineId, key, reset } = message;
           const at = reset ? undefined : Date.now();
           const added = message.lines.map((line) => ({ ...line, machineId, key, at: at ?? line.at, id: nextId.current++ }));
-          const max = Math.floor(MAX_LOG_LINES / following.current.length);
-          setLog((old) => addLines(reset ? old.filter((l) => targetId(l) !== targetId(message)) : old, added, max));
+          arrived.current.push({ machineId, key, reset, lines: added });
+          drawing.current ??= setTimeout(() => {
+            drawing.current = undefined;
+            const batches = arrived.current.splice(0);
+            const max = Math.floor(MAX_LOG_LINES / Math.max(1, following.current.length));
+            if (batches.length) setLog((old) => addBatches(old, batches, max));
+          }, DRAW_MS);
         }
       };
       ws.onclose = ({ code }) => {
@@ -138,6 +138,7 @@ export function useLive(follow: (machines: MachineInfo[]) => LogTarget[], onSign
   const targets = useMemo(() => JSON.parse(wanted) as LogTarget[], [wanted]);
   useEffect(() => {
     following.current = targets.map(targetId);
+    arrived.current = [];
     setLog([]);
     if (connected) send({ type: "logs", targets });
   }, [targets, connected, send]);

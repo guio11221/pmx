@@ -38,6 +38,21 @@ export interface LogFileInfo {
   modifiedAt: number;
 }
 
+/** Quanto guardar dos logs de um app. */
+export interface LogLimits {
+  /** Tamanho em que um arquivo vira uma cópia e recomeça. */
+  megabytes: number;
+  copies: number;
+  /** Por quantos dias uma cópia fica guardada. */
+  days: number;
+}
+
+/** A resposta a "log-limits". */
+export interface LogLimitsInfo extends LogLimits {
+  /** O daemon que está no ar segue estes limites. Falso até ele ser trocado depois de uma atualização. */
+  applied: boolean;
+}
+
 /** Uma linha achada nos arquivos, com as que estão em volta. */
 export interface LogMatch {
   file: string;
@@ -66,7 +81,11 @@ export type LinkManage =
   | { type: "clear-logs" }
   | { type: "log-files" }
   | { type: "search-logs"; query: string; onlyErrors: boolean; skip: number }
-  | { type: "read-log"; name: string; offset: number };
+  | { type: "read-log"; name: string; offset: number }
+  /** Estes três, só para uma máquina com `terminal.logs`. O primeiro responde com LogLimitsInfo. */
+  | { type: "log-limits" }
+  | { type: "set-log-limits"; limits: LogLimits }
+  | { type: "delete-log"; name: string };
 
 /** Um disco onde há algum app, ou os dados do PMX. */
 export interface LinkDisk {
@@ -242,6 +261,8 @@ export interface LinkTerminal {
   projects?: boolean;
   /** Também cuida dos bancos de dados. Ausente em um PMX antigo. */
   databases?: boolean;
+  /** Também apaga um arquivo de log e muda quanto guardar deles. Não depende de `enabled`. Ausente em um PMX antigo. */
+  logs?: boolean;
 }
 
 /** Um projeto cadastrado e a pasta dele. */

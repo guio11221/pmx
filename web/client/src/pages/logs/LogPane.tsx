@@ -5,11 +5,11 @@ import { targetId } from "@/lib/target.ts";
 import type { LogEntry } from "@/live/useLive.ts";
 import type { AppLabel } from "./appLabels.ts";
 import { LogLines } from "./LogLines.tsx";
-import { LEVEL_FILTERS, matcher, termsOf, type LogRecord } from "./records.ts";
+import { matcher, termsOf } from "./query.ts";
+import { LEVEL_FILTERS, newsSince, type LogRecord } from "./records.ts";
 import { useRecords } from "./useRecords.ts";
 
 const NO_LABELS: ReadonlyMap<string, AppLabel> = new Map();
-const nothing = () => {};
 
 /** O log corrido de um app só, com a busca e a pausa dele, para caber ao lado de outras coisas. */
 export function LogPane({ log, target, online }: { log: LogEntry[]; target: LogTarget; online: boolean }): ReactNode {
@@ -31,9 +31,9 @@ export function LogPane({ log, target, online }: { log: LogEntry[]; target: LogT
         <label className="log-search"><Icon name="search" /><input type="search" placeholder="Buscar no log" aria-label="Buscar no log" value={query} onChange={(e) => setQuery(e.target.value)} /></label>
         <label><input type="checkbox" checked={onlyErrors} onChange={(e) => setOnlyErrors(e.target.checked)} />Só erros</label>
       </div>
-      <LogLines plain records={shown} labels={NO_LABELS} terms={terms} filtering={filtering} paused={frozen !== undefined} waiting={frozen !== undefined && live.at(-1)?.id !== frozen.at(-1)?.id}
+      <LogLines plain records={shown} labels={NO_LABELS} terms={terms} filtering={filtering} paused={frozen !== undefined} news={frozen && newsSince(frozen, live)}
         empty={!online ? "O log aparece quando o servidor se conectar." : filtering ? "Nenhuma linha com esses filtros." : "Nada no log ainda."}
-        onFocused={nothing} onPause={(on) => setFrozen(on ? (frozen ?? live) : undefined)} onAround={nothing} onOnly={nothing} onHide={nothing} />
+        onPause={(on) => setFrozen(on ? (frozen ?? live) : undefined)} />
     </div>
   );
 }
