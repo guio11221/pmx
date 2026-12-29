@@ -2,11 +2,10 @@ import { MAX_TERMINAL_INPUT } from "@pmx/link.ts";
 import { TERMINAL_LOCKED, type MachineInfo } from "@web/api.ts";
 import type { Live } from "@/live/useLive.ts";
 import { isAnswer } from "@/lib/terminal.ts";
+import { lookFrom, savedLook, saveLook, type TerminalLook } from "@/lib/terminalLook.ts";
 import type { Screen, Shortcut } from "./Screen.ts";
 
 const STORAGE_KEY = "pmx-terminals";
-const FONT_KEY = "pmx-terminal-font";
-const FONT_SIZES = { min: 10, usual: 13, max: 22 };
 /** Avisa de quanto já desenhou de tempos em tempos, e não a cada letra. */
 const READ_STEP = 20_000;
 /** Arrastar a borda muda o tamanho a cada instante, e cada mudança dá trabalho ao servidor. */
@@ -44,7 +43,7 @@ interface Snapshot {
   /** O grupo em que o que se digita vai para todos. */
   together?: string;
   active?: string;
-  fontSize: number;
+  look: TerminalLook;
 }
 
 interface Entry {
@@ -73,7 +72,7 @@ export class TerminalCenter {
   /** Uma tecla de atalho apertada dentro do terminal. Quem mostra os terminais responde. */
   onShortcut: (shortcut: Shortcut) => void = () => undefined;
   askPaste: (lines: string[]) => Promise<boolean> = async () => true;
-  private fontSize = Number(localStorage.getItem(FONT_KEY)) || FONT_SIZES.usual;
+  private look = savedLook();
   private snapshot: Snapshot;
 
   constructor(connection: Connection) {
@@ -215,10 +214,11 @@ export class TerminalCenter {
     }
   }
 
-  zoom(step: -1 | 1): void {
-    this.fontSize = Math.min(FONT_SIZES.max, Math.max(FONT_SIZES.min, this.fontSize + step));
-    localStorage.setItem(FONT_KEY, String(this.fontSize));
-    for (const { screen } of this.entries.values()) screen?.setFontSize(this.fontSize);
+  /** Muda a aparência de todos os abertos, e dos próximos. */
+  setLook(changes: Partial<TerminalLook>): void {
+    this.look = lookFrom({ ...this.look, ...changes });
+    saveLook(this.look);
+    for (const { screen } of this.entries.values()) screen?.setLook(this.look);
     this.changed();
   }
 
@@ -281,7 +281,7 @@ export class TerminalCenter {
     const { Screen } = await import("./Screen.ts");
     const entry = this.entries.get(id);
     if (!entry) return undefined;
-    return (entry.screen ??= new Screen(this.fontSize, {
+    return (entry.screen ??= new Screen(this.look, {
       onInput: (data) => {
         const { group } = entry.tab;
         const targets = this.together === group && !isAnswer(data) ? this.inGroup(group) : [entry];
@@ -346,7 +346,7 @@ export class TerminalCenter {
   }
 
   private read(): Snapshot {
-    return { tabs: [...this.entries.values()].map(({ tab }) => tab), active: this.active, together: this.together, fontSize: this.fontSize };
+    return { tabs: [...this.entries.values()].map(({ tab }) => tab), active: this.active, together: this.together, look: this.look };
   }
 }
 

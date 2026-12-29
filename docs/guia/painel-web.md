@@ -157,7 +157,15 @@ Sem nada selecionado, `Ctrl C` interrompe o programa. Colar várias linhas em um
 
 Os comandos salvos ficam só no seu navegador, então não guarde senhas neles. Escolher um só o escreve: quem aperta `Enter` é você.
 
-No **⋯** do terminal também dá para copiar ou baixar tudo o que apareceu, limpar a tela, mudar o tamanho da letra e, com a aba dividida, digitar em todos ao mesmo tempo. No celular, uma fileira de teclas tem `Esc`, `Tab`, `Ctrl C`, `Ctrl D` e as setas.
+No **⋯** do terminal também dá para copiar ou baixar tudo o que apareceu, limpar a tela e, com a aba dividida, digitar em todos ao mesmo tempo. No celular, uma fileira de teclas tem `Esc`, `Tab`, `Ctrl C`, `Ctrl D` e as setas.
+
+A paleta, no topo do terminal ou no nome do tema embaixo, abre a **Aparência**. Cada escolha vale na hora, em todos os terminais, e fica guardada só neste navegador:
+
+- **Tema**: PMX, Tokyo Night, Dracula, Catppuccin, One Dark, Nord, Gruvbox, Solarized, Fósforo verde, Âmbar e dois claros. O tema muda as abas e as barras também, e não depende do claro ou escuro do painel.
+- **Letra**: as de terminal que o seu computador tem, o tamanho e o espaço entre as linhas.
+- **Cursor**: barra, bloco ou linha, piscando ou não.
+
+A barra de baixo mostra a conexão, o usuário, a pasta (se o shell informar) e o tamanho em colunas e linhas. Um traço embaixo do usuário avisa que ele é o `root`.
 
 São até 12 terminais por servidor.
 

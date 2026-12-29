@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import type { MachineInfo, UserInfo } from "@web/api.ts";
 import { Dialog } from "@/components/Dialog.tsx";
 import { CodeField, Field, Form } from "@/components/Form.tsx";
@@ -9,10 +9,12 @@ import { isUnsafe } from "@/lib/browser.ts";
 import { copyText } from "@/lib/copy.ts";
 import { splitPath } from "@/lib/files.ts";
 import { ago, splitKey } from "@/lib/format.ts";
+import { chromeOf, shellPlace, THEMES } from "@/lib/terminalLook.ts";
 import { useApi } from "@/lib/useApi.ts";
 import { usePanel } from "@/live/PanelContext.ts";
 import { CommandPicker } from "./CommandPicker.tsx";
 import { FindBar } from "./FindBar.tsx";
+import { LookPanel } from "./LookPanel.tsx";
 import { MAX_PANES, type TerminalCenter, type TerminalTab } from "./TerminalCenter.ts";
 
 const STATES = { opening: "abrindo…", open: "conectado", waiting: "sem conexão", locked: "bloqueado", ended: "encerrado" };
@@ -33,11 +35,14 @@ interface Props {
 /** O terminal dos servidores. Cada aba tem um shell, ou até quatro lado a lado. */
 export function TerminalPage({ center, onHide }: Props): ReactNode {
   const { machines, confirm, notify, fail } = usePanel();
-  const { tabs, active, together, fontSize } = useSyncExternalStore(center.subscribe, center.getSnapshot);
+  const { tabs, active, together, look } = useSyncExternalStore(center.subscribe, center.getSnapshot);
   const page = useRef<HTMLDivElement>(null);
   const [full, setFull] = useState(false);
   const [finding, setFinding] = useState<string>();
   const [picking, setPicking] = useState(false);
+  const [dressing, setDressing] = useState(false);
+  const theme = THEMES[look.theme];
+  const chrome = useMemo(() => ({ ...chromeOf(theme), colorScheme: theme.light ? "light" : "dark" }) as CSSProperties, [theme]);
   const [renaming, setRenaming] = useState<TerminalTab>();
   const current = tabs.find((tab) => tab.id === active);
   const panes = tabs.filter((tab) => tab.group === current?.group);
@@ -83,7 +88,7 @@ export function TerminalPage({ center, onHide }: Props): ReactNode {
   };
 
   return (
-    <div className="term-page" ref={page}>
+    <div className="term-page" ref={page} style={chrome}>
       <header className="term-bar">
         <h1 className="sr-only">Terminal</h1>
         <div className="term-tabs">
@@ -117,19 +122,19 @@ export function TerminalPage({ center, onHide }: Props): ReactNode {
                 { label: "Copiar tudo", icon: "copy", onSelect: () => void copyAll(current.id) },
                 { label: "Baixar como texto", icon: "download", onSelect: () => save(current) },
                 { label: "Limpar a tela", icon: "trash", onSelect: () => center.screen(current.id)?.clear() },
-                { label: `Aumentar a letra (${fontSize})`, icon: "plus", onSelect: () => center.zoom(1) },
-                { label: "Diminuir a letra", icon: "down", onSelect: () => center.zoom(-1) },
               ]} />
             </>
           )}
+          <button type="button" className="icon-button" aria-label="Aparência" title="Tema, letra e cursor" aria-pressed={dressing} onClick={() => setDressing(!dressing)}><Icon name="palette" /></button>
           {onHide && <a className="icon-button" href="#/terminal" aria-label="Abrir em uma tela só para ele" title="Abrir em uma tela só para ele"><Icon name="expand" /></a>}
           {onHide && <button type="button" className="icon-button" aria-label="Esconder o terminal" title="Esconder. O que está rodando continua." onClick={onHide}><Icon name="chevron" /></button>}
           {!onHide && <button type="button" className="icon-button" aria-label={full ? "Sair da tela cheia" : "Tela cheia"} title={full ? "Sair da tela cheia" : "Tela cheia"} onClick={() => void (full ? document.exitFullscreen() : page.current!.requestFullscreen())}><Icon name="expand" /></button>}
         </div>
       </header>
       {together !== undefined && together === current?.group && <p className="term-together" role="status">O que você digitar vai para os {panes.length} terminais desta aba. <button type="button" className="link-button" onClick={() => { center.typeTogether(undefined); center.focus(current.id); }}>Parar</button></p>}
+      <div className="term-main">
       {current ? (
-        <>
+        <div className="term-work">
           <div className="term-panes" data-count={panes.length}>
             {panes.map((tab) => (
               <Shell key={tab.id} center={center} tab={tab} name={nameOf(tab)} active={tab.id === active}
@@ -142,9 +147,11 @@ export function TerminalPage({ center, onHide }: Props): ReactNode {
           <div className="term-keys" role="group" aria-label="Teclas" onPointerDown={(e) => e.preventDefault()} onMouseDown={(e) => e.preventDefault()}>
             {KEYS.map(([label, key, name]) => <button key={label} type="button" aria-label={name} onClick={() => center.screen(current.id)?.press(key)}>{label}</button>)}
           </div>
-          <Status tab={current} machine={machineOf(current)} />
-        </>
+        </div>
       ) : <ServerPicker center={center} />}
+      {dressing && <LookPanel look={look} onChange={(changes) => center.setLook(changes)} onClose={() => { setDressing(false); if (current) center.focus(current.id); }} />}
+      </div>
+      {current && <Status tab={current} machine={machineOf(current)} theme={theme.name} onTheme={() => setDressing(!dressing)} />}
       {picking && current && <CommandPicker onPick={(command) => setTimeout(() => center.screen(current.id)?.paste(command))} onClose={() => { setPicking(false); setTimeout(() => center.focus(current.id)); }} />}
       {renaming && (
         <Dialog title="Renomear terminal" onClose={() => setRenaming(undefined)}>
@@ -197,13 +204,16 @@ function Shell({ center, tab, name, active, onClose, children }: ShellProps): Re
   );
 }
 
-function Status({ tab, machine }: { tab: TerminalTab; machine: MachineInfo | undefined }): ReactNode {
+function Status({ tab, machine, theme, onTheme }: { tab: TerminalTab; machine: MachineInfo | undefined; theme: string; onTheme: () => void }): ReactNode {
+  const place = shellPlace(tab.title);
+  const who = place?.who ?? (machine?.terminal && `${machine.terminal.user}@${machine.name}`);
   return (
     <footer className="term-foot">
-      <span className="status" data-kind={KINDS[tab.state]}><i aria-hidden="true" />{STATES[tab.state]}</span>
-      <span className="term-title">{tab.state === "waiting" ? "Volta sozinho quando a conexão voltar. O que está rodando continua por 5 minutos." : tab.title ?? (machine?.terminal && `${machine.terminal.user}@${machine.name}`)}</span>
-      {machine?.terminal?.user === "root" && <span className="term-root" title="Os comandos rodam sem nenhuma restrição">root</span>}
-      <span>{tab.size}</span>
+      <span className="term-state" data-kind={KINDS[tab.state]}><i aria-hidden="true" />{STATES[tab.state]}</span>
+      {who && <span className="term-who" data-root={machine?.terminal?.user === "root" || undefined} title={machine?.terminal?.user === "root" ? "Usuário root: os comandos rodam sem nenhuma restrição" : undefined}>{who}</span>}
+      <span className="term-title">{tab.state === "waiting" ? "Volta sozinho quando a conexão voltar. O que está rodando continua por 5 minutos." : place?.folder ?? tab.title}</span>
+      <span className="term-cells" title="Colunas e linhas">{tab.size}</span>
+      <button type="button" title="Mudar a aparência" onClick={onTheme}><Icon name="palette" />{theme}</button>
     </footer>
   );
 }
@@ -227,18 +237,21 @@ function Unlock({ center }: { center: TerminalCenter }): ReactNode {
 
 function ServerPicker({ center }: { center: TerminalCenter }): ReactNode {
   const { machines } = usePanel();
+  // Os que dá para abrir vêm antes.
+  const sorted = machines.toSorted((a, b) => Number(whyNot(a) !== undefined) - Number(whyNot(b) !== undefined));
   return (
     <div className="term-body term-picker">
-      <h2>{machines.length ? "Em qual servidor?" : "Nenhum servidor conectado"}</h2>
+      <h2><b aria-hidden="true">❯</b> {machines.length ? "Em qual servidor?" : "Nenhum servidor conectado"}</h2>
       {!machines.length && <p>Conecte um servidor para abrir um terminal nele. <a href="#/servers">Ver como</a></p>}
       <ul>
-        {machines.map((machine) => {
+        {sorted.map((machine) => {
           const reason = whyNot(machine);
+          if (reason) return <li key={machine.id}><div><b>{machine.name}</b><p>{reason}</p></div></li>;
           return (
             <li key={machine.id}>
-              <Icon name="servers" />
-              <div><b>{machine.name}</b><p>{reason ?? `${machine.terminal!.user}@${machine.hostname ?? machine.name}`}</p></div>
-              {!reason && <button type="button" className="primary" onClick={() => center.open(machine.id)}>Abrir terminal</button>}
+              <button type="button" aria-label={`Abrir terminal em ${machine.name}`} onClick={() => center.open(machine.id)}>
+                <span><b>{machine.name}</b><code>{machine.terminal!.user}@{machine.hostname ?? machine.name}</code></span><Icon name="terminal" />
+              </button>
             </li>
           );
         })}
