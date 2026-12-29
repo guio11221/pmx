@@ -1,7 +1,7 @@
 /* A moldura: menu à esquerda, barra em cima e a tela. */
 .shell { display: grid; --side-width: 240px; grid-template-columns: var(--side-width) minmax(0, 1fr); min-height: 100vh; }
 .stage { container: stage / inline-size; display: flex; flex-direction: column; min-width: 0; }
-main { display: flex; flex: 1; flex-direction: column; width: 100%; min-width: 0; padding-bottom: 48px; }
+main { display: flex; flex: 1; flex-direction: column; width: 100%; min-width: 0; padding-bottom: 32px; background: var(--canvas); }
 
 .logo { width: auto; height: 20px; }
 .logo-mark { fill: var(--brand); }

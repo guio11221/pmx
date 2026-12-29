@@ -2,8 +2,6 @@ import type { ReactNode } from "react";
 import type { AppHours } from "@web/api.ts";
 import { ErrorBars } from "@/charts/ErrorBars.tsx";
 import { HourLegend, WeekMap } from "@/charts/HourMap.tsx";
-import { liveSpan, liveUsage } from "@/charts/live.ts";
-import { Plot } from "@/charts/Plot.tsx";
 import { AppFacts } from "@/components/AppFacts.tsx";
 import { MetricGrid, nodeMetrics, ownMetrics } from "@/components/MetricGrid.tsx";
 import { Panel, Waiting } from "@/components/Panel.tsx";
@@ -60,17 +58,15 @@ export function AppDashboard({ machine, app }: PlacedApp): ReactNode {
   );
 }
 
-/** Os números do momento, com os últimos cinco minutos embaixo. */
+/** Os números do momento. Como eles mudaram está nos gráficos, logo abaixo. */
 function NowStats({ machine, app }: PlacedApp): ReactNode {
   const { issues } = usePanel();
   const online = app.status === "online";
-  const span = liveSpan(machine);
-  const usage = liveUsage({ machine, app });
   const problems = issuesOf(issues, targetOf({ machine, app })).length;
   return (
     <div className="stats">
-      <Stat label="CPU" value={online ? percent(app.cpuPercent) : "–"}><Plot points={usage.cpu} span={span} max={usage.cpuMax} /></Stat>
-      <Stat label="Memória" value={online ? megabytes(app.memoryBytes) : "–"}><Plot points={usage.memory} span={span} max={usage.memoryMax} /></Stat>
+      <Stat label="CPU" value={online ? percent(app.cpuPercent) : "–"} />
+      <Stat label="Memória" value={online ? megabytes(app.memoryBytes) : "–"} />
       <Stat label="No ar há" value={online && app.startedAt ? duration(machine.now - app.startedAt) : "–"} />
       <Stat label="Problemas em aberto" value={count(problems)} bad={problems > 0} href={appPath(machine.id, app.key, "issues")} />
       <Stat label="Reinícios" value={app.off ? "–" : count(app.restarts)} href={appPath(machine.id, app.key, "events")} />

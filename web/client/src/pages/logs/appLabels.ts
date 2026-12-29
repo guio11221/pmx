@@ -25,6 +25,8 @@ export function appLabels(machines: MachineInfo[], targets: LogTarget[]): Readon
     const { machineId, key } = target;
     const machine = machines.find((m) => m.id === machineId);
     const { name: short, project } = splitKey(key);
+    // Um app só, em vários servidores: repetir o nome dele em cada linha não diz nada.
+    if (targets.length > 1 && machine && targets.every((o) => o.key === key)) return [targetId(target), { name: machine.name, text: machine.name, tone: toneOf(machines, target) }];
     // O mesmo app pode estar em dois servidores, e aí só o nome dele não basta.
     const place = targets.some((o) => o.key === key && o.machineId !== machineId) ? machine?.name : project;
     const name = targets.some((o) => o !== target && splitKey(o.key).name === short) ? `${short} · ${place}` : short;

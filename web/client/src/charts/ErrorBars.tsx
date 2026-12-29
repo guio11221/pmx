@@ -1,10 +1,12 @@
 import type { ReactNode } from "react";
 import type { HourPoint } from "@web/api.ts";
 import { count, plural } from "@/lib/format.ts";
-import { hourLabel, lastHours } from "./hours.ts";
+import { countErrors, hourLabel, lastHours } from "./hours.ts";
 
 /** Abaixo disso, a barra de uma hora com poucos erros sumiria. */
 const MIN_HEIGHT = 8;
+/** Uma barra por hora não caberia em vários dias. */
+const GROUP_HOURS = 6;
 
 interface ErrorCell {
   at: number;
@@ -15,8 +17,16 @@ interface ErrorCell {
 const maxOf = (cells: ErrorCell[]): number => Math.max(1, ...cells.map((c) => c.errors));
 const totalOf = (cells: ErrorCell[]): number => cells.reduce((sum, c) => sum + c.errors, 0);
 
-/** Erros por hora nas últimas 24 horas. `axis` mostra a escala e o período. */
-export function ErrorBars({ points, axis }: { points: HourPoint[]; axis?: boolean }): ReactNode {
+/** Erros por hora nas últimas 24 horas ou, em vários dias, a cada 6 horas. `axis` mostra a escala e o período. */
+export function ErrorBars({ points, axis, days = 1 }: { points: HourPoint[]; axis?: boolean; days?: number }): ReactNode {
+  if (days > 1) {
+    const hours = lastHours(points, days * 24);
+    const cells = Array.from({ length: hours.length / GROUP_HOURS }, (_, i) => {
+      const group = hours.slice(i * GROUP_HOURS, (i + 1) * GROUP_HOURS);
+      return { at: group[0]!.at, errors: countErrors(group), label: `${hourLabel(group[0]!.at)}, ${GROUP_HOURS} horas` };
+    });
+    return <ErrorColumns cells={cells} startLabel={`${days} dias atrás`} unit={`a cada ${GROUP_HOURS} horas`} />;
+  }
   const cells = lastHours(points).map(({ at, errors }) => ({ at, errors, label: hourLabel(at) }));
   if (axis) return <ErrorColumns cells={cells} startLabel="24 horas atrás" unit="por hora" />;
   return <Bars cells={cells} label={`${plural(totalOf(cells), "erro", "erros")} nas últimas 24 horas`} />;

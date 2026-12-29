@@ -4,7 +4,7 @@ import type { LinkRepo } from "@pmx/link.ts";
 import type { MachineInfo, ReleaseInfo } from "@web/api.ts";
 import "./aliases.ts";
 
-const { defaultOptions, canUndo, describeRepo, needsSync, releaseOf, siteOf, stateOf } = await import("../src/lib/repos.ts");
+const { defaultOptions, canUndo, describeRepo, needsSync, noticeId, releaseOf, siteOf, stateOf } = await import("../src/lib/repos.ts");
 const repo = (more: Partial<LinkRepo> = {}): LinkRepo => ({ root: "/loja", apps: ["loja/api"], branch: "master", url: "https://github.com/ana/loja", ahead: 0, behind: 0, changed: 0, incoming: [], outgoing: [], checkedAt: 1, user: "ana", savedAnswers: false, unfinished: false, ...more });
 
 test("sincronização: diz primeiro o que mais importa", () => {
@@ -31,6 +31,14 @@ test("atualização: avisa se piorou, e não insiste no que a pessoa tirou", () 
   assert.deepEqual(say(placed("bad", { behind: 1, release: { ...undone, held: true } })), ["held", false, false]);
   assert.deepEqual(say(placed("bad", { behind: 2, release: undone })), ["behind", true, false]);
   assert.deepEqual(say(placed("bad", { behind: 1, unfinished: true, release: { ...undone, done: false } })), ["unfinished", true, true]);
+});
+
+test("sincronização: um aviso fechado só volta se algo mudar", () => {
+  const id = (more: Partial<LinkRepo>) => noticeId({ machine: { id: "a", releases: [] } as unknown as MachineInfo, repo: repo(more) });
+  const commit = (name: string) => ({ id: name, title: "", author: "", at: 1 });
+  assert.equal(id({ behind: 1, incoming: [commit("a1")], checkedAt: 1 }), id({ behind: 1, incoming: [commit("a1")], checkedAt: 99 }));
+  assert.notEqual(id({ behind: 1, incoming: [commit("a1")] }), id({ behind: 2, incoming: [commit("b2"), commit("a1")] }));
+  assert.notEqual(id({ problem: { kind: "other", text: "x" } }), id({ problem: { kind: "other", text: "y" } }));
 });
 
 test("sincronização: não compila um app em desenvolvimento, nem envia sem ser o caso", () => {

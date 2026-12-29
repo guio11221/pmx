@@ -76,6 +76,8 @@ test("logs: cada app tem um nome só dele e uma cor que não muda com a escolha"
   assert.deepEqual([...appLabels(machines, [api!, blog!, other!]).values()].map((l) => l.text), ["0|api · um", "1|api · blog", "0|api · dois"]);
   const [alone] = appLabels(machines, [blog!]).values();
   assert.deepEqual(alone, { name: "api", text: "1|api", tone: 1 });
+  // O mesmo app em dois servidores: só o servidor diz algo.
+  assert.deepEqual([...appLabels(machines, [api!, other!]).values()].map((l) => l.text), ["um", "dois"]);
 });
 
 test("logs: cada seleção abre o log no lugar dela", () => {
