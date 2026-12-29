@@ -435,6 +435,9 @@ export function readLogLines(value: unknown): LinkLogLine[] {
   return list(value, 5000).map((line) => ({ source: line.source === "error" ? "error" : "out", text: clean(line.text, MAX_LOG_TEXT), at: optional(line.at, number) || undefined }));
 }
 
+/** A pasta onde um terminal abre. Uma que não existe não é problema: o servidor usa a do usuário. */
+export const readFolder = (value: unknown): string | undefined => (typeof value === "string" && value && value.length <= 4096 && !/[\0\r\n]/.test(value) ? value : undefined);
+
 export function readTerminal(value: unknown): LinkTerminal | undefined {
   if (typeof value !== "object" || value === null) return undefined;
   const { enabled, user, files, projects, databases } = value as Fields;

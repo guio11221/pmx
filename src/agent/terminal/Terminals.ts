@@ -40,7 +40,7 @@ export class Terminals {
     if (!this.info.enabled) throw new Error("O terminal não foi liberado neste servidor. Rode nele: pmx link --terminal");
     if (this.open.has(terminal)) throw new Error("Este terminal já está aberto.");
     if (this.open.size >= MAX_OPEN) throw new Error(`Este servidor já tem ${MAX_OPEN} terminais abertos. Feche algum.`);
-    const folder = cwd && fs.existsSync(cwd) ? cwd : os.homedir();
+    const folder = cwd && fs.statSync(cwd, { throwIfNoEntry: false })?.isDirectory() ? cwd : os.homedir();
     this.open.set(terminal, undefined); // Guarda o lugar enquanto abre.
     try {
       const shell = await openShell(folder, { cols, rows }, { onData: (data) => this.onData(terminal, data), onExit: (problem) => this.onExit(terminal, problem) });

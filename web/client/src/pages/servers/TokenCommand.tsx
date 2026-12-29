@@ -1,13 +1,14 @@
 import { useState, type ReactNode } from "react";
 import type { NewToken } from "@web/api.ts";
 import { StatusLabel } from "@/components/Status.tsx";
+import { copyText } from "@/lib/copy.ts";
 import { usePanel } from "@/live/PanelContext.ts";
 
 /** O comando para rodar na máquina, e o aviso de quando ela chegar. */
 export function TokenCommand({ created, onDone }: { created: NewToken; onDone: () => void }): ReactNode {
   const [copied, setCopied] = useState(false);
   const machine = usePanel().machines.find((m) => m.id === created.id);
-  const copy = () => navigator.clipboard.writeText(created.command).then(() => setCopied(true), () => setCopied(false));
+  const copy = () => void copyText(created.command).then(setCopied);
   const online = machine?.online ?? false;
   return (
     <div className="token">

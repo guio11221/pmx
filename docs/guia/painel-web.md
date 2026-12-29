@@ -139,7 +139,27 @@ O shell roda com o usuário que iniciou o PMX. Se foi o `root`, **quem abre o te
 
 Trocar de tela, recarregar a página ou reiniciar o painel não interrompe nada: o terminal volta como estava. Se ninguém voltar em 5 minutos, ele é encerrado. Reiniciar a conexão, com `pmx link --restart` ou `pmx kill`, também fecha os terminais. Para algo demorado, use o `tmux` ou o próprio PMX.
 
-Com texto selecionado, Ctrl+C copia. Sem seleção, interrompe o programa. Ctrl+V cola. São até 12 terminais por servidor.
+Uma aba pode ter até quatro terminais lado a lado. Um ponto azul na aba diz que apareceu algo novo nela, e dois cliques mudam o nome.
+
+O botão de terminal na barra do topo abre os mesmos terminais embaixo de qualquer tela. Arraste a borda para mudar a altura. Em **Arquivos**, o **⋯** de uma pasta abre um terminal nela, sem sair do que você está editando.
+
+| Para | Use |
+| --- | --- |
+| Mostrar ou esconder o terminal embaixo | `Ctrl` e a tecla à esquerda do `1` |
+| Dividir, na mesma pasta em que ele abriu | `Ctrl Shift D` |
+| Ir ao terminal do lado | `Ctrl Shift ←` ou `→` |
+| Buscar no que já apareceu | `Ctrl Shift F`, e `Enter` para o mais antigo |
+| Escolher um comando salvo | `Ctrl Shift S` |
+| Copiar e colar | `Ctrl C`, com texto selecionado, e `Ctrl V` |
+| Abrir um link | `Ctrl` e clique |
+
+Sem nada selecionado, `Ctrl C` interrompe o programa. Colar várias linhas em um shell que rodaria cada uma na hora pede confirmação antes.
+
+Os comandos salvos ficam só no seu navegador, então não guarde senhas neles. Escolher um só o escreve: quem aperta `Enter` é você.
+
+No **⋯** do terminal também dá para copiar ou baixar tudo o que apareceu, limpar a tela, mudar o tamanho da letra e, com a aba dividida, digitar em todos ao mesmo tempo. No celular, uma fileira de teclas tem `Esc`, `Tab`, `Ctrl C`, `Ctrl D` e as setas.
+
+São até 12 terminais por servidor.
 
 No Linux, o PMX usa o comando `script`, que vem no pacote `util-linux`. No Windows, é preciso o Windows 10 1809 ou mais novo.
 

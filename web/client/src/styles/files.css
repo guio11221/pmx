@@ -22,7 +22,7 @@
 
 /* A lista e o editor dividem a tela, e cada um rola sozinho. */
 main:has(> .files-page) { padding: 0; }
-.files-page { position: relative; display: flex; flex-direction: column; height: calc(100dvh - var(--bar)); background: var(--page); }
+.files-page { position: relative; display: flex; flex-direction: column; height: calc(100dvh - var(--bar) - var(--dock, 0px)); background: var(--page); }
 .files-page > :not(.files) { flex: none; }
 .files-head { display: flex; align-items: center; gap: 8px; min-height: var(--bar); padding: 8px var(--gutter); border-bottom: 1px solid var(--rule); }
 .files-head > :is(button, .menu) { flex: none; }

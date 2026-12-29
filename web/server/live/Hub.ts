@@ -11,7 +11,7 @@ import type { Machine } from "../generated/client.ts";
 import type { IssueStore } from "./IssueStore.ts";
 import type { LimitWatcher } from "./LimitWatcher.ts";
 import type { Notifier } from "./Notifier.ts";
-import { number, readApps, readDatabaseRequest, readDatabases, readEvents, readFileRequest, readIssues, readKey, readLogLines, readManage, readOutput, readProjectRequest, readProjects, readRepoRequest, readRepos, readRun, readSetup, readSystem, readTerminal, text } from "./readState.ts";
+import { number, readApps, readDatabaseRequest, readDatabases, readEvents, readFileRequest, readFolder, readIssues, readKey, readLogLines, readManage, readOutput, readProjectRequest, readProjects, readRepoRequest, readRepos, readRun, readSetup, readSystem, readTerminal, text } from "./readState.ts";
 import type { Recorder } from "./Recorder.ts";
 import type { ReleaseWatcher } from "./ReleaseWatcher.ts";
 import { Terminals } from "./Terminals.ts";
@@ -425,7 +425,7 @@ export class Hub {
     if (message.type === "terminal-attach") return this.terminals.open(page, message);
     const agent = this.agentOf(page, message.machineId);
     const app = agent?.apps.find((a) => a.key === message.key);
-    const result = await this.terminals.open(page, message, app?.cwd);
+    const result = await this.terminals.open(page, message, app?.cwd ?? readFolder(message.folder));
     if (agent && result.errors[0] !== TERMINAL_LOCKED) {
       this.log.info({ user: page.session.user.id, machineId: agent.machine.id }, "terminal");
       await this.audit(page, agent.machine.id, [app?.key ?? ""], "terminal", agent.terminal && `como ${agent.terminal.user}`, result);
