@@ -59,6 +59,7 @@ describe("conexão com o PMX", { skip }, () => {
     assert.equal(page.machine(machine.id)!.apps[0]!.status, "online");
     await until("log ao vivo", () => page.logLines().includes("no ar: ação") && page.logLines().includes("tique"));
     await until("porta", () => page.machine(machine.id)!.apps[0]!.ports.includes(box.port));
+    assert.equal(page.machine(machine.id)!.ip, "127.0.0.1", "de onde ela se conectou");
     assert.ok(!("config" in page.machine(machine.id)!.apps[0]!), "a configuração pode ter senhas");
 
     page.send({ type: "action", id: "2", machineId: machine.id, method: "stop", keys: ["loja-virtual/outro"] });
