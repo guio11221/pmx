@@ -60,7 +60,7 @@ Se o PMX de um servidor estiver desligado ou sem contato, os apps dele continuam
 
 Em **Processos**, se algo precisar de atenção, o aviso ao lado do título leva à **Visão geral**, onde ficam os números e a lista completa.
 
-O sino, no alto do menu, conta o que precisa de atenção: servidores desconectados, apps caídos ou acima do limite e problemas em aberto. Clique nele para ver a lista e abrir cada um.
+A barra no alto de todas as telas tem a busca, o sino e a sua conta. O sino conta o que precisa de atenção: servidores desconectados, apps caídos ou acima do limite e problemas em aberto. Clique nele para ver a lista e abrir cada um.
 
 O menu também tem os servidores. Eles ficam fechados, e só o da tela atual abre sozinho. A seta abre os projetos de qualquer um, e um projeto com vários apps abre os apps. O ponto mostra a pior situação do que está dentro. O botão redondo na borda do menu, ou **Ctrl B**, deixa só os ícones. Assim, o nome aparece ao passar o mouse, e um clique no servidor abre os projetos dele ao lado. O **+** conecta outro servidor.
 
@@ -71,9 +71,9 @@ Na **Visão geral**, os números são comparados com o período anterior quando 
 
 Para o histórico de um computador, clique no nome dele em **Processos** ou na **Visão geral**. A tela tem CPU, memória e disco de até 30 dias.
 
-**Buscar**, no menu, ou `Ctrl K` abre a busca, que leva direto a um app, projeto, servidor, banco ou tela.
+O campo de busca, no alto, ou `Ctrl K` leva direto a um app, projeto, servidor, banco ou tela.
 
-O painel segue o tema claro ou escuro do seu sistema. Para fixar um deles, clique no seu nome, no pé do menu (no celular, no alto da tela), e escolha em **Tema**.
+O painel segue o tema claro ou escuro do seu sistema. Para fixar um deles, clique no seu nome, no alto da tela, e escolha em **Tema**.
 
 Ao iniciar pelo painel, o app recebe as variáveis de ambiente do terminal que abriu o PMX.
 

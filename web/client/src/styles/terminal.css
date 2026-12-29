@@ -1,6 +1,6 @@
 /* O terminal ocupa a tela toda, escuro nos dois temas. */
 main:has(.term-page) { padding: 0; }
-.term-page { color-scheme: dark; display: flex; flex-direction: column; height: 100dvh; min-height: 320px; background: #0f1720; color: #d7e0e8; }
+.term-page { color-scheme: dark; display: flex; flex-direction: column; height: calc(100dvh - var(--bar)); min-height: 320px; background: #0f1720; color: #d7e0e8; }
 .term-page:fullscreen { height: 100%; }
 .term-page .icon-button { flex: none; color: #9fb0c0; }
 .term-page .icon-button:hover:enabled { background: #2b3744; color: #eef3f7; }
@@ -44,7 +44,6 @@ main:has(.term-page) { padding: 0; }
 .term-picker code { color: #d7e0e8; }
 
 @media (max-width: 860px) {
-  .term-page { height: calc(100dvh - var(--bar)); }
   .term-place { inset: 8px 2px 4px 8px; }
   .term-picker { padding: 24px 16px; }
 }

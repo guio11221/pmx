@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent, type ReactNode } from "react";
+import { Fragment, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Dialog } from "@/components/Dialog.tsx";
 import { Icon } from "@/components/Icon.tsx";
 import { statusOf } from "@/lib/appStatus.ts";
@@ -9,6 +9,7 @@ import { usePanel } from "@/live/PanelContext.ts";
 import { MENU } from "./menu.ts";
 
 interface Choice {
+  group: string;
   href: string;
   label: string;
   note: string;
@@ -24,16 +25,16 @@ export function CommandPalette({ onClose }: { onClose: () => void }): ReactNode 
   const [position, setPosition] = useState(0);
   const all: Choice[] = [
     ...placedApps(machines).map(({ machine, app }) => ({
-      href: appPath(machine.id, app.key), label: app.key, note: machine.name, mark: <span className="status" data-kind={statusOf(app).kind}><i aria-hidden="true" /></span>,
+      group: "Apps", href: appPath(machine.id, app.key), label: app.key, note: machine.name, mark: <span className="status" data-kind={statusOf(app).kind}><i aria-hidden="true" /></span>,
     })),
-    ...machines.flatMap((m) => [...new Set(m.apps.map((a) => splitKey(a.key).project))].map((project) => ({ href: projectPath(m.id, project), label: project, note: `Projeto em ${m.name}`, mark: <Icon name="apps" /> }))),
-    ...machines.map(({ id, name }) => ({ href: serverPath(id), label: name, note: "Servidor", mark: <Icon name="servers" /> })),
-    ...machines.flatMap((m) => m.databases.map((db) => ({ href: databasePath(m.id, db.id), label: db.name, note: `Banco em ${m.name}`, mark: <Icon name="database" /> }))),
-    ...MENU.map(({ page, icon, label }) => ({ href: `#/${page}`, label, note: "Tela", mark: <Icon name={icon} /> })),
-    { href: "#/account", label: "Sua conta", note: "Tela", mark: <Icon name="user" /> },
+    ...machines.flatMap((m) => [...new Set(m.apps.map((a) => splitKey(a.key).project))].map((project) => ({ group: "Projetos", href: projectPath(m.id, project), label: project, note: m.name, mark: <Icon name="apps" /> }))),
+    ...machines.map(({ id, name }) => ({ group: "Servidores", href: serverPath(id), label: name, note: "", mark: <Icon name="servers" /> })),
+    ...machines.flatMap((m) => m.databases.map((db) => ({ group: "Bancos de dados", href: databasePath(m.id, db.id), label: db.name, note: m.name, mark: <Icon name="database" /> }))),
+    ...MENU.map(({ page, icon, label }) => ({ group: "Telas", href: `#/${page}`, label, note: "", mark: <Icon name={icon} /> })),
+    { group: "Telas", href: "#/account", label: "Sua conta", note: "", mark: <Icon name="user" /> },
   ];
   const words = plain(text).split(/\s+/).filter(Boolean);
-  const choices = all.filter(({ label, note }) => words.every((w) => plain(`${label} ${note}`).includes(w)));
+  const choices = all.filter(({ group, label, note }) => words.every((w) => plain(`${label} ${group} ${note}`).includes(w)));
   const active = Math.min(position, choices.length - 1);
   const go = (choice: Choice | undefined) => {
     if (!choice) return;
@@ -61,9 +62,12 @@ export function CommandPalette({ onClose }: { onClose: () => void }): ReactNode 
         </label>
         <ul id="choices" role="listbox" aria-label="Resultados">
           {choices.map((choice, i) => (
-            <li key={choice.href} id={`choice-${i}`} role="option" aria-selected={i === active} onPointerMove={() => setPosition(i)} onClick={() => go(choice)}>
-              {choice.mark}<span>{choice.label}</span><small>{choice.note}</small>
-            </li>
+            <Fragment key={choice.href}>
+              {choice.group !== choices[i - 1]?.group && <li className="palette-group" role="presentation">{choice.group}</li>}
+              <li id={`choice-${i}`} role="option" aria-selected={i === active} onPointerMove={() => setPosition(i)} onClick={() => go(choice)}>
+                {choice.mark}<span>{choice.label}</span>{choice.note && <small>{choice.note}</small>}
+              </li>
+            </Fragment>
           ))}
         </ul>
         {!choices.length && <p className="empty">Nada com esse nome.</p>}

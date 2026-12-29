@@ -17,9 +17,9 @@ export function Pending(): ReactNode {
   const label = items.length ? plural(items.length, "item precisa de atenção", "itens precisam de atenção") : "Nada precisa de atenção";
   return (
     <Flyout label={label} className="icon-button bell" button={<><Icon name="alerts" />{items.length > 0 && <span>{items.length > 9 ? "9+" : items.length}</span>}</>}>
-      <header><h2>Precisa de atenção</h2><a href="#/overview">Visão geral</a></header>
-      <Attention items={items.slice(0, MAX_PENDING)} />
-      {items.length > MAX_PENDING && <p className="flyout-foot">e mais {items.length - MAX_PENDING}</p>}
+      <header><h2>Precisa de atenção</h2>{items.length > 0 && <span className="badge">{items.length}</span>}</header>
+      <Attention items={items.slice(0, MAX_PENDING)} icons />
+      <a className="flyout-foot" href="#/overview">{items.length > MAX_PENDING ? `Ver os ${items.length} na Visão geral` : "Abrir a Visão geral"}</a>
     </Flyout>
   );
 }
@@ -29,7 +29,7 @@ export function UserMenu({ onSignOut }: { onSignOut: () => void }): ReactNode {
   const theme = useTheme();
   const avatar = <span className="avatar" aria-hidden="true">{initials(user.name)}</span>;
   return (
-    <Flyout label={`Conta de ${user.name}`} className="user-button" button={<>{avatar}<b>{user.name}</b></>}>
+    <Flyout label={`Conta de ${user.name}`} className="user-button" button={<>{avatar}<b>{user.name}</b><Icon name="chevron" /></>}>
       <header className="flyout-user">{avatar}<p><b>{user.name}</b><small>{user.email}</small></p></header>
       <div className="flyout-row"><span className="muted">Tema</span><Segmented label="Tema" options={THEMES} value={theme} onChange={setTheme} /></div>
       <nav className="flyout-links" aria-label="Sua conta">
