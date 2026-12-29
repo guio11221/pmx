@@ -15,6 +15,9 @@ const KEY = "loja-virtual/api";
 const OPTIONS: SyncOptions = { stash: false, push: false, install: false, build: false, restart: true };
 
 test("repositórios: confere o que vem da máquina e da página", () => {
+  const release = { from: { id: "a" }, to: { id: "b" }, at: 5, done: true };
+  assert.deepEqual(readRepos([release, { ...release, at: 9e15 }, { ...release, from: null }].map((r) => ({ root: "/x", release: r }))).map((r) => r.release?.at), [5, undefined, undefined]);
+  assert.deepEqual(readRepoRequest({ type: "undo", stash: 1, root: "/" }), { type: "undo", stash: false });
   assert.deepEqual(readRepos([{ root: "/loja", apps: ["loja/api", "../x"], behind: -3, incoming: [{ id: "a", title: 5 }], sync: { steps: [{ status: "inventado" }] } }, { apps: [] }, null]).map((r) => [r.root, r.apps, r.behind, r.incoming, r.sync?.steps[0]?.status]),
     [["/loja", ["loja/api"], 0, [{ id: "a", title: "", author: "", at: 0 }], "waiting"]]);
   assert.deepEqual(readRepos(undefined), [], "um PMX antigo não envia nada");
@@ -100,6 +103,28 @@ describe("sincronização pelo painel", { skip }, () => {
     await until("app reiniciado", () => page.machine(machine.id)!.apps[0]!.status === "online" && page.machine(machine.id)!.apps[0]!.startedAt! > started);
     const [row] = (await panel.request("GET", "/api/activity", { cookie })).body;
     assert.deepEqual([row.action, row.key, row.detail, row.user], ["sync", KEY, "master: 1 para baixar", "Ana"]);
+  });
+
+  test("acompanha a atualização, avisa se piorou e volta para a versão anterior", async () => {
+    const info = () => page.machine(machine.id)!.releases[0];
+    await until("acompanhamento", () => info()?.status === "watching");
+    assert.deepEqual([info()!.apps, info()!.to.title, info()!.reasons], [[KEY], "corrige o frete", []]);
+    alerts.length = 0;
+    process.kill(box.readPid("server.pid"), "SIGKILL");
+    await until("piora", () => info()?.status === "bad");
+    assert.match(info()!.reasons[0]!, /^loja-virtual\/api caiu 1 vez$/);
+    await until("aviso da piora", () => alerts.some((a) => a.includes("piorou")));
+    assert.match(alerts.find((a) => a.includes("piorou"))!, /loja-virtual piorou depois da atualização .*corrige o frete.*caiu 1 vez.*voltar à versão/);
+    assert.deepEqual(await ask({ type: "undo", stash: false }), []);
+    await until("volta", () => info()?.undoneAt !== undefined);
+    assert.ok(!fs.existsSync(path.join(box.project, "novo.txt")));
+    assert.deepEqual([repo()!.behind, repo()!.release!.held], [1, true]);
+    assert.ok(!alerts.some((a) => a.includes("para sincronizar")), "o commit que a pessoa tirou não é novidade");
+    const [row] = (await panel.request("GET", "/api/activity", { cookie })).body;
+    assert.equal(row.action, "undo");
+    const { releases } = (await panel.request("GET", `/api/machines/${machine.id}/history?range=1h&key=${encodeURIComponent(KEY)}`, { cookie })).body;
+    assert.deepEqual(releases.map((r: { undoneAt?: number }) => r.undoneAt !== undefined), [true]);
+    assert.match((await ask({ type: "undo", stash: false }))[0]!, /versão anterior/);
   });
 
   test("só aceita pastas que a máquina mostrou e pedidos conhecidos", async () => {

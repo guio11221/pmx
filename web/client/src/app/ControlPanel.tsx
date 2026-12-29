@@ -110,6 +110,7 @@ export function ControlPanel({ user, onSignedOut }: { user: UserInfo; onSignedOu
     user, machines, issues, issuesVersion, activityVersion, busy, fail: setFailure, notify: setNotice,
     run: (...request) => run(...request).finally(changed),
     manage: (...request) => manage(...request).finally(changed),
+    dismissRelease: (id) => void api("POST", `/api/releases/${id}/dismiss`).catch((e: Error) => setFailure(e.message)),
     askRepo: ({ machine, repo: { root } }, request) => repo(machine.id, root, request).then(({ errors, ...rest }) => ({ ...rest, errors: errors.map((e) => (e === "Pedido inválido." ? OLD_PANEL : e)) })).finally(changed),
     openSync: setSyncing,
     openTerminal: (machineId, key) => { terminals.open(machineId, key); location.hash = "#/terminal"; },

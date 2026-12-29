@@ -171,6 +171,7 @@ export class Recorder {
     await this.db.uptime.deleteMany({ where: { at } });
     await this.db.event.deleteMany({ where: { at } });
     await this.db.activity.deleteMany({ where: { at } });
+    await this.db.release.deleteMany({ where: { at } });
     await this.db.issueHour.deleteMany({ where: { at } });
     await this.db.issue.deleteMany({ where: { lastSeenAt: at } });
   }

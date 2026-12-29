@@ -17,6 +17,7 @@ import { appPath } from "@/lib/route.ts";
 import { placedApps, targetOf, type PlacedApp } from "@/lib/target.ts";
 import { useApi } from "@/lib/useApi.ts";
 import { issuesOf, usePanel } from "@/live/PanelContext.ts";
+import { SyncNotices } from "@/pages/sync/SyncNotices.tsx";
 import { Availability } from "./Availability.tsx";
 import { Consumption } from "./Consumption.tsx";
 
@@ -31,6 +32,7 @@ export function AppDashboard({ machine, app }: PlacedApp): ReactNode {
     <>
       {app.error && <p className="problem">{app.error}</p>}
       {over.length > 0 && <p className="problem">{`Acima do limite. ${over.map(describeLimit).join("\n")}`}</p>}
+      <SyncNotices app={{ machine, app }} />
       <NowStats machine={machine} app={app} />
       <Consumption machine={machine} app={app} />
       {app.status === "online" && app.inside && (

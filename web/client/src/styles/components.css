@@ -194,14 +194,19 @@ dialog.bare { margin-top: 14vh; padding: 0; overflow: hidden; }
 .sync-notices li + li { border-top: 1px solid var(--rule); }
 .sync-notices .icon { width: 15px; height: 15px; color: var(--ink-2); }
 .sync-notices [data-needs] > .icon { color: var(--wait); }
+.sync-notices [data-state="worse"] :is(.icon, p > span) { color: var(--bad); }
 .sync-notices p { display: flex; flex: 1; flex-wrap: wrap; align-items: baseline; gap: 0 12px; min-width: 0; overflow-wrap: anywhere; }
 .sync-notices b { font-weight: 600; }
 .sync-notices button { min-height: 28px; padding-block: 2px; }
 button.sync-tag { gap: 4px; min-height: 20px; margin-left: 8px; padding: 0 7px; border: 0; border-radius: 10px; background: color-mix(in srgb, var(--wait) 14%, transparent); color: var(--wait); font-size: 12px; vertical-align: 1px; }
+button.sync-tag[data-state="worse"] { background: color-mix(in srgb, var(--bad) 14%, transparent); color: var(--bad); }
 button.sync-tag:hover { background: color-mix(in srgb, var(--wait) 24%, transparent); }
 .sync-tag .icon { width: 12px; height: 12px; }
 .sync-mark { display: inline-flex; flex: none; color: var(--wait); }
+.sync-mark[data-state="worse"] { color: var(--bad); }
 .sync-mark .icon { width: 14px; height: 14px; }
+.undo-warning { display: flex; gap: 10px; color: var(--wait); }
+.undo-warning .icon { flex: none; margin-top: 2px; }
 
 dialog:has(.sync) { width: min(720px, 100vw - 32px); }
 .sync { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }

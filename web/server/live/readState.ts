@@ -1,4 +1,4 @@
-import type { LinkApp, LinkCommit, LinkIssue, LinkLogLine, LinkManage, LinkRepo, LinkSystem, LinkTerminal, RepoProblem, RepoQuestion, RepoRequest } from "../../../src/shared/link.ts";
+import type { LinkApp, LinkCommit, LinkIssue, LinkLogLine, LinkManage, LinkRepo, LinkSystem, LinkTerminal, RepoProblem, RepoQuestion, RepoRelease, RepoRequest } from "../../../src/shared/link.ts";
 import type { AppEvent, AppInside, AppSettings, HttpUsage, InsideRequest } from "../../../src/shared/protocol.ts";
 
 /**
@@ -182,10 +182,12 @@ export function readRepos(value: unknown): LinkRepo[] {
       user: clean(repo.user, 200),
       savedAnswers: repo.savedAnswers === true,
       unfinished: repo.unfinished === true,
+      release: readRelease(repo.release),
       sync: sync && {
         startedAt: number(sync.startedAt),
         finishedAt: optional(sync.finishedAt, number),
         fetchOnly: sync.fetchOnly === true,
+        undo: sync.undo === true,
         question: readQuestion(sync.question),
         steps: list(sync.steps, MAX_STEPS).map((s) => ({ title: text(s.title), command: text(s.command), status: oneOf(STEP_STATUSES, s.status) ?? "waiting", output: clean(s.output, MAX_LOG_TEXT) })),
         problem: readProblem(sync.problem),
@@ -196,6 +198,16 @@ export function readRepos(value: unknown): LinkRepo[] {
 
 const readCommits = (value: unknown): LinkCommit[] =>
   list(value, MAX_COMMITS).map((c) => ({ id: clean(c.id, 40), title: text(c.title), author: clean(c.author, 200), at: number(c.at) }));
+
+function readRelease(value: unknown): RepoRelease | undefined {
+  const [release] = list([value], 1);
+  const [from] = readCommits([release?.from]);
+  const [to] = readCommits([release?.to]);
+  const [at, undoneAt] = [number(release?.at), optional(release?.undoneAt, number)];
+  // Como nos eventos: o banco não aceita qualquer data.
+  if (!release || !from || !to || ![at, undoneAt ?? at].every((time) => time > 0 && time < 4e12)) return undefined;
+  return { from, to, at, undoneAt, done: release.done === true, held: release.held === true };
+}
 
 function readProblem(value: unknown): RepoProblem | undefined {
   const [problem] = list([value], 1);
@@ -220,6 +232,7 @@ export function readRepoRequest(value: unknown): RepoRequest | undefined {
       // O Git lê uma linha: o que viesse depois dela seria outra coisa.
       return id && value && !/[\r\n]/.test(value) ? { type: "answer", id, value, remember: request.remember === true } : undefined;
     }
+    case "undo": return { type: "undo", stash: request.stash === true };
     case "sync": {
       const [options] = list([request.options], 1);
       return options && { type: "sync", options: { stash: options.stash === true, push: options.push === true, install: options.install === true, build: options.build === true, restart: options.restart === true } };

@@ -3,7 +3,7 @@ import type { FastifyBaseLogger } from "fastify";
 import type { WebSocket } from "ws";
 import { CLOSE_CODES, HEARTBEAT_MS, LINK_PROTOCOL, type AgentMessage, type LinkAction, type LinkApp, type LinkIssue, type LinkManage, type LinkRepo, type LinkSystem, type LinkTerminal, type PanelMessage } from "../../../src/shared/link.ts";
 import type { AppEvent, AppSettings } from "../../../src/shared/protocol.ts";
-import { MAX_LOGS, TERMINAL_LOCKED, type LiveMessage, type LogTarget, type MachineInfo, type OverLimit, type PageMessage, type PanelApp } from "../../shared/api.ts";
+import { MAX_LOGS, TERMINAL_LOCKED, type LiveMessage, type LogTarget, type MachineInfo, type OverLimit, type PageMessage, type PanelApp, type ReleaseInfo } from "../../shared/api.ts";
 import { hashSecret } from "../auth/secrets.ts";
 import type { OpenSession, Sessions } from "../auth/Sessions.ts";
 import type { Database } from "../database.ts";
@@ -13,6 +13,7 @@ import type { LimitWatcher } from "./LimitWatcher.ts";
 import type { Notifier } from "./Notifier.ts";
 import { number, readApps, readEvents, readIssues, readKey, readLogLines, readManage, readOutput, readRepoRequest, readRepos, readRun, readSystem, readTerminal, text } from "./readState.ts";
 import type { Recorder } from "./Recorder.ts";
+import type { ReleaseWatcher } from "./ReleaseWatcher.ts";
 import { Terminals } from "./Terminals.ts";
 import type { UptimeStore } from "./UptimeStore.ts";
 
@@ -59,6 +60,7 @@ export interface Stores {
   issues: IssueStore;
   uptime: UptimeStore;
   limits: LimitWatcher;
+  releases: ReleaseWatcher;
   notifier: Notifier;
 }
 
@@ -72,13 +74,14 @@ export class Hub {
   private readonly notifier: Notifier;
   private readonly uptime: UptimeStore;
   private readonly limits: LimitWatcher;
+  private readonly releases: ReleaseWatcher;
   private readonly log: FastifyBaseLogger;
   private closing = false;
   private readonly agents = new Map<string, Agent>();
   private readonly pages = new Set<Page>();
   private readonly timer: NodeJS.Timeout;
 
-  constructor(db: Database, sessions: Sessions, { recorder, issues, uptime, limits, notifier }: Stores, log: FastifyBaseLogger) {
+  constructor(db: Database, sessions: Sessions, { recorder, issues, uptime, limits, releases, notifier }: Stores, log: FastifyBaseLogger) {
     this.db = db;
     this.sessions = sessions;
     this.recorder = recorder;
@@ -86,6 +89,7 @@ export class Hub {
     this.notifier = notifier;
     this.uptime = uptime;
     this.limits = limits;
+    this.releases = releases;
     this.log = log;
     this.terminals = new Terminals({
       tell: (page, machineId, message) => {
@@ -235,6 +239,7 @@ export class Hub {
         // Um problema no banco não pode parar o painel ao vivo.
         await this.checkLimits(agent).catch((e) => this.log.error(e));
         await this.record(agent, events, issues).catch((e) => this.log.error(e));
+        await this.checkReleases(agent, events, issues).catch((e) => this.log.error(e));
         return;
       }
       case "log": {
@@ -321,12 +326,13 @@ export class Hub {
     const repo = agent.repos?.find((r) => r.root === root);
     if (!repo) return failed("Este projeto não está mais ligado a um repositório.");
     // Uma versão antiga não diz o usuário, nem entende estes pedidos.
-    if (!repo.user) return failed("O PMX deste servidor é de uma versão anterior. Na pasta dele, rode npm run build e pmx link --restart. Os apps não param.");
+    if (!repo.user || (request.type === "undo" && !repo.release)) return failed("O PMX deste servidor é de uma versão anterior. Na pasta dele, rode npm run build e pmx link --restart. Os apps não param.");
     const result = await this.ask(agent, (id) => ({ type: "repo", id, root, request }));
     if (request.type === "sync") {
       const detail = [repo.behind && `${repo.behind} para baixar`, request.options.push && repo.ahead && `${repo.ahead} para enviar`].filter(Boolean).join(", ");
       await this.audit(page, machineId, repo.apps, "sync", detail ? `${repo.branch}: ${detail}` : repo.branch, result);
-    } else if (request.type === "forget") await this.audit(page, machineId, repo.apps, request.type, undefined, result);
+    } else if (request.type === "undo") await this.audit(page, machineId, repo.apps, "undo", `de ${repo.release!.to.id} para ${repo.release!.from.id}`, result);
+    else if (request.type === "forget") await this.audit(page, machineId, repo.apps, request.type, undefined, result);
     return result;
   }
 
@@ -377,6 +383,7 @@ export class Hub {
     this.terminals.machineGone(id);
     this.uptime.disconnected(id);
     this.limits.forget(id);
+    this.releases.forget(id);
     if (!this.closing) this.notifier.offline(agent.machine).catch((e) => this.log.error(e));
     this.db.machine
       .updateMany({ where: { id }, data: { lastSeenAt: new Date() } })
@@ -397,7 +404,7 @@ export class Hub {
   }
 
   private infoOf(machine: Machine, agent: Agent | undefined): MachineInfo {
-    return toInfo(machine, agent, agent ? this.limits.current(machine.id) : []);
+    return toInfo(machine, agent, agent ? this.limits.current(machine.id) : [], agent ? this.releases.current(machine.id) : []);
   }
 
   /** Avisa de quem passou de um limite de consumo, e de quem voltou ao normal. */
@@ -407,6 +414,14 @@ export class Hub {
     if (!changes.passed.length && !changes.cleared.length) return;
     this.broadcast(agent);
     this.notifier.limits(machine, changes);
+  }
+
+  /** Avisa se os apps pioraram depois de uma atualização. */
+  private async checkReleases(agent: Agent, events: AppEvent[], issues: LinkIssue[]): Promise<void> {
+    const { machine, repos, now } = agent;
+    const { changed, worse } = await this.releases.check(machine.id, repos ?? [], events, issues, now);
+    if (changed) this.broadcast(agent);
+    for (const release of worse) this.notifier.release(machine, release);
   }
 
   private sendToPages(userId: string, message: LiveMessage): void {
@@ -485,7 +500,7 @@ function offApp(app: Pick<PanelApp, "id" | "key">): PanelApp {
   return { ...app, off: true, status: "stopped", ports: [], cpuPercent: 0, memoryBytes: 0, restarts: 0, peakMemoryBytes: 0, processes: [], samples: [] };
 }
 
-function toInfo(machine: Machine, agent: Agent | undefined, overLimits: OverLimit[]): MachineInfo {
+function toInfo(machine: Machine, agent: Agent | undefined, overLimits: OverLimit[], releases: ReleaseInfo[]): MachineInfo {
   return {
     id: machine.id,
     name: machine.name,
@@ -501,6 +516,7 @@ function toInfo(machine: Machine, agent: Agent | undefined, overLimits: OverLimi
     events: agent?.events ?? [],
     overLimits,
     repos: agent?.repos ?? [],
+    releases,
     terminal: agent?.terminal,
   };
 }

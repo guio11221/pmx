@@ -5,6 +5,7 @@ import path from "node:path";
 import type { LinkCommit, LinkRepo, RepoProblem, RepoSync, SyncOptions, SyncStep } from "../../shared/link.ts";
 import type { AnswerStore } from "./AnswerStore.ts";
 import { openPrompter, type Ask } from "./prompter.ts";
+import type { Release, ReleaseStore } from "./ReleaseStore.ts";
 import { DIVERGED, explain, publicUrl } from "./remote.ts";
 import { run, type RunResult } from "./run.ts";
 
@@ -32,6 +33,7 @@ export interface RepoApp {
 }
 
 interface LocalState {
+  head: string;
   branch: string;
   /** Nome local do ramo remoto, como "origin/master". */
   upstream: string;
@@ -57,14 +59,16 @@ export class Repo {
   readonly root: string;
   apps: RepoApp[] = [];
   private readonly answers: AnswerStore;
+  private readonly releases: ReleaseStore;
   private readonly restart: Restart;
   private readonly onChange: () => void;
   private local: LocalState | undefined;
   private problem: RepoProblem | undefined;
   private checkedAt: number | undefined;
   private sync: RepoSync | undefined;
-  /** O commit de antes, enquanto as etapas depois de baixar não terminarem. */
-  private updatedFrom: string | undefined;
+  private release: Release | undefined;
+  /** O repositório remoto não tem nada além do que a pessoa tirou ao voltar. */
+  private held = false;
   /** Entrega a resposta da pergunta que está na tela. */
   private reply: ((reply: Reply | undefined) => void) | undefined;
   private gaveUp = false;
@@ -73,9 +77,11 @@ export class Repo {
   /** Uma coisa de cada vez: dois comandos do Git na mesma pasta brigariam. */
   private queue: Promise<unknown> = Promise.resolve();
 
-  constructor(root: string, answers: AnswerStore, restart: Restart, onChange: () => void) {
+  constructor(root: string, answers: AnswerStore, releases: ReleaseStore, restart: Restart, onChange: () => void) {
     this.root = root;
     this.answers = answers;
+    this.releases = releases;
+    this.release = releases.get(root);
     this.restart = restart;
     this.onChange = onChange;
   }
@@ -90,7 +96,7 @@ export class Repo {
 
   /** Ausente se o ramo não está ligado a um repositório remoto: não há com o que comparar. */
   view(): LinkRepo | undefined {
-    const { local } = this;
+    const { local, release } = this;
     if (!local && !this.problem) return undefined;
     return {
       root: this.root,
@@ -106,7 +112,8 @@ export class Repo {
       problem: this.problem,
       user: os.userInfo().username,
       savedAnswers: local !== undefined && this.answers.isSaved(local.url),
-      unfinished: this.updatedFrom !== undefined && !this.syncing,
+      unfinished: release?.done === false && !this.syncing,
+      release: release && { from: release.from, to: release.to, at: release.at, undoneAt: release.undoneAt, done: release.done, held: this.held },
       sync: this.sync,
     };
   }
@@ -138,12 +145,24 @@ export class Repo {
   start(options?: SyncOptions): string | undefined {
     if (this.syncing) return "Este projeto já está sendo sincronizado.";
     if (!this.local) return "Não há um repositório remoto para esta pasta.";
-    const sync: RepoSync = { startedAt: Date.now(), fetchOnly: !options, steps: [] };
+    this.begin({ startedAt: Date.now(), fetchOnly: !options, steps: [] }, (sync) => this.synchronize(sync, options));
+    return undefined;
+  }
+
+  /** Volta para a versão de antes da última atualização, com as mesmas etapas da ida. */
+  undo(stash: boolean): string | undefined {
+    if (this.syncing) return "Este projeto já está sendo sincronizado.";
+    if (!this.local || !this.release || (this.release.undoneAt !== undefined && this.release.done)) return "Não há uma versão anterior para voltar.";
+    this.begin({ startedAt: Date.now(), fetchOnly: false, undo: true, steps: [] }, (sync) => this.goBack(sync, stash));
+    return undefined;
+  }
+
+  private begin(sync: RepoSync, work: (sync: RepoSync) => Promise<void>): void {
     this.sync = sync;
     this.gaveUp = false;
     void this.enqueue(async () => {
       try {
-        await this.synchronize(sync, options);
+        await work(sync);
       } catch (e) {
         sync.problem = e instanceof StepFailure ? e.problem : { kind: "other", text: (e as Error).message };
       }
@@ -156,16 +175,11 @@ export class Repo {
       sync.finishedAt = Date.now();
       this.onChange();
     });
-    return undefined;
   }
 
   private async synchronize(sync: RepoSync, options?: SyncOptions): Promise<void> {
     const { upstream, remoteName, remoteBranch, branch } = this.local!;
-    const add = (title: string, command: string): SyncStep => {
-      const step: SyncStep = { title, command, status: "waiting", output: "" };
-      sync.steps.push(step);
-      return step;
-    };
+    const add = adder(sync);
     const fetch = add("Buscar as novidades", `git fetch ${remoteName}`);
     if (!options) return this.fetchStep(sync, fetch);
     const stash = options.stash ? add("Guardar as alterações sem commit", "git stash push") : undefined;
@@ -176,24 +190,60 @@ export class Repo {
     const { ahead, behind, changed } = this.local!;
     if (ahead && behind) throw new StepFailure({ kind: "other", text: DIVERGED });
 
-    if (stash && changed && behind) {
-      // O stash é um commit, que precisa de um autor. O servidor pode não ter um configurado.
-      const author = ["-c", "user.name=PMX", "-c", "user.email=pmx@localhost"];
-      await this.step(stash, (onOutput) => this.git([...author, "stash", "push", "-m", "Guardado pelo PMX antes de sincronizar"], LOCAL_MS, { onOutput }));
-    } else if (stash) stash.status = "skipped";
+    if (stash && changed && behind) await this.stashStep(stash);
+    else if (stash) stash.status = "skipped";
 
     if (behind) {
-      const before = (await this.git(["rev-parse", "HEAD"])).stdout.trim();
+      const before = this.local!.head;
       await this.step(merge, (onOutput) => this.git(["merge", "--ff-only", upstream], TRANSFER_MS, { onOutput }));
-      this.updatedFrom ??= before;
+      const { install, build, restart } = options;
+      // Uma atualização que parou no meio nunca rodou: a versão boa é a de antes dela.
+      const unfinished = this.release && !this.release.done && this.release.undoneAt === undefined ? this.release.fromHash : undefined;
+      const [fromHash, toHash] = [unfinished ?? before, (await this.git(["rev-parse", "HEAD"])).stdout.trim()];
+      const [[from], [to]] = await Promise.all([this.commits(fromHash, 1), this.commits(toHash, 1)]);
+      if (from && to) this.keep({ fromHash, toHash, from, to, at: Date.now(), done: false, options: { install, build, restart } });
       await this.readLocal();
     } else merge.status = "skipped";
 
     if (push && ahead) await this.step(push, (onOutput) => this.gitOnline(["push", remoteName, `HEAD:refs/heads/${remoteBranch}`], TRANSFER_MS, this.asker(sync), onOutput));
     else if (push) push.status = "skipped";
 
-    if (this.updatedFrom !== undefined) await this.applyUpdate(add, options, this.updatedFrom);
-    this.updatedFrom = undefined;
+    const { release } = this;
+    if (!release || release.done || release.undoneAt !== undefined) return;
+    const { install, build, restart } = options;
+    const at = await this.applyUpdate(add, options, release.fromHash);
+    this.keep({ ...release, at: at ?? Date.now(), done: true, options: { install, build, restart } });
+  }
+
+  private async goBack(sync: RepoSync, wantsStash: boolean): Promise<void> {
+    const add = adder(sync);
+    const { fromHash, toHash, from, options } = this.release!;
+    const stash = wantsStash ? add("Guardar as alterações sem commit", "git stash push") : undefined;
+    const reset = add("Voltar ao código de antes", `git reset --keep ${from.id}`);
+    await this.readLocal();
+    // Alguém pode ter mudado a pasta desde que a página foi aberta, e os commits dele se perderiam.
+    if (!this.local || !this.release) throw new StepFailure({ kind: "other", text: "A pasta mudou depois da atualização, então nada foi trocado. Confira os commits no servidor." });
+    if (this.local.head === toHash) {
+      if (stash && this.local.changed) await this.stashStep(stash);
+      else if (stash) stash.status = "skipped";
+      // O --keep recusa em vez de apagar uma alteração sem commit.
+      await this.step(reset, (onOutput) => this.git(["reset", "--keep", fromHash], TRANSFER_MS, { onOutput }));
+      this.keep({ ...this.release, undoneAt: Date.now(), done: false });
+      await this.readLocal();
+    } else for (const step of [stash, reset]) if (step) step.status = "skipped"; // A volta parou depois daqui.
+    const at = await this.applyUpdate(add, options, toHash);
+    this.keep({ ...this.release!, undoneAt: at ?? Date.now(), done: true });
+  }
+
+  private keep(release: Release | undefined): void {
+    this.release = release;
+    this.releases.set(this.root, release);
+  }
+
+  private stashStep(step: SyncStep): Promise<void> {
+    // O stash é um commit, que precisa de um autor. O servidor pode não ter um configurado.
+    const author = ["-c", "user.name=PMX", "-c", "user.email=pmx@localhost"];
+    return this.step(step, (onOutput) => this.git([...author, "stash", "push", "-m", "Guardado pelo PMX antes de sincronizar"], LOCAL_MS, { onOutput }));
   }
 
   private async fetchStep(sync: RepoSync, step: SyncStep): Promise<void> {
@@ -222,8 +272,9 @@ export class Repo {
     });
   }
 
-  /** O que falta depois de baixar, para os apps rodarem o código novo. */
-  private async applyUpdate(add: (title: string, command: string) => SyncStep, options: SyncOptions, from: string): Promise<void> {
+  /** O que falta depois de trocar o código, para os apps rodarem o novo. Devolve quando eles começaram a reiniciar. */
+  private async applyUpdate(add: ReturnType<typeof adder>, options: Release["options"], from: string): Promise<number | undefined> {
+    let restartedAt: number | undefined;
     const changed = (await this.git(["diff", "--name-only", from, "HEAD"])).stdout.split("\n");
     const dependencies = changed.some((file) => DEPENDENCY_FILES.has(path.posix.basename(file)));
     const packages = this.packages();
@@ -244,11 +295,13 @@ export class Repo {
     if (options.restart && keys.length) {
       const step = add("Reiniciar os apps", `pmx restart ${keys.join(" ")}`);
       steps.push(() => this.step(step, async () => {
+        restartedAt = Date.now();
         const errors = await this.restart(keys);
         return { ok: !errors.length, stdout: "", output: errors.join("\n") };
       }));
     }
     for (const step of steps) await step();
+    return restartedAt;
   }
 
   private async step(step: SyncStep, work: (onOutput: (output: string) => void) => Promise<RunResult>): Promise<void> {
@@ -281,6 +334,9 @@ export class Repo {
     const header = (name: string) => lines.find((line) => line.startsWith(`# branch.${name} `))?.slice(`# branch.${name} `.length);
     const branch = header("head") ?? "";
     const upstream = header("upstream");
+    const head = header("oid") ?? "";
+    // Alguém trocou o código por fora daqui: voltar agora levaria junto o que essa pessoa fez.
+    if (this.release && head !== (this.release.undoneAt === undefined ? this.release.toHash : this.release.fromHash)) this.keep(undefined);
     const counts = /^\+(\d+) -(\d+)$/.exec(header("ab") ?? "");
     const config = async (name: string) => (await this.git(["config", `branch.${branch}.${name}`])).stdout.trim();
     const [remoteName, merge] = upstream ? await Promise.all([config("remote"), config("merge")]) : ["", ""];
@@ -290,8 +346,9 @@ export class Repo {
       return;
     }
     const [address, incoming, outgoing] = await Promise.all([this.git(["remote", "get-url", remoteName]), this.commits(`HEAD..${upstream}`), this.commits(`${upstream}..HEAD`)]);
+    this.held = this.release?.undoneAt !== undefined && (await this.git(["rev-parse", upstream])).stdout.trim() === this.release.toHash;
     this.local = {
-      branch, upstream, remoteName, incoming, outgoing,
+      head, branch, upstream, remoteName, incoming, outgoing,
       remoteBranch: merge.replace(/^refs\/heads\//, ""),
       url: publicUrl(address.stdout.trim()),
       ahead: Number(counts?.[1] ?? 0),
@@ -300,8 +357,8 @@ export class Repo {
     };
   }
 
-  private async commits(range: string): Promise<LinkCommit[]> {
-    const { ok, stdout } = await this.git(["log", `--max-count=${MAX_COMMITS}`, "--format=%h%x1f%an%x1f%at%x1f%s", range, "--"]);
+  private async commits(range: string, max = MAX_COMMITS): Promise<LinkCommit[]> {
+    const { ok, stdout } = await this.git(["log", `--max-count=${max}`, "--format=%h%x1f%an%x1f%at%x1f%s", range, "--"]);
     if (!ok) return [];
     return stdout.split("\n").filter(Boolean).map((line) => {
       const [id = "", author = "", at = "0", title = ""] = line.split("\x1f");
@@ -370,6 +427,12 @@ class StepFailure extends Error {
     this.problem = problem;
   }
 }
+
+const adder = (sync: RepoSync) => (title: string, command: string): SyncStep => {
+  const step: SyncStep = { title, command, status: "waiting", output: "" };
+  sync.steps.push(step);
+  return step;
+};
 
 function isInside(folder: string, root: string): boolean {
   const relative = path.relative(root, folder);

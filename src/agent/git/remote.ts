@@ -24,7 +24,7 @@ export function explain(output: string, root: string): RepoProblem {
     return { kind: "other", text: `A pasta é de outro usuário, e o Git não a usa por segurança. Se ela é sua, rode no servidor:\ngit config --global --add safe.directory "${root}"` };
   }
   if (/host key verification failed/i.test(output)) return { kind: "other", text: "O servidor ainda não conhece este endereço por SSH. Rode nele, uma vez, um git fetch nesta pasta e confirme." };
-  if (/would be overwritten/i.test(output)) return { kind: "other", text: "Há alterações sem commit nos mesmos arquivos que mudaram. Nada foi trocado. Tente de novo com a opção de guardar as alterações." };
+  if (/would be overwritten|not uptodate/i.test(output)) return { kind: "other", text: "Há alterações sem commit nos mesmos arquivos que mudaram. Nada foi trocado. Tente de novo com a opção de guardar as alterações." };
   if (/not possible to fast-forward|diverging/i.test(output)) return { kind: "other", text: DIVERGED };
   if (/index\.lock|cannot lock ref/i.test(output)) return { kind: "other", text: "Outro comando do Git está usando esta pasta. Espere ele terminar e tente de novo." };
   if (/\[rejected\]|non-fast-forward/i.test(output)) return { kind: "other", text: "O repositório recebeu commits novos enquanto isso. Tente de novo." };

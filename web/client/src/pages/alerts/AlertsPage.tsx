@@ -7,12 +7,13 @@ import { useApi } from "@/lib/useApi.ts";
 import { usePanel } from "@/live/PanelContext.ts";
 import { LimitsPanel } from "./LimitsPanel.tsx";
 
-const CHOICES: Array<{ name: "crashed" | "gaveUp" | "unhealthy" | "issue" | "outdated" | "offline"; label: string; hint: string }> = [
+const CHOICES: Array<{ name: "crashed" | "gaveUp" | "unhealthy" | "issue" | "outdated" | "release" | "offline"; label: string; hint: string }> = [
   { name: "crashed", label: "Reinício automático", hint: "Um app caiu e o PMX o reiniciou." },
   { name: "gaveUp", label: "App parado por erro", hint: "Um app não iniciou, ou caiu tantas vezes que o PMX desistiu." },
   { name: "unhealthy", label: "App sem resposta", hint: "A checagem de saúde do app falhou." },
   { name: "issue", label: "Erro novo", hint: "Um erro apareceu pela primeira vez, ou voltou depois de resolvido." },
   { name: "outdated", label: "Projeto desatualizado", hint: "Chegaram commits novos no GitHub de um projeto." },
+  { name: "release", label: "Atualização com problema", hint: "Os apps pioraram nos 10 minutos depois de sincronizar." },
   { name: "offline", label: "Servidor desconectado", hint: "O painel ficou sem notícia do servidor." },
 ];
 

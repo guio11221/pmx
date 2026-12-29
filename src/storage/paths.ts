@@ -38,6 +38,8 @@ export const paths = {
   link: path.join(home, "link.json"),
   /** Senhas e tokens dos repositórios, quando a pessoa pede para lembrar. */
   git: path.join(home, "git.json"),
+  /** A versão de antes de cada projeto sincronizado pelo painel. */
+  releases: path.join(home, "releases.json"),
   /** O programa que o Git roda para perguntar algo. */
   askpass: path.join(home, "askpass.sh"),
   /** Log do agente que fala com o painel web. */

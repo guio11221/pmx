@@ -1,6 +1,6 @@
 import type { LinkRepo } from "../../../src/shared/link.ts";
 import type { AppEvent } from "../../../src/shared/protocol.ts";
-import type { AlertSettings, LimitMetric, OverLimit } from "../../shared/api.ts";
+import type { AlertSettings, LimitMetric, OverLimit, ReleaseInfo } from "../../shared/api.ts";
 import type { Database } from "../database.ts";
 import type { Issue, Machine } from "../generated/client.ts";
 import type { LimitChanges } from "./LimitWatcher.ts";
@@ -27,7 +27,7 @@ const LIMITS: Record<LimitMetric, { name: string; format: (value: number) => str
   errors: { name: "Erros", format: round },
 };
 
-export const DEFAULT_ALERTS: AlertSettings = { crashed: true, gaveUp: true, unhealthy: true, issue: true, offline: true, outdated: true, offlineSeconds: 120 };
+export const DEFAULT_ALERTS: AlertSettings = { crashed: true, gaveUp: true, unhealthy: true, issue: true, offline: true, outdated: true, release: true, offlineSeconds: 120 };
 
 type OwnedMachine = Pick<Machine, "id" | "name" | "userId">;
 
@@ -70,14 +70,18 @@ export class Notifier {
 
   /** Só os commits que chegaram agora: os que já estavam lá aparecem no painel. */
   repos(machine: OwnedMachine, old: LinkRepo[], now: LinkRepo[]): void {
-    for (const { root, apps, branch, behind, incoming } of now) {
+    for (const { root, apps, branch, behind, incoming, release } of now) {
+      if (release?.held) continue; // A pessoa acabou de tirar estes daqui.
       const before = old.find((r) => r.root === root);
       const newest = incoming[0];
       // Sem `checkedAt`, o PMX ainda não tinha perguntado ao repositório.
       if (!newest || !before?.checkedAt || before.incoming[0]?.id === newest.id || behind <= before.behind) continue;
-      const projects = [...new Set(apps.map((key) => key.split("/")[0]))].join(", ");
-      this.notify(machine, "outdated", `repo ${root} ${newest.id}`, `${projects}: ${behind === 1 ? "1 commit novo" : `${behind} commits novos`} em ${branch} para sincronizar. Último: ${newest.title} (${newest.author})`);
+      this.notify(machine, "outdated", `repo ${root} ${newest.id}`, `${projectsOf(apps)}: ${behind === 1 ? "1 commit novo" : `${behind} commits novos`} em ${branch} para sincronizar. Último: ${newest.title} (${newest.author})`);
     }
+  }
+
+  release(machine: OwnedMachine, { id, apps, from, to, reasons }: ReleaseInfo): void {
+    this.notify(machine, "release", `release ${id}`, `${projectsOf(apps)} piorou depois da atualização para ${to.id} (${to.title}): ${reasons.join("; ")}. Pelo painel, dá para voltar à versão ${from.id}`);
   }
 
   online(machine: OwnedMachine): void {
@@ -128,6 +132,8 @@ export class Notifier {
       .catch(this.onError);
   }
 }
+
+const projectsOf = (apps: string[]): string => [...new Set(apps.map((key) => key.split("/")[0]))].join(", ");
 
 /** Slack e Discord esperam campos diferentes. Os outros recebem os dois e usam o que quiserem. */
 export async function sendWebhook(url: string, message: string): Promise<void> {
