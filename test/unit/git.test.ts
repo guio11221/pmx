@@ -18,6 +18,7 @@ process.env.GIT_CONFIG_NOSYSTEM = "1";
 fs.writeFileSync(process.env.GIT_CONFIG_GLOBAL, "[user]\n\tname = Ana\n\temail = ana@teste.dev\n[init]\n\tdefaultBranch = master\n[core]\n\tautocrlf = false\n");
 
 const { RepoWatcher } = await import("../../src/agent/git/RepoWatcher.ts");
+const { AnswerStore } = await import("../../src/agent/git/AnswerStore.ts");
 const { explain, publicUrl } = await import("../../src/agent/git/remote.ts");
 
 const TOKEN = "ghp_segredo123";
@@ -322,9 +323,33 @@ describe("git: sincronização", () => {
       await until("fim da leitura", () => { read(); return !(watcher as unknown as { reading: boolean }).reading; });
       return read().find((r) => r.root === local)!;
     };
-    assert.equal((await reread(extra)).problem?.kind, "auth", "a nossa própria busca não conta");
+    const alone = await reread(extra);
+    assert.equal(alone.problem?.kind, "auth", "a nossa própria busca não conta");
+    // Com a senha digitada só no terminal: o PMX segue sem acesso, mas já sabe o que há de novo.
+    await publish("terminal.txt", "1", "pelo terminal");
+    // Sem o view(), que também dispararia uma leitura.
+    await git(local, "fetch", "-q");
+    isPrivate = true;
+    const known = await reread(`${extra}3`);
+    assert.deepEqual([known.problem?.kind, known.behind], ["auth", 1]);
+    assert.ok(known.checkedAt! > alone.checkedAt!, "a busca de outra pessoa conta como conferido");
+    isPrivate = false;
     await git(local, "pull", "-q");
     assert.equal((await reread(`${extra}2`)).problem, undefined);
+  });
+
+  test("uma senha que não serve para um projeto continua valendo no outro", () => {
+    const store = new AnswerStore();
+    store.set("a", { senha: "1" }, true);
+    assert.equal(store.find("b", "senha"), "1");
+    store.refuse("b", ["senha"]);
+    assert.deepEqual([store.find("a", "senha"), store.find("b", "senha"), new AnswerStore().find("a", "senha")], ["1", undefined, "1"]);
+    store.set("b", { senha: "2" }, false);
+    assert.deepEqual([store.find("a", "senha"), store.find("b", "senha")], ["1", "2"]);
+    store.refuse("a", ["senha"]);
+    assert.deepEqual([store.find("a", "senha"), new AnswerStore().find("a", "senha")], [undefined, undefined]);
+    store.forget("b");
+    assert.ok(store.isEmpty);
   });
 
   test("com uma chave SSH, usa a do servidor e só pergunta a senha dela", async () => {

@@ -75,13 +75,15 @@ export class Repo extends StepRunner {
 
   /** Alguém buscou as novidades por fora daqui, como com um git pull: o acesso pode ter sido resolvido. */
   async fetchedOutside(): Promise<boolean> {
-    return !this.syncing && (await this.readFetchedAt()) !== this.fetchedAt;
+    return !this.syncing && (await this.readFetched()).at !== this.fetchedAt;
   }
 
   /** O Git reescreve este arquivo a cada busca, mesmo sem novidades. */
-  private async readFetchedAt(): Promise<number> {
+  private async readFetched(): Promise<{ at: number; worked: boolean }> {
     const { ok, stdout } = await this.git(["rev-parse", "--git-path", "FETCH_HEAD"]);
-    return (ok && fs.statSync(path.resolve(this.root, stdout.trim()), { throwIfNoEntry: false })?.mtimeMs) || 0;
+    const file = ok ? fs.statSync(path.resolve(this.root, stdout.trim()), { throwIfNoEntry: false }) : undefined;
+    // Uma busca que falhou deixa o arquivo vazio.
+    return { at: file?.mtimeMs ?? 0, worked: Boolean(file?.size) };
   }
 
   /** Ausente se o ramo não está ligado a um repositório remoto: não há com o que comparar. */
@@ -112,9 +114,12 @@ export class Repo extends StepRunner {
   check(online: boolean): Promise<void> {
     return this.enqueue(async () => {
       await this.readLocal();
+      // O git pull de alguém também confere com o remoto, mesmo que a nossa busca falhe em seguida.
+      const { at, worked } = await this.readFetched();
+      if (worked && at !== this.fetchedAt) this.checkedAt = Math.max(this.checkedAt ?? 0, Math.round(at));
       if (!online || !this.local) return;
       const { ok, output } = await this.gitOnline(["fetch", this.local.remoteName], CHECK_MS);
-      this.fetchedAt = await this.readFetchedAt();
+      this.fetchedAt = (await this.readFetched()).at;
       this.problem = ok ? undefined : explain(output, this.root);
       if (ok) this.checkedAt = Date.now();
       await this.readLocal();
@@ -143,7 +148,7 @@ export class Repo extends StepRunner {
 
   protected async settle({ problem }: RepoSync): Promise<void> {
     if (problem?.kind === "auth") this.problem = problem;
-    this.fetchedAt = await this.readFetchedAt();
+    this.fetchedAt = (await this.readFetched()).at;
     await this.readLocal();
   }
 

@@ -32,7 +32,6 @@ export const canUndo = ({ release }: LinkRepo): boolean => release !== undefined
 /** Sem `release`, não diz se os apps pioraram depois da atualização. */
 export function stateOf(repo: LinkRepo, release?: ReleaseInfo): RepoState {
   if (repo.sync && !repo.sync.finishedAt) return "syncing";
-  if (repo.problem?.kind === "auth") return "login";
   if (repo.problem?.kind === "other") return "blocked";
   if (repo.unfinished && repo.release?.undoneAt) return "unfinished";
   if (release?.status === "bad") return "worse";
@@ -42,17 +41,19 @@ export function stateOf(repo: LinkRepo, release?: ReleaseInfo): RepoState {
   if (repo.unfinished) return "unfinished";
   if (repo.ahead) return "ahead";
   if (release?.status === "watching") return "watching";
+  // Só depois do que já se sabe: um git pull no terminal também conta o que há de novo.
+  if (repo.problem?.kind === "auth") return "login";
   return repo.checkedAt || repo.problem ? "synced" : "checking";
 }
 
-/** Sem rede não é um aviso: a máquina tenta de novo sozinha. */
-export const needsSync = (placed: PlacedRepo): boolean => !["synced", "checking", "held", "watching"].includes(stateOf(placed.repo, releaseOf(placed)));
+/** Sem rede não é um aviso: a máquina tenta de novo sozinha. Sem acesso também não: o código pode estar em dia, e um selo ao lado do app já diz. */
+export const needsSync = (placed: PlacedRepo): boolean => !["synced", "checking", "login", "held", "watching"].includes(stateOf(placed.repo, releaseOf(placed)));
 
 export function describeRepo(repo: LinkRepo, release?: ReleaseInfo): string {
   const site = siteOf(repo);
   switch (stateOf(repo, release)) {
     case "syncing": return repo.sync?.question ? "O Git está esperando uma resposta sua" : repo.sync?.undo ? "Voltando para a versão anterior…" : `Sincronizando com o ${site}…`;
-    case "login": return `Não deu para conferir: o PMX está sem acesso ao ${site}. Abra para conectar`;
+    case "login": return `O PMX está sem acesso ao ${site} e não vê se há commits novos. Abra para conectar`;
     case "blocked": return repo.problem!.text.split("\n")[0]!;
     case "diverged": return `${plural(repo.behind, "commit novo", "commits novos")} no ${site} e ${plural(repo.ahead, "commit", "commits")} só neste servidor`;
     case "behind": return `${plural(repo.behind, "commit novo", "commits novos")} no ${site}`;

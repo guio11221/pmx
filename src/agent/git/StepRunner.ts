@@ -163,7 +163,7 @@ export abstract class StepRunner {
       return result;
     }
     if (!known.size || explain(result.output, this.folder).kind !== "auth") return result;
-    this.answers.forget(url, [...known]);
+    this.answers.refuse(url, [...known]);
     // O que estava guardado não vale mais: começa de novo, agora perguntando.
     return ask && !given.size ? this.gitOnline(args, timeoutMs, ask, onOutput) : result;
   }

@@ -8,7 +8,7 @@ import { isInProject, type PlacedApp } from "@/lib/target.ts";
 import { usePanel } from "@/live/PanelContext.ts";
 
 const BUTTONS: Record<RepoState, string> = {
-  syncing: "Acompanhar", login: "Sincronizar", blocked: "Ver detalhes", diverged: "Ver detalhes", behind: "Sincronizar", unfinished: "Continuar", worse: "Resolver", held: "Ver detalhes", watching: "Ver detalhes", ahead: "Enviar", checking: "Ver detalhes", synced: "Ver detalhes",
+  syncing: "Acompanhar", login: "Conectar", blocked: "Ver detalhes", diverged: "Ver detalhes", behind: "Sincronizar", unfinished: "Continuar", worse: "Resolver", held: "Ver detalhes", watching: "Ver detalhes", ahead: "Enviar", checking: "Ver detalhes", synced: "Ver detalhes",
 };
 
 /** Os projetos que precisam de alguém, um por linha. Com `place` ou `app`, só os do projeto ou do app, e também uma atualização recente. Em dia, não há aviso. */
@@ -20,7 +20,7 @@ export function SyncNotices({ place, app }: { place?: { machineId: string; proje
     if (dismissed.has(noticeId(placed))) return false;
     if (place && (machine.id !== place.machineId || !repo.apps.some((key) => isInProject(key, place.project)))) return false;
     if (app && (machine.id !== app.machine.id || !repo.apps.includes(app.app.key))) return false;
-    return needsSync(placed) || ((place !== undefined || app !== undefined) && ["held", "watching"].includes(placedState(placed)));
+    return needsSync(placed) || ((place !== undefined || app !== undefined) && ["held", "watching", "login"].includes(placedState(placed)));
   });
   if (!shown.length) return null;
   return (
@@ -55,9 +55,9 @@ function Notice({ placed, named, many, onDismiss }: { placed: PlacedRepo; named:
 }
 
 /** O repositório destes apps que precisa de alguém, se houver. */
-function findRepo(apps: PlacedApp[]): PlacedRepo | undefined {
+function findRepo(apps: PlacedApp[], needs = needsSync): PlacedRepo | undefined {
   for (const { machine, app } of apps) {
-    const repo = machine.repos.find((r) => r.apps.includes(app.key) && needsSync({ machine, repo: r }));
+    const repo = machine.repos.find((r) => r.apps.includes(app.key) && needs({ machine, repo: r }));
     if (repo) return { machine, repo };
   }
   return undefined;
@@ -68,7 +68,7 @@ const shortOf = (placed: PlacedRepo): string => ({ worse: "piorou", behind: plur
 /** Ao lado do nome, na tabela. */
 export function SyncTag({ apps }: { apps: PlacedApp[] }): ReactNode {
   const { openSync } = usePanel();
-  const placed = findRepo(apps);
+  const placed = findRepo(apps, (p) => needsSync(p) || placedState(p) === "login");
   if (!placed) return null;
   const text = describeRepo(placed.repo, releaseOf(placed));
   return (

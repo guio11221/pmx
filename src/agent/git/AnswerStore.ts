@@ -9,12 +9,16 @@ type Answers = Record<string, string>;
 export class AnswerStore {
   private readonly file = new JsonFile(paths.git);
   private readonly memory = new Map<string, Answers>();
+  /** As respostas de outro repositório que não serviram neste. Continuam valendo lá. */
+  private readonly refused = new Map<string, Set<string>>();
+  /** Muda quando chega uma resposta, que pode servir também para os outros. */
+  version = 0;
 
   /** A deste repositório ou, sem uma, a de outro: a mesma pergunta costuma ter a mesma resposta. */
   find(url: string, question: string): string | undefined {
     const all = { ...this.saved() };
     for (const [other, answers] of this.memory) all[other] = { ...all[other], ...answers };
-    const known = all[url]?.[question] ?? Object.values(all).find((answers) => typeof answers[question] === "string")?.[question];
+    const known = all[url]?.[question] ?? (this.refused.get(url)?.has(question) ? undefined : Object.values(all).find((answers) => typeof answers[question] === "string")?.[question]);
     return typeof known === "string" ? known : undefined;
   }
 
@@ -29,16 +33,25 @@ export class AnswerStore {
 
   set(url: string, answers: Answers, save: boolean): void {
     this.memory.set(url, { ...this.memory.get(url), ...answers });
+    this.refused.clear();
+    this.version++;
     if (!save) return;
     const saved = this.saved();
     this.file.write({ ...saved, [url]: { ...saved[url], ...answers } });
   }
 
-  /** Sem `questions`, todas deste repositório. Com elas, também as que vieram de outro. */
+  /** Estas respostas não serviram: as deste repositório são apagadas, e as que vieram de outro não são mais usadas aqui. */
+  refuse(url: string, questions: string[]): void {
+    this.forget(url, questions);
+    this.refused.set(url, new Set([...(this.refused.get(url) ?? []), ...questions]));
+  }
+
+  /** Sem `questions`, todas as respostas deste repositório. */
   forget(url: string, questions?: string[]): void {
     const clean = (all: Record<string, Answers>): Record<string, Answers> => {
       const kept = Object.entries(all).map(([other, answers]) => {
-        if (!questions) return [other, other === url ? {} : answers] as const;
+        if (other !== url) return [other, answers] as const;
+        if (!questions) return [other, {}] as const;
         return [other, Object.fromEntries(Object.entries(answers).filter(([question]) => !questions.includes(question)))] as const;
       });
       return Object.fromEntries(kept.filter(([, answers]) => Object.keys(answers).length));
