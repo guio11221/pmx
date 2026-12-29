@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { canDo } from "@/lib/access.ts";
 import { targetId, targetOf, type PlacedApp } from "@/lib/target.ts";
 import { usePanel } from "@/live/PanelContext.ts";
 import { Dialog } from "./Dialog.tsx";
@@ -14,10 +15,11 @@ export function AppCommands({ machine, app }: PlacedApp): ReactNode {
     setRunning(undefined);
     setAnswer({ name, ...result });
   };
-  const disabled = running !== undefined || busy.has(targetId(targetOf({ machine, app })));
+  const allowed = canDo(machine, "operate", app.key);
+  const disabled = !allowed || running !== undefined || busy.has(targetId(targetOf({ machine, app })));
   return (
     <div className="buttons">
-      {app.inside?.actions.map((name) => <button key={name} type="button" className="run-button" disabled={disabled} onClick={() => void start(name)}>{running === name ? "Executando…" : name}</button>)}
+      {app.inside?.actions.map((name) => <button key={name} type="button" className="run-button" title={allowed ? undefined : "Seu acesso a este projeto é só para ver"} disabled={disabled} onClick={() => void start(name)}>{running === name ? "Executando…" : name}</button>)}
       {answer && (
         <Dialog title={answer.name} onClose={() => setAnswer(undefined)}>
           {answer.errors.length ? <p className="problem">{answer.errors.join("\n")}</p>

@@ -28,7 +28,7 @@ test("backup: o arquivo baixado tem nome que qualquer sistema aceita", () => {
 });
 
 test("bancos: o que falta para usar", () => {
-  const machine = (terminal?: object) => ({ online: true, terminal }) as unknown as MachineInfo;
+  const machine = (terminal?: object) => ({ online: true, terminal, access: { server: "full", projects: [] } }) as unknown as MachineInfo;
   assert.match(whyNoDatabases(machine({ enabled: true }))!.text, /versão anterior/);
   assert.match(whyNoDatabases(machine({ enabled: false, databases: true }))!.text, /não foi liberado/);
   assert.equal(whyNoDatabases(machine({ enabled: true, databases: true })), undefined);

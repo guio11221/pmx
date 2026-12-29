@@ -4,6 +4,7 @@ import { ErrorBars } from "@/charts/ErrorBars.tsx";
 import { countErrors, sumErrors } from "@/charts/hours.ts";
 import { Empty, Panel } from "@/components/Panel.tsx";
 import { Segmented } from "@/components/Segmented.tsx";
+import { canDo } from "@/lib/access.ts";
 import { ago, count, shortKey } from "@/lib/format.ts";
 import { issuePath } from "@/lib/route.ts";
 import { useApi } from "@/lib/useApi.ts";
@@ -25,7 +26,9 @@ export function IssueList({ target }: { target?: LogTarget }): ReactNode {
   const mine = target ? issuesOf(data ?? [], target) : (data ?? []);
   const apps = [...new Set(mine.map((i) => i.key))].sort();
   const issues = mine.filter((i) => !app || i.key === app).sort((a, b) => (sort === "count" ? b.count - a.count : b.lastSeenAt - a.lastSeenAt));
-  const chosen = issues.filter((i) => picked.has(i.id)).map((i) => i.id);
+  const canSolve = (issue: IssueInfo) => machines.some((m) => m.id === issue.machineId && canDo(m, "operate", issue.key));
+  const solvable = issues.filter(canSolve);
+  const chosen = solvable.filter((i) => picked.has(i.id)).map((i) => i.id);
   const hours = issues.map((i) => i.hours);
   const toggle = (ids: string[], on: boolean) => setPicked((old) => new Set(on ? [...old, ...ids] : [...old].filter((id) => !ids.includes(id))));
   const nameOf = new Map(machines.map((m) => [m.id, m.name]));
@@ -48,9 +51,9 @@ export function IssueList({ target }: { target?: LogTarget }): ReactNode {
       {problem && <p className="problem">{problem}</p>}
       {issues.length > 0 && <Panel title={`${count(countErrors(sumErrors(hours)))} ocorrências nas últimas 24 horas`}><ErrorBars points={sumErrors(hours)} axis /></Panel>}
       <Panel flush>
-        {issues.length > 0 && (
+        {solvable.length > 0 && (
           <div className="issues-head">
-            <label><input type="checkbox" checked={chosen.length === issues.length} onChange={(e) => toggle(issues.map((i) => i.id), e.target.checked)} />{chosen.length ? `${count(chosen.length)} de ${count(issues.length)} escolhidos` : "Escolher todos"}</label>
+            <label><input type="checkbox" checked={chosen.length === solvable.length} onChange={(e) => toggle(solvable.map((i) => i.id), e.target.checked)} />{chosen.length ? `${count(chosen.length)} de ${count(solvable.length)} escolhidos` : "Escolher todos"}</label>
             <div className="buttons">{ACTIONS[view].map(({ status, label }) => <button key={status} type="button" disabled={!chosen.length} onClick={apply(status)}>{label}</button>)}</div>
           </div>
         )}
@@ -58,7 +61,7 @@ export function IssueList({ target }: { target?: LogTarget }): ReactNode {
         <ul className="issues">
           {issues.map((issue) => (
             <li key={issue.id}>
-              <input type="checkbox" aria-label={`Escolher ${issue.title}`} checked={picked.has(issue.id)} onChange={(e) => toggle([issue.id], e.target.checked)} />
+              <input type="checkbox" aria-label={`Escolher ${issue.title}`} disabled={!canSolve(issue)} checked={picked.has(issue.id)} onChange={(e) => toggle([issue.id], e.target.checked)} />
               <div className="issue-text">
                 <a href={issuePath(issue.id)}>{issue.title}</a>
                 <p className="muted"><span className="tag" data-kind={issue.kind}>{KINDS[issue.kind]}</span>{!target && <span>{shortKey(issue.key)}{machines.length > 1 && ` em ${nameOf.get(issue.machineId) ?? "?"}`}</span>}{issue.source && <code>{issue.source}</code>}</p>

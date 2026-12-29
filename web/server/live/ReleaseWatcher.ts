@@ -1,6 +1,7 @@
 import type { LinkIssue, LinkRepo } from "../../../src/shared/link.ts";
 import type { AppEvent, EventType } from "../../../src/shared/protocol.ts";
 import { RELEASE_WATCH_MS, type ReleaseInfo, type ReleaseStatus } from "../../shared/api.ts";
+import { can, type Viewer } from "../auth/Viewer.ts";
 import type { Database } from "../database.ts";
 import type { Release } from "../generated/client.ts";
 
@@ -72,8 +73,10 @@ export class ReleaseWatcher {
   }
 
   /** A pessoa viu e decidiu ficar com a versão nova. */
-  async dismiss(userId: string, id: string): Promise<boolean> {
-    const { count } = await this.db.release.updateMany({ where: { id, machine: { userId } }, data: { status: "dismissed" } });
+  async dismiss(viewer: Viewer, id: string): Promise<boolean> {
+    const found = await this.db.release.findFirst({ where: { id, machine: { userId: viewer.accountId } } });
+    if (!found || !found.apps.every((key) => can(viewer, "manage", found.machineId, key))) return false;
+    const { count } = await this.db.release.updateMany({ where: { id }, data: { status: "dismissed" } });
     for (const { releases } of this.machines.values()) for (const release of releases.values()) if (count && release.id === id) release.status = "dismissed";
     return count > 0;
   }

@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 import type { LogTarget } from "@web/api.ts";
 import { splitKey } from "./format.ts";
 
-export const GLOBAL_PAGES = ["servers", "overview", "apps", "issues", "logs", "events", "databases", "files", "terminal", "alerts"] as const;
+export const GLOBAL_PAGES = ["servers", "overview", "apps", "issues", "logs", "events", "databases", "files", "terminal", "alerts", "team"] as const;
 export const APP_PAGES = ["dashboard", "issues", "logs", "actions", "processes", "settings", "events"] as const;
 export const PROJECT_PAGES = ["dashboard", "logs", "env"] as const;
 export type GlobalPage = (typeof GLOBAL_PAGES)[number];

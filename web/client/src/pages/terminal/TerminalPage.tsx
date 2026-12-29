@@ -4,6 +4,7 @@ import { Dialog } from "@/components/Dialog.tsx";
 import { CodeField, Field, Form } from "@/components/Form.tsx";
 import { Icon } from "@/components/Icon.tsx";
 import { Menu } from "@/components/Menu.tsx";
+import { canDo, NO_SERVER_ACCESS } from "@/lib/access.ts";
 import { api } from "@/lib/api.ts";
 import { isUnsafe } from "@/lib/browser.ts";
 import { copyText } from "@/lib/copy.ts";
@@ -261,7 +262,9 @@ function ServerPicker({ center }: { center: TerminalCenter }): ReactNode {
 }
 
 /** O que falta para o terminal abrir neste servidor. */
-function whyNot({ online, terminal, lastSeenAt }: MachineInfo): ReactNode {
+function whyNot(machine: MachineInfo): ReactNode {
+  const { online, terminal, lastSeenAt } = machine;
+  if (!canDo(machine, "full")) return NO_SERVER_ACCESS;
   if (!online) return `Desconectado${lastSeenAt ? `, visto ${ago(lastSeenAt)}` : ""}.`;
   if (!terminal) return <>O PMX deste servidor é de uma versão anterior. Na pasta dele, rode <code>npm run build</code> e <code>pmx link --terminal</code>. Os apps não param.</>;
   if (!terminal.enabled) return <>Ainda não foi liberado. Por segurança, isso só se faz no próprio servidor: <code>pmx link --terminal</code></>;

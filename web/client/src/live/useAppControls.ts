@@ -1,5 +1,7 @@
 import type { LinkManage } from "@pmx/link.ts";
+import type { Level } from "@web/access.ts";
 import type { MenuItem } from "@/components/Menu.tsx";
+import { canDo } from "@/lib/access.ts";
 import { isActive } from "@/lib/appStatus.ts";
 import { plural, splitKey } from "@/lib/format.ts";
 import { siteOf } from "@/lib/repos.ts";
@@ -34,15 +36,19 @@ export function useAppControls(): AppControls {
     else notify(done);
   };
 
+  // De vários escolhidos, vale para os que a pessoa pode.
+  const allowed = (level: Level, apps: PlacedApp[]) => apps.filter(({ machine, app }) => canDo(machine, level, app.key));
+
   const controls: AppControls = {
-    start: (apps) => actAll("start", apps.filter((a) => !a.app.off && !isActive(a.app))),
-    restart: (apps) => actAll("restart", apps.filter((a) => !a.app.off)),
+    start: (apps) => actAll("start", allowed("operate", apps).filter((a) => !a.app.off && !isActive(a.app))),
+    restart: (apps) => actAll("restart", allowed("operate", apps).filter((a) => !a.app.off)),
     stop: async (all) => {
-      const apps = all.filter((a) => isActive(a.app));
+      const apps = allowed("operate", all).filter((a) => isActive(a.app));
       if (apps.length > 1 && !(await confirm({ title: `Parar ${describe(apps)}?`, text: apps.map((a) => `${a.app.key} em ${a.machine.name}`).join("\n"), button: "Parar" }))) return;
       actAll("stop", apps);
     },
-    clearLogs: async (apps) => {
+    clearLogs: async (all) => {
+      const apps = allowed("manage", all);
       const ok = await confirm({ title: `Limpar os logs de ${describe(apps)}?`, text: "Apaga o que está nos arquivos do servidor, inclusive as cópias antigas. Não dá para desfazer.", button: "Limpar logs" });
       if (ok) await manageAll(apps, { type: "clear-logs" }, `Logs limpos: ${describe(apps)}`);
     },
@@ -57,19 +63,20 @@ export function useAppControls(): AppControls {
       const blocked = app.off || busy.has(targetId(target));
       const repo = machine.repos.find((r) => r.apps.includes(app.key));
       const old = blocked || !app.settings;
+      const [operates, manages] = [canDo(machine, "operate", app.key), canDo(machine, "manage", app.key)];
       return [
-        !isActive(app) && { label: "Iniciar", icon: "start", disabled: blocked, onSelect: () => controls.start([placed]) },
-        isActive(app) && { label: "Reiniciar", icon: "restart", disabled: blocked, onSelect: () => controls.restart([placed]) },
-        isActive(app) && { label: "Parar", icon: "stop", disabled: blocked, onSelect: () => controls.stop([placed]) },
+        operates && !isActive(app) && { label: "Iniciar", icon: "start", disabled: blocked, onSelect: () => controls.start([placed]) },
+        operates && isActive(app) && { label: "Reiniciar", icon: "restart", disabled: blocked, onSelect: () => controls.restart([placed]) },
+        operates && isActive(app) && { label: "Parar", icon: "stop", disabled: blocked, onSelect: () => controls.stop([placed]) },
         { label: "Ver logs", icon: "logs", onSelect: () => inspect(target, "logs") },
         { label: "Ver processos", icon: "cpu", onSelect: () => inspect(target, "processes") },
-        { label: "Configurar", icon: "settings", onSelect: () => inspect(target, "settings") },
+        manages && { label: "Configurar", icon: "settings", onSelect: () => inspect(target, "settings") },
         repo && { label: `Sincronizar com o ${siteOf(repo)}`, icon: "sync", onSelect: () => openSync({ machine, repo }) },
         machine.terminal?.enabled && machine.terminal.files && app.cwd !== undefined && { label: "Ver os arquivos", icon: "folder", onSelect: () => { location.hash = filesPath(machine.id, app.cwd!); } },
         machine.terminal?.enabled && { label: "Abrir terminal na pasta", icon: "terminal", onSelect: () => openTerminal(machine.id, { key: app.key }) },
         { label: "Abrir a página do app", icon: "overview", onSelect: () => { location.hash = appPath(machine.id, app.key); } },
-        { label: "Zerar reinícios", icon: "check", disabled: old || !app.restarts, onSelect: () => controls.resetRestarts(placed) },
-        { label: "Limpar logs", icon: "trash", danger: true, disabled: old, onSelect: () => controls.clearLogs([placed]) },
+        manages && { label: "Zerar reinícios", icon: "check", disabled: old || !app.restarts, onSelect: () => controls.resetRestarts(placed) },
+        manages && { label: "Limpar logs", icon: "trash", danger: true, disabled: old, onSelect: () => controls.clearLogs([placed]) },
       ];
     },
   };

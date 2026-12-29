@@ -2,6 +2,7 @@ import type { FastifyReply, FastifyRequest } from "fastify";
 import type { Database } from "../database.ts";
 import type { Session, User } from "../generated/client.ts";
 import { hashSecret, randomSecret } from "./secrets.ts";
+import { viewerOf, type Viewer } from "./Viewer.ts";
 
 const COOKIE = "pmx_session";
 const HOUR_MS = 60 * 60 * 1000;
@@ -16,6 +17,8 @@ const SEEN_EVERY_MS = 5 * 60 * 1000;
 export interface OpenSession {
   id: string;
   user: User;
+  /** O que esta pessoa pode. */
+  viewer: Viewer;
   deviceKey: string | null;
 }
 
@@ -49,10 +52,10 @@ export class Sessions {
   }
 
   async get(id: string): Promise<OpenSession | undefined> {
-    const session = await this.db.session.findUnique({ where: { tokenHash: id }, include: { user: true } });
+    const session = await this.db.session.findUnique({ where: { tokenHash: id }, include: { user: { include: { grants: true } } } });
     if (!session || session.expiresAt <= new Date() || session.lastSeenAt < idleLimit()) return undefined;
     if (session.lastSeenAt.getTime() < Date.now() - SEEN_EVERY_MS) await this.db.session.updateMany({ where: { tokenHash: id }, data: { lastSeenAt: new Date() } });
-    return { id, user: session.user, deviceKey: session.deviceKey };
+    return { id, user: session.user, viewer: viewerOf(session.user), deviceKey: session.deviceKey };
   }
 
   /** Os acessos abertos, do usado há menos tempo ao mais antigo. */

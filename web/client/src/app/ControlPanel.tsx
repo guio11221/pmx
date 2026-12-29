@@ -4,6 +4,7 @@ import { TERMINAL_LOCKED, type IssueInfo, type LogTarget, type MachineInfo, type
 import { Dialog } from "@/components/Dialog.tsx";
 import { Icon } from "@/components/Icon.tsx";
 import { UnlockDialog } from "@/components/UnlockDialog.tsx";
+import { hasWholeServer } from "@/lib/access.ts";
 import { api } from "@/lib/api.ts";
 import { statusOf } from "@/lib/appStatus.ts";
 import type { AskDatabase } from "@/lib/databases.ts";
@@ -38,6 +39,7 @@ import { ServerPage } from "@/pages/servers/ServerPage.tsx";
 import { ServersPage } from "@/pages/servers/ServersPage.tsx";
 import { TerminalCenter } from "@/pages/terminal/TerminalCenter.ts";
 import { TerminalDock } from "@/pages/terminal/TerminalDock.tsx";
+import { TeamPage } from "@/pages/team/TeamPage.tsx";
 import { TerminalPage } from "@/pages/terminal/TerminalPage.tsx";
 import { SyncDialog } from "@/pages/sync/SyncDialog.tsx";
 import { WelcomeGate } from "@/pages/servers/WelcomeGate.tsx";
@@ -183,7 +185,7 @@ export function ControlPanel({ user, onSignedOut }: { user: UserInfo; onSignedOu
       <div className={connected ? "shell" : "shell offline"} data-inspecting={inspected ? "" : undefined}>
         <Sidebar route={route} open={overlay === "menu"} onClose={close} onConnect={() => setOverlay("connect")} />
         <div className="stage">
-          <Topbar wide={wide} onMenu={() => setOverlay("menu")} onSearch={() => setOverlay("search")} onTerminal={wide && !onTerminalPage ? () => setDocked(!docked) : undefined} docked={docked} onSignOut={signOut} />
+          <Topbar wide={wide} onMenu={() => setOverlay("menu")} onSearch={() => setOverlay("search")} onTerminal={wide && !onTerminalPage && hasWholeServer(machines) ? () => setDocked(!docked) : undefined} docked={docked} onSignOut={signOut} />
           <main>
             {!connected && <p className="problem" role="status">Sem conexão com o painel. Os dados podem estar desatualizados. Tentando de novo…</p>}
             {content()}
@@ -235,6 +237,7 @@ export function ControlPanel({ user, onSignedOut }: { user: UserInfo; onSignedOu
       case "files": return <Suspense><FilesPage machineId={route.machineId} folder={route.folder} file={route.file} at={route.at} /></Suspense>;
       case "terminal": return <TerminalPage center={terminals} />;
       case "alerts": return <AlertsPage />;
+      case "team": return <TeamPage />;
       case "account": return <AccountPage onSignOut={signOut} />;
       case "app": return <AppPage target={route} tab={route.tab} log={log} targets={targets} />;
     }

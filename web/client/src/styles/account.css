@@ -46,3 +46,37 @@ main.entry-form { align-self: center; gap: 30px; width: min(368px, 100% - 48px);
   .logo-art { top: 50%; right: 20px; height: 56px; }
   main.entry-form { align-self: start; padding-top: 36px; }
 }
+
+/* A equipe: uma pessoa por linha, com o acesso dela. */
+.team > li { display: grid; grid-template-columns: auto minmax(180px, 1fr) minmax(200px, 1.4fr) auto; align-items: center; gap: 8px 16px; padding: 14px var(--gutter); border-bottom: 1px solid var(--rule); }
+.team > li:last-child { border-bottom: 0; }
+.team .avatar { width: 36px; height: 36px; font-size: 13px; }
+.team .avatar.waiting { background: var(--well); color: var(--ink-2); }
+.team > li > div:not(.buttons) { min-width: 0; overflow-wrap: anywhere; }
+.team b { font-weight: 600; }
+.team small { display: block; }
+.team-access { display: flex; flex-wrap: wrap; gap: 6px; }
+.team-access li { display: flex; gap: 6px; padding: 3px 9px; border: 1px solid var(--rule); border-radius: var(--radius-small); color: var(--ink-2); font-size: 12.5px; }
+.team-access b { color: var(--ink); }
+.team-access [data-level="full"] { border-color: color-mix(in srgb, var(--warn, var(--bad)) 45%, transparent); }
+.form:has(.grants) { width: 100%; max-width: none; }
+.grants { display: grid; gap: 16px; }
+.grant-list { max-height: min(340px, 40vh); overflow-y: auto; border: 1px solid var(--rule); border-radius: var(--radius-small); }
+.grant-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; border-bottom: 1px solid var(--rule); }
+.grant-list li:last-child { border-bottom: 0; }
+.grant-list li > span { min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+.grant-list li > span .icon { margin-right: 8px; vertical-align: -3px; color: var(--ink-2); }
+.grant-list li > span small { display: block; font-weight: 400; }
+.grant-list li[data-project] > span { padding-left: 26px; font-weight: 400; }
+.grant-list select { flex: none; width: 190px; color: var(--ink-2); }
+.grant-list select[data-on] { color: var(--ink); font-weight: 600; }
+.grant-levels { display: grid; gap: 4px; margin: 0; font-size: 12.5px; }
+.grant-levels div { display: grid; grid-template-columns: 112px 1fr; gap: 10px; }
+.grant-levels dt { font-weight: 600; }
+.grant-levels dd { margin: 0; color: var(--ink-2); }
+@media (max-width: 860px) {
+  .team > li { grid-template-columns: auto minmax(0, 1fr); }
+  .team > li > :is(.team-access, .buttons) { grid-column: 1 / -1; }
+  .grant-list select { width: 150px; }
+  .grant-levels div { grid-template-columns: 1fr; gap: 0; }
+}

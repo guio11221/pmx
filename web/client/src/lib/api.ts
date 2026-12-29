@@ -35,7 +35,7 @@ async function askKey(): Promise<SessionInfo> {
 }
 
 /** Cria a conta ou entra nela. */
-export async function signIn(path: "/api/setup" | "/api/login", fields: object): Promise<SessionInfo> {
+export async function signIn(path: "/api/setup" | "/api/login" | "/api/invite/accept", fields: object): Promise<SessionInfo> {
   return keep(await request<SessionInfo>("POST", path, { ...fields, deviceKey: await publicKey() }));
 }
 

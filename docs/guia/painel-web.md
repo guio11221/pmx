@@ -55,6 +55,7 @@ Os apps aparecem no painel na mesma hora. Gere um token para cada computador: do
 | **Arquivos** | As pastas e os [arquivos](#arquivos) dos servidores, com um editor |
 | **Terminal** | O [terminal](#terminal) dos servidores, em abas |
 | **Avisos** | O que avisar, para onde, e os limites de consumo |
+| **Equipe** | Quem mais entra no painel, e o que cada pessoa pode |
 
 Se o PMX de um servidor estiver desligado ou sem contato, os apps dele continuam no menu e em **Processos**, como **desligado**, e os botões de iniciar e parar ficam desativados. O painel não consegue abrir o PMX à distância: rode `pmx list` no servidor, e ele se reconecta sozinho.
 
@@ -545,6 +546,28 @@ Quem copiar o cookie, ou chamar a API por fora, recebe o erro 401. Se o cookie e
 **Isso precisa de https**, ou do painel aberto no próprio computador. Em um endereço `http://` da rede, o navegador não cria a chave privada: cada tela ainda tem a chave dela, mas quem copiar o cookie consegue pedir uma.
 
 A chave não substitui a senha: quem souber a sua senha consegue entrar. Contra isso, ligue a verificação em duas etapas.
+
+### Equipe
+
+Em **Equipe**, quem criou o painel convida outras pessoas e escolhe o que cada uma pode, em cada servidor ou projeto:
+
+| Acesso | O que a pessoa faz |
+|---|---|
+| **Só ver** | Vê a situação, os logs, os problemas e os gráficos |
+| **Ver e reiniciar** | Também inicia, para e reinicia, usa as ações do app e resolve problemas |
+| **Tudo nos apps** | Também configura, sincroniza com o GitHub, coleta perfis, apaga logs e encerra processos |
+| **Servidor inteiro** | Também usa o terminal, os arquivos, as variáveis e os bancos, e cria e remove projetos |
+
+Use **Convidar pessoa**, escolha o acesso e mande o link gerado. O painel não envia email. O link serve uma vez, vale por 3 dias e não depende de quem o abre, então mande por uma conversa particular. A pessoa cria a própria senha e só vê o que você liberou: os outros projetos nem aparecem para ela.
+
+- **Servidor inteiro** não existe para um projeto só. Quem abre um terminal ou grava um arquivo tem o poder do usuário do PMX na máquina toda. Dê só a quem você confiaria a senha do servidor.
+- **Tudo nos apps** sincroniza o projeto, e isso roda o código que estiver no repositório. Quem também pode enviar código para ele consegue, por aí, executar comandos no servidor.
+- Um acesso ao servidor vale para todos os projetos dele. Um projeto pode ter mais do que o servidor, nunca menos.
+- Uma pasta do Git com apps de mais de um projeto só aparece, para sincronizar, a quem tem **Tudo nos apps** em todos eles.
+- Quem vê um projeto também vê o nome do servidor e o consumo dele: CPU, memória e disco.
+- Conectar e remover servidores, os avisos, os limites e a equipe são só de quem criou o painel.
+
+Mudar o acesso ou remover a pessoa vale na hora, também nas telas que ela já tem abertas: os terminais que ela não pode mais usar são fechados. O que cada um faz fica em **Eventos › Feito pelo painel**, com o nome.
 
 ### Verificação em duas etapas
 

@@ -1,5 +1,6 @@
 import type { DatabaseRequest, FileRequest, LinkAction, LinkApp, LinkDatabase, LinkLogLine, LinkManage, LinkProject, LinkRepo, LinkSystem, LinkSetup, LinkTerminal, ProjectRequest, RepoRequest } from "../../src/shared/link.ts";
 import type { AppEvent, EventType, InsideRequest } from "../../src/shared/protocol.ts";
+import type { Grant, MachineAccess } from "./access.ts";
 
 /** O contrato entre o servidor do painel e a página. */
 
@@ -8,6 +9,44 @@ export interface UserInfo {
   email: string;
   /** Se o login pede também um código do celular. */
   twoFactor: boolean;
+  /** Criou a conta: cuida dos servidores, dos avisos e da equipe. Os outros foram convidados. */
+  owner: boolean;
+}
+
+export interface MemberInfo {
+  id: string;
+  name: string;
+  email: string;
+  twoFactor: boolean;
+  createdAt: number;
+  /** Ausente se a pessoa não está em nenhum navegador. */
+  lastSeenAt?: number;
+  grants: Grant[];
+}
+
+export interface InviteInfo {
+  id: string;
+  email: string;
+  expiresAt: number;
+  grants: Grant[];
+}
+
+/** GET /api/team */
+export interface TeamInfo {
+  members: MemberInfo[];
+  invites: InviteInfo[];
+}
+
+/** POST /api/team/invites. O link só aparece nesta resposta. */
+export interface InviteLink {
+  url: string;
+}
+
+/** POST /api/invite: o que a pessoa convidada vê antes de criar a senha. */
+export interface InviteOffer {
+  email: string;
+  /** Quem convidou. */
+  by: string;
 }
 
 /** GET /api/session */
@@ -81,6 +120,8 @@ export interface MachineInfo {
   projects: LinkProject[];
   /** Os bancos que os apps usam. Vazia com um PMX antigo. */
   databases: LinkDatabase[];
+  /** O que quem está vendo pode nela. O que a pessoa não pode ver já não vem. */
+  access: MachineAccess;
 }
 
 /** Por quanto tempo os apps são acompanhados depois de uma atualização. */

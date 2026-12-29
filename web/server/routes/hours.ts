@@ -1,5 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import type { AppHours, HourPoint } from "../../shared/api.ts";
+import { appsOf } from "../auth/Viewer.ts";
 import type { Database } from "../database.ts";
 
 const HOUR_MS = 60 * 60_000;
@@ -19,7 +20,7 @@ export function hourRoutes(app: FastifyInstance, db: Database): void {
     },
     async (request): Promise<AppHours[]> => {
       const { days, machineId, key } = request.query;
-      const apps = await db.app.findMany({ where: { machineId, key, machine: { userId: request.session!.user.id } } });
+      const apps = await appsOf(db, request.session!.viewer, "view", { machineId, key });
       const ids = apps.map((a) => a.id);
       const from = new Date((Math.floor(Date.now() / HOUR_MS) - days * DAY_HOURS + 1) * HOUR_MS);
       const [usage, errors] = await Promise.all([

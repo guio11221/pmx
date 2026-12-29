@@ -9,9 +9,9 @@ export function releaseRoutes(app: FastifyInstance, watcher: ReleaseWatcher, hub
     "/api/releases/:id/dismiss",
     { schema: { params: { type: "object", properties: { id: { type: "string", format: "uuid" } } } } },
     async (request) => {
-      const userId = request.session!.user.id;
-      if (!(await watcher.dismiss(userId, request.params.id))) throw new HttpError(404, "Atualização não encontrada.");
-      await hub.refreshPages(userId);
+      const { viewer } = request.session!;
+      if (!(await watcher.dismiss(viewer, request.params.id))) throw new HttpError(404, "Atualização não encontrada.");
+      await hub.refreshPages(viewer.accountId);
       return {};
     },
   );

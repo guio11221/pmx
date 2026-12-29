@@ -4,6 +4,7 @@ import { PageHead } from "@/components/PageHead.tsx";
 import { Empty } from "@/components/Panel.tsx";
 import { Segmented } from "@/components/Segmented.tsx";
 import { StatusLabel } from "@/components/Status.tsx";
+import { hasWholeServer } from "@/lib/access.ts";
 import { count, plural } from "@/lib/format.ts";
 import { placedApps } from "@/lib/target.ts";
 import { usePanel } from "@/live/PanelContext.ts";
@@ -18,7 +19,7 @@ const FILTERS: Record<StatusFilter, string> = { all: "Todos", running: "Rodando"
 
 /** A central: um bloco por servidor, com os apps dele e os controles. */
 export function ServersPage({ opened }: { opened?: string }): ReactNode {
-  const { machines, issues, openConnect, openNewProject } = usePanel();
+  const { machines, issues, openConnect, openNewProject, user } = usePanel();
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<StatusFilter>("all");
   const search = useRef<HTMLInputElement>(null);
@@ -46,8 +47,8 @@ export function ServersPage({ opened }: { opened?: string }): ReactNode {
     <div className="processes">
       <PageHead title="Processos" state={attention ? <a href="#/overview" title="Ver o que precisa de atenção"><StatusLabel kind="bad">{plural(attention, "item precisa", "itens precisam")} de atenção</StatusLabel></a> : <StatusLabel kind="ok">Tudo funcionando</StatusLabel>}
         note={`${count(running)} de ${plural(rows.length, "app", "apps")} rodando em ${plural(machines.length, "servidor", "servidores")}`}>
-        <button type="button" onClick={openConnect}><Icon name="servers" />Conectar servidor</button>
-        <button type="button" className="primary" onClick={() => openNewProject()}><Icon name="plus" />Novo projeto</button>
+        {user.owner && <button type="button" onClick={openConnect}><Icon name="servers" />Conectar servidor</button>}
+        {hasWholeServer(machines) && <button type="button" className="primary" onClick={() => openNewProject()}><Icon name="plus" />Novo projeto</button>}
       </PageHead>
       <SetupNotices />
       <BackupNotices />

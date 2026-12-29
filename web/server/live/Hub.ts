@@ -3,9 +3,11 @@ import type { FastifyBaseLogger } from "fastify";
 import type { WebSocket } from "ws";
 import { CLOSE_CODES, HEARTBEAT_MS, LINK_PROTOCOL, type AgentMessage, type DatabaseRequest, type FileRequest, type LinkAction, type LinkApp, type LinkDatabase, type LinkIssue, type LinkManage, type LinkProject, type LinkRepo, type LinkSetup, type LinkSystem, type LinkTerminal, type PanelMessage, type ProjectRequest } from "../../../src/shared/link.ts";
 import type { AppEvent, AppSettings } from "../../../src/shared/protocol.ts";
+import type { Level } from "../../shared/access.ts";
 import { MAX_LOGS, TERMINAL_LOCKED, type LiveMessage, type LogTarget, type MachineInfo, type OverLimit, type PageMessage, type PanelApp, type ReleaseInfo } from "../../shared/api.ts";
 import { hashSecret } from "../auth/secrets.ts";
 import type { OpenSession, Sessions } from "../auth/Sessions.ts";
+import { accessOf, can, NOT_ALLOWED, visible } from "../auth/Viewer.ts";
 import type { Database } from "../database.ts";
 import type { Machine } from "../generated/client.ts";
 import type { IssueStore } from "./IssueStore.ts";
@@ -59,6 +61,8 @@ interface Page {
   session: OpenSession;
   logs: LogTarget[];
   alive: boolean;
+  /** A vez de cada conferência do login: uma atrasada não desfaz uma mais nova. */
+  checks: number;
 }
 
 /** Para onde vai o que as máquinas enviam. */
@@ -102,14 +106,14 @@ export class Hub {
     this.log = log;
     this.terminals = new Terminals({
       tell: (page, machineId, message) => {
-        const agent = this.agentOf(page, machineId);
+        const agent = this.wholeServer(page, machineId);
         if (agent) send(agent.socket, message);
       },
       ask: async (page, machineId, message) => {
-        const agent = this.agentOf(page, machineId);
+        const agent = this.wholeServer(page, machineId);
         return agent ? this.ask(agent, message) : failed("A máquina está desconectada.");
       },
-      infoOf: (page, machineId) => this.agentOf(page, machineId)?.terminal,
+      infoOf: (page, machineId) => this.wholeServer(page, machineId)?.terminal,
     });
     this.timer = setInterval(() => void this.beat().catch((e) => log.error(e)), HEARTBEAT_MS);
   }
@@ -164,7 +168,7 @@ export class Hub {
   }
 
   addPage(socket: WebSocket, session: OpenSession): void {
-    const page: Page = { socket, session, logs: [], alive: true };
+    const page: Page = { socket, session, logs: [], alive: true, checks: 0 };
     this.pages.add(page);
     socket.on("message", (data) => {
       this.onPageMessage(page, String(data)).catch((e) => {
@@ -181,11 +185,13 @@ export class Hub {
     });
     this.sendMachines(page).catch((e) => this.log.error(e));
     this.updateWatches();
+    // As permissões podem ter mudado entre a conferência do pedido e a página entrar na lista.
+    this.recheck(page).catch((e) => this.log.error(e));
   }
 
   /** A lista de máquinas mudou: criada ou removida. */
   async refreshPages(userId: string): Promise<void> {
-    await Promise.all([...this.pages].filter((p) => p.session.user.id === userId).map((p) => this.sendMachines(p)));
+    await Promise.all([...this.pages].filter((p) => p.session.viewer.accountId === userId).map((p) => this.sendMachines(p)));
   }
 
   issuesChanged(userId: string): void {
@@ -197,15 +203,29 @@ export class Hub {
     this.agents.get(machineId)?.socket.close(CLOSE_CODES.badToken);
   }
 
-  /** Fecha as páginas de quem saiu ou trocou a senha. */
+  /** Fecha as páginas de quem saiu ou trocou a senha, e aplica nas abertas as permissões que mudaram. */
   async recheckSessions(): Promise<void> {
-    await Promise.all(
-      [...this.pages].map(async (page) => {
-        if (await this.sessions.get(page.session.id)) return;
-        this.terminals.signedOut(page);
-        page.socket.close(4401);
-      }),
-    );
+    await Promise.all([...this.pages].map((page) => this.recheck(page)));
+  }
+
+  private async recheck(page: Page): Promise<void> {
+    const check = ++page.checks;
+    const session = await this.sessions.get(page.session.id);
+    if (!session) {
+      this.terminals.signedOut(page);
+      // Até a conexão fechar de vez, o que ainda chegar por ela não vale nada.
+      page.session = { ...page.session, viewer: { accountId: page.session.viewer.accountId, owner: false, grants: [] } };
+      page.logs = [];
+      return page.socket.close(4401);
+    }
+    if (check !== page.checks || JSON.stringify(session.viewer) === JSON.stringify(page.session.viewer)) return;
+    // Antes de trocar: sem a permissão, já não daria para mandar fechar.
+    this.terminals.revoke(page, (machineId) => can(session.viewer, "full", machineId));
+    page.session = session;
+    page.logs = page.logs.filter(({ machineId, key }) => can(session.viewer, "view", machineId, key));
+    this.updateWatches();
+    await this.sendMachines(page);
+    send<LiveMessage>(page.socket, { type: "issues" });
   }
 
   close(): void {
@@ -286,7 +306,7 @@ export class Hub {
     const message = JSON.parse(data) as PageMessage;
     if (message.type === "logs") {
       if (!Array.isArray(message.targets)) return;
-      page.logs = message.targets.slice(0, MAX_LOGS).filter(({ machineId, key }) => readKey(key) && this.agentOf(page, machineId));
+      page.logs = message.targets.slice(0, MAX_LOGS).filter(({ machineId, key }) => readKey(key) && this.agentOf(page, machineId) && this.can(page, "view", machineId, key));
       // Fecha e reabre: as linhas antigas só vêm ao abrir, e outra página pode já estar acompanhando.
       this.updateWatches(page.logs);
       this.updateWatches();
@@ -321,6 +341,7 @@ export class Hub {
     if (!ACTIONS.includes(method) || !Array.isArray(keys) || !keys.length || !keys.every(readKey)) return failed("Pedido inválido.");
     const agent = this.agentOf(page, machineId);
     if (!agent) return failed("A máquina está desconectada.");
+    if (!keys.every((key) => this.can(page, "operate", machineId, key))) return failed(NOT_ALLOWED);
     this.log.info({ user: page.session.user.id, machineId, method, keys }, "ação");
     const result = await this.ask(agent, (id) => ({ type: "action", id, method, keys }));
     await this.audit(page, machineId, keys, method, undefined, result);
@@ -333,6 +354,8 @@ export class Hub {
     if (!request || !readKey(key)) return failed("Pedido inválido.");
     const agent = this.agentOf(page, machineId);
     if (!agent) return failed("A máquina está desconectada.");
+    // Um perfil de memória mostra tudo o que o app tem nela, senhas inclusive.
+    if (!this.can(page, request.type === "profile" ? "manage" : "operate", machineId, key)) return failed(NOT_ALLOWED);
     const inside = agent.apps.find((a) => a.key === key)?.inside;
     if (!inside || (request.type === "action" && !inside.actions.includes(request.name))) return failed("O app não oferece isto agora.");
     this.log.info({ user: page.session.user.id, machineId, key, run: request }, "ação do app");
@@ -346,6 +369,7 @@ export class Hub {
     if (!request || !readKey(key)) return failed("Pedido inválido.");
     const agent = this.agentOf(page, machineId);
     if (!agent) return failed("A máquina está desconectada.");
+    if (!this.can(page, READ_ONLY.includes(request.type) ? "view" : "manage", machineId, key)) return failed(NOT_ALLOWED);
     const app = agent.apps.find((a) => a.key === key);
     // Um agente antigo ignoraria o pedido, e a pessoa esperaria à toa.
     if (!app?.settings) return failed(app ? "Atualize o PMX desta máquina para usar isto." : "App não encontrado.");
@@ -363,6 +387,8 @@ export class Hub {
     if (!agent) return failed("A máquina está desconectada.");
     const repo = agent.repos?.find((r) => r.root === root);
     if (!repo) return failed("Este projeto não está mais ligado a um repositório.");
+    // A pasta pode ter apps de mais de um projeto, e o pedido mexe em todos.
+    if (!this.can(page, "manage", machineId) && !(repo.apps.length && repo.apps.every((key) => this.can(page, "manage", machineId, key)))) return failed(NOT_ALLOWED);
     // Uma versão antiga não diz o usuário, nem entende estes pedidos.
     const changesBranch = request.type === "switch" || request.type === "branches";
     if (!repo.user || (request.type === "undo" && !repo.release) || (changesBranch && !agent.terminal?.projects)) return failed(OLD_AGENT);
@@ -382,6 +408,7 @@ export class Hub {
     if (!request) return failed("Pedido inválido.");
     const agent = this.agentOf(page, machineId);
     if (!agent) return failed("A máquina está desconectada.");
+    if (!this.can(page, "full", machineId)) return failed(NOT_ALLOWED);
     if (!agent.terminal?.projects) return failed(OLD_AGENT);
     // O agente confere de novo: é ele quem manda no que pode acontecer lá.
     if (!agent.terminal.enabled) return failed("O acesso não foi liberado neste servidor. Rode nele: pmx link --terminal");
@@ -399,6 +426,7 @@ export class Hub {
     if (!request) return failed("Pedido inválido.");
     const agent = this.agentOf(page, machineId);
     if (!agent) return failed("A máquina está desconectada.");
+    if (!this.can(page, "full", machineId)) return failed(NOT_ALLOWED);
     if (!agent.terminal?.databases) return failed(OLD_AGENT);
     if (!agent.terminal.enabled) return failed("O acesso não foi liberado neste servidor. Rode nele: pmx link --terminal");
     if (!this.terminals.use(page)) return failed(TERMINAL_LOCKED);
@@ -414,6 +442,7 @@ export class Hub {
     if (!request) return failed("Pedido inválido.");
     const agent = this.agentOf(page, machineId);
     if (!agent) return failed("A máquina está desconectada.");
+    if (!this.can(page, "full", machineId)) return failed(NOT_ALLOWED);
     if (!agent.terminal?.files) return failed(OLD_AGENT);
     if (!agent.terminal.ide && NEEDS_IDE.test(request.type)) return failed(OLD_AGENT);
     // O agente confere de novo: é ele quem manda no que pode acontecer lá.
@@ -426,6 +455,7 @@ export class Hub {
   }
 
   private async openTerminal(page: Page, message: PageMessage & { type: "terminal-open" | "terminal-attach" }): Promise<Result> {
+    if (this.agentOf(page, message.machineId) && !this.can(page, "full", message.machineId)) return failed(NOT_ALLOWED);
     if (message.type === "terminal-attach") return this.terminals.open(page, message);
     const agent = this.agentOf(page, message.machineId);
     const app = agent?.apps.find((a) => a.key === message.key);
@@ -458,10 +488,19 @@ export class Hub {
     }
   }
 
-  /** A máquina, se estiver conectada e for de quem está na página. */
-  private agentOf(page: Pick<Page, "session">, machineId: string): Agent | undefined {
+  /** A máquina, se estiver conectada e quem está na página puder ver algo nela. O que pode fazer, cada pedido confere. */
+  private agentOf({ session: { viewer } }: Pick<Page, "session">, machineId: string): Agent | undefined {
     const agent = this.agents.get(machineId);
-    return agent?.machine.userId === page.session.user.id ? agent : undefined;
+    return agent?.machine.userId === viewer.accountId && accessOf(viewer, machineId) ? agent : undefined;
+  }
+
+  private can({ session: { viewer } }: Pick<Page, "session">, level: Level, machineId: string, key?: string): boolean {
+    return can(viewer, level, machineId, key);
+  }
+
+  /** Para o que dá controle sobre a máquina toda, como um terminal. */
+  private wholeServer(page: Pick<Page, "session">, machineId: string): Agent | undefined {
+    return this.can(page, "full", machineId) ? this.agentOf(page, machineId) : undefined;
   }
 
   private removeAgent(agent: Agent): void {
@@ -489,10 +528,15 @@ export class Hub {
   }
 
   private broadcast(agent: Agent): void {
-    this.sendToPages(agent.machine.userId, { type: "machine", machine: this.infoOf(agent.machine, agent) });
+    const info = this.infoOf(agent.machine, agent);
+    for (const page of this.pages) {
+      if (page.session.viewer.accountId !== agent.machine.userId) continue;
+      const machine = visible(info, page.session.viewer);
+      if (machine) send<LiveMessage>(page.socket, { type: "machine", machine });
+    }
   }
 
-  private infoOf(machine: Machine, agent: Agent | undefined): MachineInfo {
+  private infoOf(machine: Machine, agent: Agent | undefined): Omit<MachineInfo, "access"> {
     return toInfo(machine, agent, agent ? this.limits.current(machine.id) : [], agent ? this.releases.current(machine.id) : []);
   }
 
@@ -514,7 +558,7 @@ export class Hub {
   }
 
   private sendToPages(userId: string, message: LiveMessage): void {
-    for (const page of this.pages) if (page.session.user.id === userId) send(page.socket, message);
+    for (const page of this.pages) if (page.session.viewer.accountId === userId) send(page.socket, message);
   }
 
   /** Grava os eventos e os problemas, e avisa do que for novidade. */
@@ -529,14 +573,14 @@ export class Hub {
   }
 
   private async sendMachines(page: Page): Promise<void> {
-    const machines = await this.db.machine.findMany({ where: { userId: page.session.user.id }, orderBy: { createdAt: "asc" } });
-    send<LiveMessage>(page.socket, { type: "machines", machines: machines.map((m) => this.infoOf(m, this.agents.get(m.id))) });
+    const machines = await this.db.machine.findMany({ where: { userId: page.session.viewer.accountId }, orderBy: { createdAt: "asc" } });
+    send<LiveMessage>(page.socket, { type: "machines", machines: machines.flatMap((m) => visible(this.infoOf(m, this.agents.get(m.id)), page.session.viewer) ?? []) });
   }
 
   /** Diz a cada máquina o que alguém está olhando, para ela não enviar nada à toa. */
   private updateWatches(except: LogTarget[] = []): void {
     for (const agent of this.agents.values()) {
-      const pages = [...this.pages].filter((p) => p.session.user.id === agent.machine.userId);
+      const pages = [...this.pages].filter((p) => this.agentOf(p, agent.machine.id));
       const logs = new Set(pages.flatMap((p) => p.logs.filter((l) => l.machineId === agent.machine.id).map((l) => l.key)));
       for (const { machineId, key } of except) if (machineId === agent.machine.id) logs.delete(key);
       send<PanelMessage>(agent.socket, { type: "watch", live: pages.length > 0, logs: [...logs] });
@@ -636,7 +680,7 @@ function offApp(app: Pick<PanelApp, "id" | "key">): PanelApp {
   return { ...app, off: true, status: "stopped", ports: [], cpuPercent: 0, memoryBytes: 0, restarts: 0, peakMemoryBytes: 0, processes: [], samples: [] };
 }
 
-function toInfo(machine: Machine, agent: Agent | undefined, overLimits: OverLimit[], releases: ReleaseInfo[]): MachineInfo {
+function toInfo(machine: Machine, agent: Agent | undefined, overLimits: OverLimit[], releases: ReleaseInfo[]): Omit<MachineInfo, "access"> {
   return {
     id: machine.id,
     name: machine.name,

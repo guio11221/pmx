@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { AppProcess } from "@pmx/protocol.ts";
+import { canDo } from "@/lib/access.ts";
 import { duration, megabytes, percent } from "@/lib/format.ts";
 import type { PlacedApp } from "@/lib/target.ts";
 import { useAppControls } from "@/live/useAppControls.ts";
@@ -23,7 +24,7 @@ export function asTree(processes: AppProcess[]): Array<{ process: AppProcess; de
 export function ProcessList(placed: PlacedApp): ReactNode {
   const { killProcess } = useAppControls();
   const { app, machine } = placed;
-  const canKill = machine.online && app.settings !== undefined;
+  const canKill = machine.online && app.settings !== undefined && canDo(machine, "manage", app.key);
   return (
     <Table titles={["Processo", "PID", "CPU", "Memória", "No ar há", ""]} empty="Nenhum. O app não está rodando." rows={asTree(app.processes).map(({ process: p, depth }) => [
       <span className="tree" style={{ paddingLeft: depth * 16 }}>{p.name}</span>, p.pid,

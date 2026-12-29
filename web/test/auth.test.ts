@@ -58,7 +58,7 @@ describe("login", { skip }, () => {
     // Toda rota que existe no código, para uma nova não nascer aberta.
     const dir = path.join(import.meta.dirname, "..", "server", "routes");
     const routes = fs.readdirSync(dir).flatMap((file) => [...fs.readFileSync(path.join(dir, file), "utf8").matchAll(/app\.(get|post|put|delete)(?:<.*>)?\(\s*"(\/api\/[^"]+)"/g)].map((m) => [m[1]!.toUpperCase(), m[2]!.replaceAll(/:\w+/g, "x")] as const));
-    const closed = routes.filter(([, route]) => !["/api/session", "/api/setup", "/api/login", "/api/logout", "/api/enter"].includes(route));
+    const closed = routes.filter(([, route]) => !["/api/session", "/api/setup", "/api/login", "/api/logout", "/api/enter", "/api/invite", "/api/invite/accept"].includes(route));
     assert.ok(closed.length > 20, `só ${closed.length} rotas achadas`);
     for (const [method, route] of closed) {
       for (const as of [{}, { cookie, key: "" }, { cookie, key: "inventada" }, { key: panel.keys.get(cookie)! }]) {

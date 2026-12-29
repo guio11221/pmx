@@ -12,6 +12,7 @@ import { Menu } from "@/components/Menu.tsx";
 import { MetricGrid, nodeMetrics, ownMetrics, shortMs } from "@/components/MetricGrid.tsx";
 import { ProcessList } from "@/components/ProcessList.tsx";
 import { Status } from "@/components/Status.tsx";
+import { canDo } from "@/lib/access.ts";
 import { count, megabytes, percent, splitKey } from "@/lib/format.ts";
 import { appPath } from "@/lib/route.ts";
 import { targetId, type PlacedApp } from "@/lib/target.ts";
@@ -54,7 +55,7 @@ export function Inspector({ target, tab, log, onClose }: { target: LogTarget; ta
         <>
           <div className="inspector-actions"><AppActions machine={machine} app={app} /><Menu label="Mais ações" items={menu({ machine, app })} /></div>
           <nav className="tabs" aria-label="Partes do app">
-            {(Object.keys(TABS) as InspectorTab[]).map((id) => <button key={id} type="button" aria-pressed={tab === id} onClick={() => inspect(target, id)}>{TABS[id]}</button>)}
+            {(Object.keys(TABS) as InspectorTab[]).filter((id) => id !== "settings" || canDo(machine, "manage", app.key)).map((id) => <button key={id} type="button" aria-pressed={tab === id} onClick={() => inspect(target, id)}>{TABS[id]}</button>)}
           </nav>
           {app.off && <OffNotice machines={[machine]} />}
           <div className="inspector-body" data-tab={tab}>

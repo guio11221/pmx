@@ -77,8 +77,8 @@ describe("acompanhamento de uma atualização", { skip }, () => {
     watcher = new ReleaseWatcher(panel.db);
     assert.match((await check(at + 20_000, errors(4))).worse[0]!.reasons[0]!, /^7 erros nos logs, quando o normal nesse tempo seriam 0$/);
     const { id } = watcher.current(machineId)[0]!;
-    assert.equal(await watcher.dismiss(crypto.randomUUID(), id), false, "só quem é dono dispensa");
-    assert.equal(await watcher.dismiss(userId, id), true);
+    assert.equal(await watcher.dismiss({ accountId: crypto.randomUUID(), owner: true, grants: [] }, id), false, "só quem é dono dispensa");
+    assert.equal(await watcher.dismiss({ accountId: userId, owner: true, grants: [] }, id), true);
     await check(at + 60_000, errors(50));
     assert.equal(status(), "dismissed");
   });

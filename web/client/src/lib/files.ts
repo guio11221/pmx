@@ -1,5 +1,6 @@
 import { FILE_PART_BYTES, type FileEntry, type FileRequest } from "@pmx/link.ts";
 import type { MachineInfo } from "@web/api.ts";
+import { canDo, NO_SERVER_ACCESS } from "./access.ts";
 
 /** Faz um pedido à máquina. Se faltar confirmar a senha, ela é pedida, e o pedido segue depois. */
 export type AskFile = <T = void>(machineId: string, request: FileRequest) => Promise<T>;
@@ -61,7 +62,9 @@ export function appFolders({ apps }: MachineInfo): Array<{ path: string; apps: s
 }
 
 /** Por que não dá para ver os arquivos desta máquina. */
-export function whyNoFiles({ online, terminal }: MachineInfo): { text: string; command?: string } | undefined {
+export function whyNoFiles(machine: MachineInfo): { text: string; command?: string } | undefined {
+  const { online, terminal } = machine;
+  if (!canDo(machine, "full")) return { text: NO_SERVER_ACCESS };
   if (!online) return { text: "Este servidor está desconectado." };
   if (!terminal?.files) return { text: "O PMX deste servidor é de uma versão anterior. Na pasta dele, rode npm run build e depois o comando abaixo. Os apps não param.", command: "pmx link --terminal" };
   if (!terminal.enabled) return { text: "O acesso aos arquivos ainda não foi liberado. Por segurança, isso só se faz no próprio servidor, uma vez:", command: "pmx link --terminal" };

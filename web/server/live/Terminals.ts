@@ -120,6 +120,16 @@ export class Terminals {
     for (const [terminal, view] of this.ofPage(page)) this.links.tell(page, view.machineId, { type: "terminal-close", terminal });
   }
 
+  /** As permissões mudaram: fecha os terminais das máquinas em que a pessoa não pode mais. */
+  revoke(page: Page, allowed: (machineId: string) => boolean): void {
+    for (const [terminal, { machineId }] of this.ofPage(page)) {
+      if (allowed(machineId)) continue;
+      this.links.tell(page, machineId, { type: "terminal-close", terminal });
+      this.views.delete(terminal);
+      send(page.socket, { type: "terminal-exit", terminal, problem: "Seu acesso a este servidor mudou." });
+    }
+  }
+
   /** A página volta aos terminais quando a máquina se reconectar. */
   machineGone(machineId: string): void {
     for (const [terminal, view] of [...this.views]) if (view.machineId === machineId) this.views.delete(terminal);
@@ -131,9 +141,14 @@ export class Terminals {
 
   /** Confere a senha para algo tão sensível quanto o terminal, e conta como uso. */
   use(page: Page): boolean {
-    if (!this.isUnlocked(page)) return false;
-    this.unlock(page.session.id);
-    return true;
+    return this.useSession(page.session.id);
+  }
+
+  /** O mesmo, para um pedido que não vem de uma página ao vivo. */
+  useSession(id: string): boolean {
+    const isUnlocked = (this.unlocked.get(id) ?? 0) > Date.now();
+    if (isUnlocked) this.unlock(id);
+    return isUnlocked;
   }
 
   private isUnlocked(page: Page): boolean {

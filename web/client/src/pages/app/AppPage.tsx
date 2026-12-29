@@ -10,6 +10,7 @@ import { PageHead } from "@/components/PageHead.tsx";
 import { Empty, Panel, Section } from "@/components/Panel.tsx";
 import { ProcessList } from "@/components/ProcessList.tsx";
 import { Status } from "@/components/Status.tsx";
+import { canDo } from "@/lib/access.ts";
 import { splitKey } from "@/lib/format.ts";
 import { APP_PAGES, appPath, projectPath, serverPath, type AppPage as Tab } from "@/lib/route.ts";
 import { targetId } from "@/lib/target.ts";
@@ -38,7 +39,7 @@ export function AppPage({ target, tab, log, targets }: { target: LogTarget; tab:
         {machine && app && <><AppActions machine={machine} app={app} /><Menu label="Mais ações" items={menu({ machine, app }).filter((item) => item && /^(Sincronizar|Zerar|Limpar|Abrir terminal)/.test(item.label))} /></>}
       </PageHead>
       <nav className="tabs" aria-label={`Telas de ${name}`}>
-        {APP_PAGES.map((page) => (
+        {APP_PAGES.filter((page) => page !== "settings" || !machine || canDo(machine, "manage", target.key)).map((page) => (
           <a key={page} href={appPath(target.machineId, target.key, page)} aria-current={tab === page ? "page" : undefined}>{TABS[page]}{page === "issues" && own > 0 && <span className="badge">{own}</span>}</a>
         ))}
       </nav>

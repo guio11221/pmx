@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import type { AppSettings } from "@pmx/protocol.ts";
+import { canDo } from "@/lib/access.ts";
 import type { PlacedApp } from "@/lib/target.ts";
 import { usePanel } from "@/live/PanelContext.ts";
 import { useAppControls } from "@/live/useAppControls.ts";
@@ -9,6 +10,7 @@ const MB = 1024 ** 2;
 /** Os controles do app. O comando e as variáveis só mudam na própria máquina. */
 export function AppSettingsForm(placed: PlacedApp): ReactNode {
   const { settings } = placed.app;
+  if (!canDo(placed.machine, "manage", placed.app.key)) return <p className="muted">Seu acesso a este projeto não inclui mudar as configurações.</p>;
   if (!settings) return <p className="muted">{!placed.app.off ? "O PMX desta máquina é antigo, ou o app saiu da configuração. Atualize o PMX para mudar estas opções por aqui." : "O PMX está desligado neste servidor. As configurações voltam a aparecer quando ele abrir."}</p>;
   // Uma mudança feita na máquina aparece aqui, e depois de salvar o formulário parte do que ficou valendo.
   return <Form key={JSON.stringify(settings)} {...placed} settings={settings} />;

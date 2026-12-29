@@ -1,12 +1,13 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import type { AccessInfo, SessionInfo, UserInfo } from "../../shared/api.ts";
+import type { Grant } from "../../shared/access.ts";
+import type { AccessInfo, InviteOffer, SessionInfo, UserInfo } from "../../shared/api.ts";
 import { MIN_PASSWORD, passwordProblem } from "../../shared/password.ts";
 import type { Database } from "../database.ts";
 import type { User } from "../generated/client.ts";
 import { HttpError } from "../http/HttpError.ts";
 import type { Hub } from "../live/Hub.ts";
 import { AttemptLimiter } from "../auth/AttemptLimiter.ts";
-import { checkPassword, hashPassword, randomSecret } from "../auth/secrets.ts";
+import { checkPassword, hashPassword, hashSecret, randomSecret } from "../auth/secrets.ts";
 import { isDeviceKey, type PageKeys } from "../auth/PageKeys.ts";
 import type { Sessions } from "../auth/Sessions.ts";
 import { TwoFactor } from "../auth/TwoFactor.ts";
@@ -86,6 +87,47 @@ export function authRoutes(app: FastifyInstance, db: Database, { sessions, keys,
         if (await tx.user.count()) throw new HttpError(409, "A conta já foi criada. Entre com ela.");
         return tx.user.create({ data: { name: name.trim(), email: normalize(email), passwordHash } });
       });
+      return signIn(request, reply, user, false, deviceKey);
+    },
+  );
+
+  /** O convite do link, se ainda vale. */
+  const inviteOf = async (request: FastifyRequest, token: string) => {
+    const from = `invite ${request.ip}`;
+    if (limiter.isBlocked(from)) throw new HttpError(429, TOO_MANY);
+    const invite = await db.invite.findUnique({ where: { tokenHash: hashSecret(token) }, include: { owner: true } });
+    if (invite && invite.expiresAt > new Date()) return invite;
+    limiter.count(from);
+    throw new HttpError(404, "Este convite não vale mais. Peça outro a quem convidou você.");
+  };
+
+  app.post<{ Body: { token: string } }>("/api/invite", body({ token: typedPassword }), async (request): Promise<InviteOffer> => {
+    const { email, owner } = await inviteOf(request, request.body.token);
+    return { email, by: owner.name };
+  });
+
+  /** A pessoa convidada cria a conta dela. O email e as permissões são os do convite. */
+  app.post<{ Body: { token: string; name: string; password: string; deviceKey?: string } }>(
+    "/api/invite/accept",
+    body({ token: typedPassword, name: { type: "string", minLength: 1, maxLength: 100, pattern: "\\S" }, password }, { deviceKey }),
+    async (request, reply): Promise<SessionInfo> => {
+      const { token, name, password, deviceKey } = request.body;
+      checkDeviceKey(deviceKey);
+      const { id, email, ownerId } = await inviteOf(request, token);
+      refuseWeak(password, name, email);
+      const passwordHash = await hashPassword(password);
+      const user = await db.$transaction(async (tx) => {
+        // Apagar primeiro: de dois pedidos ao mesmo tempo, só um acha o convite. O valor pode ter mudado enquanto isso, então vale o de agora.
+        const [invite] = await tx.invite.findMany({ where: { id, tokenHash: hashSecret(token) } });
+        const { count } = await tx.invite.deleteMany({ where: { id, tokenHash: hashSecret(token) } });
+        if (!invite || !count) throw new HttpError(404, "Este convite não vale mais. Peça outro a quem convidou você.");
+        if (await tx.user.count({ where: { email } })) throw new HttpError(409, "Já existe uma conta com este email.");
+        // Um servidor removido depois do convite sai da lista: sem ele, a permissão valeria para todos.
+        const known = new Set((await tx.machine.findMany({ where: { userId: ownerId }, select: { id: true } })).map((m) => m.id));
+        const grants = (invite.grants as unknown as Grant[]).filter(({ machineId }) => machineId === undefined || known.has(machineId));
+        return tx.user.create({ data: { name: name.trim(), email, passwordHash, ownerId, grants: { create: grants } } });
+      });
+      request.log.info({ user: user.id }, "convite aceito");
       return signIn(request, reply, user, false, deviceKey);
     },
   );
@@ -210,6 +252,6 @@ function refuseWeak(password: string, ...known: string[]): void {
   if (problem) throw new HttpError(400, problem);
 }
 
-function toInfo({ name, email, twoFactorSecret }: User): UserInfo {
-  return { name, email, twoFactor: twoFactorSecret !== null };
+function toInfo({ name, email, twoFactorSecret, ownerId }: User): UserInfo {
+  return { name, email, twoFactor: twoFactorSecret !== null, owner: ownerId === null };
 }
