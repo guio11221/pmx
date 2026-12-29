@@ -1,7 +1,7 @@
 /* Azul-marinho e verde-água, como no painel do PM2. A cor diz como algo está ou o que dá para clicar. */
 :root { color-scheme: light dark; }
 /* O menu, o log e o terminal são escuros nos dois temas, então declaram as cores de novo: na versão compilada, cada uma é resolvida onde é declarada. */
-:root, .sidebar, .entry-brand, .log, .term-page {
+:root, .sidebar, .log, .term-page {
   /* A superfície de tudo. As telas se dividem por linhas, e não por quadros. */
   --page: light-dark(#ffffff, #141c25);
   /* Atrás dos quadros de cada tela. */
