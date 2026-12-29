@@ -246,6 +246,8 @@ Os gráficos do app marcam cada atualização e cada volta com uma linha azul tr
 
 O PMX roda o Git como você faria no terminal do servidor, com o usuário que iniciou o PMX. Valem as chaves SSH e os logins que esse usuário já tem.
 
+**"Sem acesso"** ao lado de um app não quer dizer que o código está velho: o PMX não conseguiu entrar no GitHub para conferir. É comum depois de um `git pull` com a senha digitada no terminal, porque ela vale só para aquele comando. Clique no selo, conecte e marque **Lembrar neste servidor**. Sem acesso, o PMX tenta de novo a cada hora, ou logo depois que alguém usar `git pull` ou `git fetch` na pasta.
+
 Se o Git perguntar algo, a pergunta aparece na janela, e você responde ali mesmo: o usuário, a senha, a senha da chave SSH ou a confirmação de um endereço novo. Sem resposta em 5 minutos, o comando para.
 
 O GitHub não aceita a senha da conta no Git. Quando ele pedir a senha, use um [token](https://github.com/settings/personal-access-tokens/new) do repositório, com a permissão **Contents: Read-only**, ou **Read and write** para também enviar commits.

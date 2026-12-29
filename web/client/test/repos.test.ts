@@ -15,6 +15,7 @@ test("sincronização: diz primeiro o que mais importa", () => {
   ];
   for (const [more, state, needs] of cases) assert.deepEqual([stateOf(repo(more)), needsSync({ machine: { releases: [] } as unknown as MachineInfo, repo: repo(more) })], [state, needs]);
   assert.equal(describeRepo(repo({ behind: 1 })), "1 commit novo no GitHub");
+  assert.match(describeRepo(repo({ problem: { kind: "auth", text: "" } })), /^Não deu para conferir.*sem acesso ao GitHub/);
   assert.equal(siteOf(repo({ url: "C:\\repos\\loja.git" })), "repositório");
 });
 

@@ -59,7 +59,7 @@ function findRepo(apps: PlacedApp[]): PlacedRepo | undefined {
   return undefined;
 }
 
-const shortOf = (placed: PlacedRepo): string => ({ worse: "piorou", behind: plural(placed.repo.behind, "novo", "novos"), syncing: "sincronizando", login: "conectar" } as Partial<Record<RepoState, string>>)[placedState(placed)] ?? "sincronizar";
+const shortOf = (placed: PlacedRepo): string => ({ worse: "piorou", behind: plural(placed.repo.behind, "novo", "novos"), syncing: "sincronizando", login: "sem acesso" } as Partial<Record<RepoState, string>>)[placedState(placed)] ?? "sincronizar";
 
 /** Ao lado do nome, na tabela. */
 export function SyncTag({ apps }: { apps: PlacedApp[] }): ReactNode {
