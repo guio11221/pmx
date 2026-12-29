@@ -2,10 +2,10 @@ import { useId, useState, type ReactNode } from "react";
 import type { MachineInfo } from "@web/api.ts";
 import { Icon } from "@/components/Icon.tsx";
 import { statusOf, type Kind } from "@/lib/appStatus.ts";
-import { splitKey } from "@/lib/format.ts";
+import { plural, splitKey } from "@/lib/format.ts";
 import { appPath, projectPath, serverPath, type Route } from "@/lib/route.ts";
 import { useSaved } from "@/lib/saved.ts";
-import { isInProject, placedApps, targetId, targetOf, type PlacedApp } from "@/lib/target.ts";
+import { placedApps, targetId, targetOf, type PlacedApp } from "@/lib/target.ts";
 import { SyncMark } from "@/pages/sync/SyncNotices.tsx";
 import { issuesOf, usePanel } from "@/live/PanelContext.ts";
 
@@ -54,13 +54,17 @@ function describe(machine: MachineInfo): { apps: PlacedApp[]; kind: Kind; state:
   return { apps, kind: worstOf(apps), state: apps.length ? `${runningIn(apps)} de ${apps.length} rodando` : "nenhum app" };
 }
 
+/** Se o que está aberto na tela é deste servidor. */
+const holds = (machine: MachineInfo, route: Route): boolean => (route.page === "server" ? route.id : "machineId" in route ? route.machineId : undefined) === machine.id;
+
 function ServerItem({ open, onToggle, ...props }: ServerProps & { open: boolean; onToggle: () => void }): ReactNode {
   const { machine, route } = props;
   const { apps } = describe(machine);
   return (
-    <li>
+    <li className="nav-server">
       <div className="nav-row">
-        <ServerLink machine={machine} current={route.page === "server" && route.id === machine.id} />
+        {/* Fechado, é ele que mostra onde a pessoa está. */}
+        <ServerLink machine={machine} current={route.page === "server" && route.id === machine.id ? "page" : !open && holds(machine, route) ? "true" : undefined} />
         {apps.length > 0 && <Toggle open={open} label={`Projetos de ${machine.name}`} onToggle={onToggle} />}
       </div>
       {open && apps.length > 0 && <Projects {...props} />}
@@ -68,13 +72,13 @@ function ServerItem({ open, onToggle, ...props }: ServerProps & { open: boolean;
   );
 }
 
-function ServerLink({ machine, current }: { machine: MachineInfo; current: boolean }): ReactNode {
+function ServerLink({ machine, current }: { machine: MachineInfo; current?: "page" | "true" }): ReactNode {
   const { apps, kind, state } = describe(machine);
   return (
-    <a className="nav-link" href={serverPath(machine.id)} title={`${machine.name}: ${state}`} aria-current={current ? "page" : undefined}>
+    <a className="nav-link" href={serverPath(machine.id)} title={`${machine.name}: ${state}`} aria-current={current}>
       <span className="server-mark" data-kind={kind} aria-hidden="true"><Icon name="servers" /></span>
       <span>{machine.name}</span>
-      <small>{machine.online && machine.daemon ? `${runningIn(apps)}/${apps.length}` : state}</small>
+      {machine.online && machine.daemon ? <Running apps={apps} /> : <small data-short>{state}</small>}
     </a>
   );
 }
@@ -85,16 +89,14 @@ function ServerButton(props: ServerProps): ReactNode {
   const id = useId();
   const [top, setTop] = useState(0);
   const { apps, kind, state } = describe(machine);
-  const holdsCurrent = route.page === "server" ? route.id === machine.id : route.page === "app" ? route.machineId === machine.id
-    : route.page === "project" && apps.some(({ app }) => isInProject(app.key, route.project));
   return (
     <li>
-      <button type="button" className="nav-link" popoverTarget={id} data-name={`${machine.name}: ${state}`} aria-label={`${machine.name}: ${state}`} aria-current={holdsCurrent ? "true" : undefined}
+      <button type="button" className="nav-link" popoverTarget={id} data-name={`${machine.name}: ${state}`} aria-label={`${machine.name}: ${state}`} aria-current={holds(machine, route) ? "true" : undefined}
         onClick={(e) => setTop(Math.max(8, Math.min(e.currentTarget.getBoundingClientRect().top, innerHeight - FLYOUT_HEIGHT - 8)))}>
         <span className="server-mark" data-kind={kind} aria-hidden="true"><Icon name="servers" /></span>
       </button>
       <div id={id} popover="auto" className="server-flyout" role="group" aria-label={`Projetos de ${machine.name}`} style={{ top, maxHeight: FLYOUT_HEIGHT }} onClick={(e) => (e.target as HTMLElement).closest("a") && e.currentTarget.hidePopover()}>
-        <ServerLink machine={machine} current={route.page === "server" && route.id === machine.id} />
+        <ServerLink machine={machine} current={route.page === "server" && route.id === machine.id ? "page" : undefined} />
         {apps.length > 0 && <Projects {...props} />}
       </div>
     </li>
@@ -106,33 +108,40 @@ function Projects({ machine, route, openProjects, onToggleProject }: ServerProps
     <ul className="nav-branch">
       {[...Map.groupBy(placedApps([machine]), ({ app }) => splitKey(app.key).project)].map(([project, own]) => {
         const id = `${machine.id} ${project}`;
-        return <ProjectItem key={id} project={project} apps={own} route={route} open={openProjects.includes(id)} onToggle={() => onToggleProject(id)} />;
+        return <ProjectItem key={id} machineId={machine.id} project={project} apps={own} route={route} open={openProjects.includes(id)} onToggle={() => onToggleProject(id)} />;
       })}
     </ul>
   );
 }
 
-function ProjectItem({ project, apps, route, open, onToggle }: { project: string; apps: PlacedApp[]; route: Route; open: boolean; onToggle: () => void }): ReactNode {
+function ProjectItem({ machineId, project, apps, route, open: wanted, onToggle }: { machineId: string; project: string; apps: PlacedApp[]; route: Route; open: boolean; onToggle: () => void }): ReactNode {
   const { issues } = usePanel();
+  // Com um app só, abrir o projeto repetiria a mesma linha.
+  const many = apps.length > 1;
+  const open = wanted && many;
   const problems = apps.reduce((sum, placed) => sum + issuesOf(issues, targetOf(placed)).length, 0);
   // Com os apps escondidos, o projeto mostra que é nele que está o app aberto.
   const holdsCurrent = route.page === "app" && apps.some((placed) => targetId(targetOf(placed)) === targetId(route));
-  const current = route.page === "project" && route.project === project;
+  const current = route.page === "project" && route.machineId === machineId && route.project === project;
   return (
     <li>
       <div className="nav-row">
-        <a className="nav-link" href={projectPath(project)} title={`${project}: ${runningIn(apps)} de ${apps.length} rodando`} aria-current={current ? "page" : !open && holdsCurrent ? "true" : undefined}>
+        <a className="nav-link" href={projectPath(machineId, project)} title={`${project}: ${runningIn(apps)} de ${apps.length} rodando`} aria-current={current ? "page" : !open && holdsCurrent ? "true" : undefined}>
           <span className="status" data-kind={worstOf(apps)}><i aria-hidden="true" /></span>
           <span>{project}</span>
           <SyncMark apps={apps} />
-          {!open && problems > 0 ? <span className="badge">{problems}</span> : apps.length > 1 && <small>{runningIn(apps)}/{apps.length}</small>}
+          {!open && problems > 0 && <span className="badge" title={plural(problems, "problema em aberto", "problemas em aberto")}>{problems}</span>}
+          {many && <Running apps={apps} />}
         </a>
-        <Toggle open={open} label={`Apps de ${project}`} onToggle={onToggle} />
+        {many && <Toggle open={open} label={`Apps de ${project}`} onToggle={onToggle} />}
       </div>
       {open && <ul className="nav-branch">{apps.map((placed) => <AppLink key={targetId(targetOf(placed))} placed={placed} route={route} />)}</ul>}
     </li>
   );
 }
+
+/** Quantos rodam. Muda de cor quando falta algum. */
+const Running = ({ apps }: { apps: PlacedApp[] }): ReactNode => <small data-short={runningIn(apps) < apps.length || undefined}>{runningIn(apps)}/{apps.length}</small>;
 
 const Toggle = ({ open, label, onToggle }: { open: boolean; label: string; onToggle: () => void }): ReactNode => (
   <button type="button" className="icon-button" aria-expanded={open} aria-label={label} onClick={onToggle}><Icon name="chevron" /></button>

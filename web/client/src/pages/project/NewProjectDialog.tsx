@@ -79,7 +79,7 @@ export function NewProjectDialog({ machineId, onClose }: { machineId?: string; o
         {failed}
         {sync.finishedAt !== undefined && (
           <div className="buttons dialog-buttons">
-            {stage === "done" ? <button type="button" className="primary" disabled={sending} onClick={() => void discard(() => { location.hash = projectPath(plan!.name); onClose(); })}>Abrir o projeto</button>
+            {stage === "done" ? <button type="button" className="primary" disabled={sending} onClick={() => void discard(() => { location.hash = projectPath(machine.id, plan!.name); onClose(); })}>Abrir o projeto</button>
               : stage === "clone" ? <button type="button" className="primary" disabled={sending} onClick={() => void discard()}>Voltar ao endereço</button>
               : <button type="button" className="primary" onClick={() => setSeen(sync.startedAt)}>Voltar e corrigir</button>}
           </div>

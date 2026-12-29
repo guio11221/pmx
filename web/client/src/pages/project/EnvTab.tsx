@@ -14,17 +14,10 @@ import { BackupsDialog } from "@/pages/files/BackupsDialog.tsx";
 import { NoAccess } from "@/pages/files/NoAccess.tsx";
 
 /** Os .env do projeto, em cada pasta onde um app dele roda. */
-export function EnvTab({ project }: { project: string }): ReactNode {
-  const { machines } = usePanel();
-  const places = machines.flatMap((machine): Array<{ machine: MachineInfo; folder?: string; apps: string[] }> => {
-    const own = { ...machine, apps: machine.apps.filter((a) => isInProject(a.key, project)) };
-    if (!own.apps.length) return [];
-    return whyNoFiles(machine) ? [{ machine, apps: [] }] : appFolders(own).map(({ path, apps }) => ({ machine, folder: path, apps }));
-  });
-  return places.map(({ machine, folder, apps }) => (
-    <Panel key={`${machine.id} ${folder}`} title={machine.name} amount={folder} flush>
-      {folder === undefined ? <NoAccess machine={machine} /> : <EnvFolder machine={machine} folder={folder} apps={apps} />}
-    </Panel>
+export function EnvTab({ machine, project }: { machine: MachineInfo; project: string }): ReactNode {
+  if (whyNoFiles(machine)) return <Panel title={machine.name} flush><NoAccess machine={machine} /></Panel>;
+  return appFolders({ ...machine, apps: machine.apps.filter((a) => isInProject(a.key, project)) }).map(({ path, apps }) => (
+    <Panel key={path} title={machine.name} amount={path} flush><EnvFolder machine={machine} folder={path} apps={apps} /></Panel>
   ));
 }
 

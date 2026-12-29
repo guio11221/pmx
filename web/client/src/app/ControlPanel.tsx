@@ -30,6 +30,7 @@ import { IssuePage } from "@/pages/issues/IssuePage.tsx";
 import { IssuesPage } from "@/pages/issues/IssuesPage.tsx";
 import { LogsPage } from "@/pages/logs/LogsPage.tsx";
 import { NewProjectDialog } from "@/pages/project/NewProjectDialog.tsx";
+import { FindProject } from "@/pages/project/FindProject.tsx";
 import { ProjectPage } from "@/pages/project/ProjectPage.tsx";
 import { OverviewPage } from "@/pages/overview/OverviewPage.tsx";
 import { ConnectSteps } from "@/pages/servers/ConnectSteps.tsx";
@@ -66,12 +67,12 @@ export function ControlPanel({ user, onSignedOut }: { user: UserInfo; onSignedOu
   const [question, setQuestion] = useState<Question & { answer: (yes: boolean) => void }>();
   const appRoute = route.page === "app" ? route : undefined;
   const tab = "tab" in route ? route.tab : undefined;
-  const place = route.page === "project" ? route.project : route.page === "server" || route.page === "databases" ? route.id : undefined;
+  const place = route.page === "project" ? `${route.machineId} ${route.project}` : route.page === "server" || route.page === "databases" ? route.id : undefined;
   /** O log aberto: o de tudo, o de um projeto ou o de um app. */
   const follow = (all: MachineInfo[]): LogTarget[] => {
     if (inspected?.tab === "logs") return [inspected.target];
     if (route.page === "logs") return placedApps(all).map(targetOf);
-    if (route.page === "project" && route.tab === "logs") return placedApps(all).map(targetOf).filter((t) => isInProject(t.key, route.project));
+    if (route.page === "project" && route.tab === "logs") return placedApps(all).map(targetOf).filter((t) => t.machineId === route.machineId && isInProject(t.key, route.project ?? ""));
     return appRoute?.tab === "logs" ? [appRoute] : [];
   };
   const { machines, connected, issuesVersion, log, targets, busy, act, run, manage, repo, tell, ask, listen } = useLive(follow, onSignedOut);
@@ -194,7 +195,11 @@ export function ControlPanel({ user, onSignedOut }: { user: UserInfo; onSignedOu
       case "overview":
       case "servers": return <WelcomeGate>{route.page === "servers" ? <ServersPage opened={inspected && targetId(inspected.target)} /> : <OverviewPage />}</WelcomeGate>;
       case "server": return <ServerPage key={route.id} id={route.id} />;
-      case "project": return <ProjectPage key={route.project} project={route.project} tab={route.tab} log={log} targets={targets} opened={inspected && targetId(inspected.target)} />;
+      case "project": {
+        const machine = machines!.find((m) => m.id === route.machineId);
+        if (!machine || !route.project) return <FindProject name={route.machineId} />;
+        return <ProjectPage key={place} machine={machine} project={route.project} tab={route.tab} log={log} targets={targets} opened={inspected && targetId(inspected.target)} />;
+      }
       case "apps": return <AppsPage />;
       case "issues": return <IssuesPage />;
       case "issue": return <IssuePage id={route.id} />;

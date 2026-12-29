@@ -15,11 +15,11 @@ export function ProjectHealthList({ projects, startLabel }: { projects: ProjectH
   return (
     <ul className="health">
       <li className="health-titles" aria-hidden="true"><span>Projeto</span><span>De {startLabel} até agora</span><p>{TITLES.map((title) => <span key={title}>{title}</span>)}</p></li>
-      {projects.map(({ project, apps, cells, share, down, errors, cpu, memory }) => (
-        <li key={project}>
+      {projects.map(({ machineId, project, apps, cells, share, down, errors, cpu, memory }) => (
+        <li key={`${machineId} ${project}`}>
           <div className="health-name">
-            <h3><a href={projectPath(project)}>{project}</a></h3>
-            <ul>{apps.map((app) => <AppChip key={targetId(app)} app={app} server={apps.some((o) => o !== app && o.key === app.key) ? machines.find((m) => m.id === app.machineId)?.name : undefined} />)}</ul>
+            <h3><a href={projectPath(machineId, project)}>{project}</a>{machines.length > 1 && <small>{machines.find((m) => m.id === machineId)?.name}</small>}</h3>
+            <ul>{apps.map((app) => <AppChip key={targetId(app)} app={app} />)}</ul>
           </div>
           <UptimeTrack cells={cells} label={`${project}: ${uptimeText(share)} do tempo no ar, ${plural(errors, "erro", "erros")}`} />
           <dl>
@@ -35,12 +35,11 @@ export function ProjectHealthList({ projects, startLabel }: { projects: ProjectH
   );
 }
 
-/** Com `server`, o mesmo app está em mais de um, e o nome dele sozinho não diz qual é. */
-function AppChip({ app: { machineId, key, kind, label }, server }: { app: AppHealth; server?: string }): ReactNode {
+function AppChip({ app: { machineId, key, kind, label } }: { app: AppHealth }): ReactNode {
   return (
     <li>
       <a href={appPath(machineId, key)} title={`${key}: ${label}`}>
-        <span className="status" data-kind={kind}><i aria-hidden="true" /></span>{splitKey(key).name}{server && ` · ${server}`}<span className="sr-only"> ({label})</span>
+        <span className="status" data-kind={kind}><i aria-hidden="true" /></span>{splitKey(key).name}<span className="sr-only"> ({label})</span>
       </a>
     </li>
   );

@@ -7,7 +7,7 @@ import { useSaved } from "@/lib/saved.ts";
 import { useMedia } from "@/lib/useMedia.ts";
 import { usePanel } from "@/live/PanelContext.ts";
 import { Pending, UserMenu } from "./AccountMenus.tsx";
-import { MENU } from "./menu.ts";
+import { MENU_GROUPS } from "./menu.ts";
 import { ServerNav } from "./ServerNav.tsx";
 
 const isFolded = (value: unknown): value is boolean => typeof value === "boolean";
@@ -56,16 +56,21 @@ export function Sidebar({ route, open, onClose, onSearch, onConnect, onSignOut }
         <header><a href="#/servers" className="home" aria-label="PMX, processos">{folded ? <LogoMark /> : <Logo />}</a>{wide && !folded && <Pending />}</header>
         {wide && <button type="button" className="search-button" data-name="Buscar (Ctrl K)" aria-label="Buscar app ou tela" onClick={onSearch}><Icon name="search" />{!folded && <><span>Buscar</span><kbd>Ctrl K</kbd></>}</button>}
         <div className="sidebar-scroll" onScroll={hideTip}>
-          <ul>
-            {MENU.map(({ page: id, icon, label }) => (
-              <li key={id}>
-                <a className="nav-link" href={`#/${id}`} data-name={label} aria-current={page === id ? "page" : undefined}>
-                  <Icon name={icon} /><span className={folded ? "sr-only" : undefined}>{label}</span>
-                  {id === "issues" && issues.length > 0 && <span className="badge" aria-label={plural(issues.length, "em aberto", "em aberto")}>{issues.length > 99 ? "99+" : issues.length}</span>}
-                </a>
-              </li>
-            ))}
-          </ul>
+          {MENU_GROUPS.map(({ title, items }) => (
+            <section key={title ?? ""} className="nav-group">
+              {title && <h2 className={folded ? "sr-only" : undefined}>{title}</h2>}
+              <ul>
+                {items.map(({ page: id, icon, label }) => (
+                  <li key={id}>
+                    <a className="nav-link" href={`#/${id}`} data-name={label} aria-current={page === id ? "page" : undefined}>
+                      <Icon name={icon} /><span className={folded ? "sr-only" : undefined}>{label}</span>
+                      {id === "issues" && issues.length > 0 && <span className="badge" aria-label={plural(issues.length, "em aberto", "em aberto")}>{issues.length > 99 ? "99+" : issues.length}</span>}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
           <ServerNav route={route} folded={folded} onConnect={onConnect} />
         </div>
         {wide && (

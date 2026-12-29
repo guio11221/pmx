@@ -38,6 +38,15 @@ test("visão geral: só compara com um período anterior que foi medido", () => 
   assert.equal(previousTotals(slots, [], list, now.getTime()), undefined);
 });
 
+test("visão geral: projetos de mesmo nome em servidores diferentes não se misturam", () => {
+  const slots = slotsOf("day", now);
+  const other = { ...machine(true, ["loja/x", "errored"]), id: "n" } as MachineInfo;
+  const time = [uptime("loja/x", [1, 3600, 0]), { ...uptime("loja/x", [1, 0, 3600]), machineId: "n" }];
+  const list = [errors("loja/x", [1, 2]), { ...errors("loja/x", [1, 5]), machineId: "n" }];
+  const apps = appsHealth([machine(true, ["loja/x", "online"]), other], slots[0]!.at, time, list);
+  assert.deepEqual(projectsHealth(apps, slots, time, list).map((p) => [p.machineId, p.project, p.apps.length, p.errors, p.down]), [["n", "loja", 1, 5, 3600], ["m", "loja", 1, 2, 0]]);
+});
+
 test("visão geral: projetos com problema vêm primeiro, e um servidor desconectado usa o histórico", () => {
   const slots = slotsOf("day", now);
   const time = [uptime("bom/x", [1, 3600, 0]), uptime("instavel/x", [1, 3000, 600]), uptime("ruim/x", [1, 3600, 0]), uptime("removido/x", [1, 3600, 0])];

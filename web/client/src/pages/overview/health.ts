@@ -121,6 +121,7 @@ export function appsHealth(machines: MachineInfo[], from: number, uptime: AppUpt
 }
 
 export interface ProjectHealth extends Totals {
+  machineId: string;
   project: string;
   apps: AppHealth[];
   cells: HealthCell[];
@@ -128,16 +129,18 @@ export interface ProjectHealth extends Totals {
   memory?: number;
 }
 
-/** Primeiro os que estão com problema agora, depois os que ficaram mais tempo fora e os que mais erraram. */
+/** Um projeto por servidor, mesmo com nomes iguais. Primeiro os que estão com problema agora, depois os que ficaram mais tempo fora e os que mais erraram. */
 export function projectsHealth(apps: AppHealth[], slots: Slot[], uptime: AppUptime[], hours: AppHours[]): ProjectHealth[] {
-  return [...Map.groupBy(apps, (a) => splitKey(a.key).project)].map(([project, own]) => {
+  return [...Map.groupBy(apps, (a) => `${a.machineId} ${splitKey(a.key).project}`).values()].map((own) => {
+    const { machineId, key } = own[0]!;
+    const { project } = splitKey(key);
     const ids = new Set(own.map(targetId));
     const ownHours = hours.filter((a) => ids.has(targetId(a)));
     const cells = cellsOf(slots, uptime.filter((a) => ids.has(targetId(a))), ownHours);
     const memory = sumHours(ownHours.map((a) => within(a.hours, slots[0]!.at)), (h) => h.memory).map((p) => p.value);
     const cpu = own.flatMap((a) => a.cpu ?? []);
     return {
-      project, apps: own, cells, share: shareOf(cells), down: totalTime(cells).down, errors: cells.reduce((sum, c) => sum + c.errors, 0),
+      machineId, project, apps: own, cells, share: shareOf(cells), down: totalTime(cells).down, errors: cells.reduce((sum, c) => sum + c.errors, 0),
       ...(cpu.length && { cpu: cpu.reduce((sum, value) => sum + value, 0) }),
       ...(memory.length && { memory: Math.max(...memory) }),
     };

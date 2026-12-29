@@ -26,7 +26,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }): ReactNode 
     ...placedApps(machines).map(({ machine, app }) => ({
       href: appPath(machine.id, app.key), label: app.key, note: machine.name, mark: <span className="status" data-kind={statusOf(app).kind}><i aria-hidden="true" /></span>,
     })),
-    ...[...new Set(placedApps(machines).map(({ app }) => splitKey(app.key).project))].map((project) => ({ href: projectPath(project), label: project, note: "Projeto", mark: <Icon name="apps" /> })),
+    ...machines.flatMap((m) => [...new Set(m.apps.map((a) => splitKey(a.key).project))].map((project) => ({ href: projectPath(m.id, project), label: project, note: `Projeto em ${m.name}`, mark: <Icon name="apps" /> }))),
     ...machines.map(({ id, name }) => ({ href: serverPath(id), label: name, note: "Servidor", mark: <Icon name="servers" /> })),
     ...machines.flatMap((m) => m.databases.map((db) => ({ href: databasePath(m.id, db.id), label: db.name, note: `Banco em ${m.name}`, mark: <Icon name="database" /> }))),
     ...MENU.map(({ page, icon, label }) => ({ href: `#/${page}`, label, note: "Tela", mark: <Icon name={icon} /> })),
