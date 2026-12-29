@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import type { MachineInfo } from "@web/api.ts";
 import { Icon } from "@/components/Icon.tsx";
 import { Waiting } from "@/components/Panel.tsx";
@@ -8,7 +9,7 @@ import { usePanel } from "@/live/PanelContext.ts";
 const MAX_IMAGE = 20 * 1024 * 1024;
 
 /** Uma imagem, só para ver. */
-export function FileImage({ machine, path, type, tabs, onDownload }: { machine: MachineInfo; path: string; type: string; tabs: ReactNode; onDownload: () => void }): ReactNode {
+export function FileImage({ machine, path, type, tabs, status, onDownload }: { machine: MachineInfo; path: string; type: string; tabs: ReactNode; status?: HTMLElement | null; onDownload: () => void }): ReactNode {
   const { askFile } = usePanel();
   const [image, setImage] = useState<{ url: string; bytes: number }>();
   const [size, setSize] = useState("");
@@ -25,7 +26,7 @@ export function FileImage({ machine, path, type, tabs, onDownload }: { machine: 
     <section className="editor" aria-label={name}>
       <header>{tabs}<div className="editor-tools"><button type="button" onClick={onDownload}><Icon name="download" />Baixar</button></div></header>
       {!image ? <Waiting problem={problem} /> : <div className="file-image"><img src={image.url} alt={name} onLoad={({ currentTarget: i }) => setSize(`${i.naturalWidth} × ${i.naturalHeight}`)} onError={() => { setImage(undefined); setProblem("O navegador não conseguiu mostrar esta imagem. Baixe-a para ver."); }} /></div>}
-      <footer>{image && <><span>{size}</span><span>{bytes(image.bytes)}</span></>}</footer>
+      {image && status && createPortal(<><span>{size}</span><span>{bytes(image.bytes)}</span></>, status)}
     </section>
   );
 }

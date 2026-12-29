@@ -167,7 +167,9 @@ No Linux, o PMX usa o comando `script`, que vem no pacote `util-linux`. No Windo
 
 A tela **Arquivos** mostra os projetos de cada servidor, para você escolher um. Dá para abrir e editar textos, ver documentos e imagens, criar, renomear, apagar, baixar e enviar, também arrastando para a lista. Ao abrir um projeto, ela vira um editor de código completo, com o Git e os apps dele ao lado. Clique em **Nome**, **Tamanho** ou **Mudou** para ordenar.
 
-Dentro de um projeto, a tela fica só nele: o caminho começa na raiz do projeto, e as abas são as dele. Para ir a outro, use **Abrir outro projeto**, no topo, ou clique no nome do servidor. As abas de cada projeto voltam quando você o abre de novo. O que fica fora dos projetos está em **Pasta do usuário**, na lista.
+O projeto ocupa a janela toda, sem o menu do painel. O X do logo, no canto de cima, volta ao painel, e o botão de setas, no outro canto, mostra o menu de novo. O painel lembra a sua escolha. A barra de baixo mostra o servidor, o ramo do Git e, do arquivo em uso, a linha, a linguagem e o tamanho.
+
+Dentro de um projeto, a tela fica só nele: o caminho, embaixo das abas, começa na raiz do projeto, e as abas são as dele. Para ir a outro, clique no nome do projeto, no topo, ou no do servidor, embaixo. As abas de cada projeto voltam quando você o abre de novo. O que fica fora dos projetos está em **Pasta do usuário**, na lista.
 
 Isso evita mexer no projeto errado, mas não limita o acesso: quem usa a tela ainda alcança o servidor inteiro, como no terminal.
 
@@ -179,7 +181,7 @@ A faixa de ícones escolhe o que fica na lateral. Arraste a borda para mudar a l
 
 | Lateral | O que tem |
 | --- | --- |
-| **Arquivos** | O projeto em árvore, com cores no que mudou desde o último commit. Arraste para mover, `F2` renomeia e `Delete` apaga |
+| **Arquivos** | O projeto em árvore, com cores no que mudou desde o último commit. Em cima, os botões para criar, enviar, atualizar e fechar as pastas. Arraste para mover, `F2` renomeia e `Delete` apaga. A pasta `.git` só aparece em **Ver a pasta como lista**, na tela de início do projeto |
 | **Buscar** | Um texto em todo o projeto. A seta abre o campo para trocar em um arquivo ou em todos |
 | **Git** | O que mudou, e o commit do que você marcar |
 | **Apps e scripts** | Os apps que rodam nesta pasta, com iniciar, parar e logs, e os scripts do `package.json`, que rodam no terminal |
@@ -206,6 +208,7 @@ A faixa de ícones escolhe o que fica na lateral. Arraste a borda para mudar a l
 | Mover a linha | `Alt` e as setas |
 
 - **Dois arquivos lado a lado**: pelo botão no fim das abas, ou por **Abrir ao lado** no menu de um arquivo da árvore. Precisa de uma tela larga.
+- **O menu ⋯ do arquivo** tem buscar e trocar, formatar, quebrar linhas, versões anteriores e baixar. **Salvar** e **Descartar** aparecem quando há o que salvar.
 - **Ver como fica**: em um Markdown, um `.csv` ou um `.svg`, mostra o resultado ao lado enquanto você digita.
 - **Buscar no projeto** não entra em `node_modules`, `.git`, `vendor`, `dist`, `build` e parecidos, nem em arquivos com mais de 1 MB. O projeto é o repositório do Git ou a pasta do app em volta de onde você está; fora de um, é a pasta aberta.
 - **Ir para a definição** procura pela forma do texto, sem entender o código como o VS Code. Se há vários lugares, mostra a lista.

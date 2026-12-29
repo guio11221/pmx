@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { FileContent, FileMatch, FileSearch } from "@pmx/link.ts";
 import { Icon } from "@/components/Icon.tsx";
-import { iconOf, kindOf } from "@/lib/fileKinds.ts";
 import { replaceIn } from "@/lib/codeSearch.ts";
 import { drafts, joinPath, splitPath } from "@/lib/files.ts";
 import { plural } from "@/lib/format.ts";
 import { fileId } from "@/lib/openFiles.ts";
 import { usePanel } from "@/live/PanelContext.ts";
+import { FileIcon } from "./FileIcon.tsx";
 
 export const OLD_SEARCH = "O PMX deste servidor é de uma versão anterior e ainda não busca arquivos. Atualize-o e rode: pmx link --restart";
 const WAIT_MS = 350;
@@ -113,7 +113,7 @@ export function SearchPanel({ machineId, root, hidden, seed, onPick, onReplaced,
           const { folder, name } = splitPath(joinPath(root, file));
           return (
             <li key={file}>
-              <p title={file}><span className="file-icon" data-kind={kindOf(name)}><Icon name={iconOf(name)} /></span><b>{name}</b><small>{folder === root ? "" : file.slice(0, -name.length - 1)}</small>{replacing && <button type="button" className="link-button" disabled={searching || working} onClick={() => void replace([file])}>Trocar</button>}</p>
+              <p title={file}><FileIcon name={name} /><b>{name}</b><small>{folder === root ? "" : file.slice(0, -name.length - 1)}</small>{replacing && <button type="button" className="link-button" disabled={searching || working} onClick={() => void replace([file])}>Trocar</button>}</p>
               {lines.map((match) => <button key={match.line} type="button" onClick={() => onPick(joinPath(root, file), { line: match.line, column: match.column, length: answer!.query.length })}><span>{match.line}</span><Line match={match} length={answer!.query.length} /></button>)}
             </li>
           );

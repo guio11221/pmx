@@ -7,11 +7,11 @@ import { FileImage } from "./FileImage.tsx";
 
 /** Um arquivo aberto, do jeito que o tipo dele pede. */
 export function FileView(props: EditorProps): ReactNode {
-  const { machine, path, tabs, onDownload } = props;
+  const { machine, path, tabs, status, onDownload } = props;
   const { name } = splitPath(path);
   const image = imageTypeOf(name);
   const document = documentOf(name);
-  if (image) return <FileImage machine={machine} path={path} type={image} tabs={tabs} onDownload={onDownload} />;
+  if (image) return <FileImage machine={machine} path={path} type={image} tabs={tabs} status={status} onDownload={onDownload} />;
   if (document) return <DocumentView machine={machine} path={path} kind={document} tabs={tabs} onDownload={onDownload} />;
   return <FileEditor {...props} />;
 }

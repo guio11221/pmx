@@ -5,11 +5,11 @@ import { Icon } from "@/components/Icon.tsx";
 import { Menu } from "@/components/Menu.tsx";
 import { Waiting } from "@/components/Panel.tsx";
 import { drafts, joinPath, splitPath } from "@/lib/files.ts";
-import { iconOf, kindOf } from "@/lib/fileKinds.ts";
 import { plural } from "@/lib/format.ts";
 import { fileId } from "@/lib/openFiles.ts";
 import { siteOf } from "@/lib/repos.ts";
 import { usePanel } from "@/live/PanelContext.ts";
+import { FileIcon } from "./FileIcon.tsx";
 
 const STATES: Record<GitFile["state"], { letter: string; label: string }> = {
   changed: { letter: "M", label: "Mudou" }, new: { letter: "N", label: "Novo" }, deleted: { letter: "A", label: "Apagado" }, conflict: { letter: "!", label: "Em conflito" },
@@ -122,7 +122,7 @@ export function GitPanel({ machine, status, problem, onReload, onOpen, onChanged
               <li key={file.path} data-state={file.state}>
                 <input type="checkbox" aria-label={`${file.path} no commit`} checked={!left.has(file.path)} onChange={(e) => mark([file.path], e.target.checked)} />
                 <button type="button" className="git-file" disabled={file.state === "deleted"} title={`${file.path} (${label.toLowerCase()})`} onClick={() => onOpen(joinPath(folder, name))}>
-                  <span className="file-icon" data-kind={kindOf(name)}><Icon name={iconOf(name)} /></span><span>{name}</span>{place && <small>{place}</small>}
+                  <FileIcon name={name} /><span>{name}</span>{place && <small>{place}</small>}
                 </button>
                 {file.state !== "conflict" && <button type="button" className="icon-button" disabled={working} aria-label={`Descartar as mudanças de ${name}`} title="Descartar as mudanças" onClick={() => void discard([file])}><Icon name="restart" /></button>}
                 <abbr title={label}>{letter}</abbr>
