@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Facts } from "@/components/Facts.tsx";
+import { copyText } from "@/lib/copy.ts";
 import { dateTime, milliseconds } from "@/lib/format.ts";
 import { appPath, issuePath } from "@/lib/route.ts";
 import { issuesOf, usePanel } from "@/live/PanelContext.ts";
@@ -20,7 +21,7 @@ export function LogDetail({ record, filtering, onAround, onOnly, onHide }: Props
   const { machineId, key, at, context, http, fields, raw, event } = record;
   // Sem a lista de problemas com a pilha aqui, o título é o que liga os dois.
   const issue = issuesOf(issues, record).find((i) => raw.includes(i.title));
-  const copy = () => navigator.clipboard.writeText(raw).then(() => setCopied(true), () => setCopied(false));
+  const copy = () => void copyText(raw).then(setCopied);
   return (
     <div className="log-detail">
       <pre>{raw}</pre>

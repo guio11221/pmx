@@ -66,7 +66,7 @@ export function useAppControls(): AppControls {
         { label: "Configurar", icon: "settings", onSelect: () => inspect(target, "settings") },
         repo && { label: `Sincronizar com o ${siteOf(repo)}`, icon: "sync", onSelect: () => openSync({ machine, repo }) },
         machine.terminal?.enabled && machine.terminal.files && app.cwd !== undefined && { label: "Ver os arquivos", icon: "folder", onSelect: () => { location.hash = filesPath(machine.id, app.cwd!); } },
-        machine.terminal?.enabled && { label: "Abrir terminal na pasta", icon: "terminal", onSelect: () => openTerminal(machine.id, app.key) },
+        machine.terminal?.enabled && { label: "Abrir terminal na pasta", icon: "terminal", onSelect: () => openTerminal(machine.id, { key: app.key }) },
         { label: "Abrir a página do app", icon: "overview", onSelect: () => { location.hash = appPath(machine.id, app.key); } },
         { label: "Zerar reinícios", icon: "check", disabled: old || !app.restarts, onSelect: () => controls.resetRestarts(placed) },
         { label: "Limpar logs", icon: "trash", danger: true, disabled: old, onSelect: () => controls.clearLogs([placed]) },

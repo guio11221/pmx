@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { LinkAction } from "@pmx/link.ts";
 import { TERMINAL_LOCKED, type IssueInfo, type LogTarget, type MachineInfo, type PageMessage, type UserInfo } from "@web/api.ts";
 import { Dialog } from "@/components/Dialog.tsx";
@@ -25,7 +25,6 @@ import { AppsPage } from "@/pages/apps/AppsPage.tsx";
 import { DatabasePage } from "@/pages/databases/DatabasePage.tsx";
 import { DatabasesPage } from "@/pages/databases/DatabasesPage.tsx";
 import { EventsPage } from "@/pages/events/EventsPage.tsx";
-import { FilesPage } from "@/pages/files/FilesPage.tsx";
 import { Inspector } from "@/pages/inspector/Inspector.tsx";
 import { IssuePage } from "@/pages/issues/IssuePage.tsx";
 import { IssuesPage } from "@/pages/issues/IssuesPage.tsx";
@@ -38,6 +37,7 @@ import { ConnectSteps } from "@/pages/servers/ConnectSteps.tsx";
 import { ServerPage } from "@/pages/servers/ServerPage.tsx";
 import { ServersPage } from "@/pages/servers/ServersPage.tsx";
 import { TerminalCenter } from "@/pages/terminal/TerminalCenter.ts";
+import { TerminalDock } from "@/pages/terminal/TerminalDock.tsx";
 import { TerminalPage } from "@/pages/terminal/TerminalPage.tsx";
 import { SyncDialog } from "@/pages/sync/SyncDialog.tsx";
 import { WelcomeGate } from "@/pages/servers/WelcomeGate.tsx";
@@ -45,6 +45,8 @@ import { CommandPalette } from "./CommandPalette.tsx";
 import { Sidebar } from "./Sidebar.tsx";
 import { Topbar } from "./Topbar.tsx";
 
+/** Só é baixada por quem abre os arquivos. */
+const FilesPage = lazy(() => import("@/pages/files/FilesPage.tsx").then((m) => ({ default: m.FilesPage })));
 /** A página é lida do disco e já vem nova, mas o processo do painel só muda quando reinicia. */
 const OLD_PANEL = "O painel foi atualizado, mas ainda não reiniciou, e por isso não conhece este pedido. Reinicie o painel no servidor e recarregue esta página.";
 const FAILURE_MS = 8000;
@@ -92,6 +94,7 @@ export function ControlPanel({ user, onSignedOut }: { user: UserInfo; onSignedOu
   const askFile = useCallback((machineId, request) => askUnlocked((id) => ({ type: "files", id, machineId, request })), [askUnlocked]) as AskFile;
   const askProject: AskProject = useCallback((machineId, request) => askUnlocked((id) => ({ type: "project", id, machineId, request })), [askUnlocked]);
   const askDatabase = useCallback((machineId, request) => askUnlocked((id) => ({ type: "database", id, machineId, request })), [askUnlocked]) as AskDatabase;
+  const [docked, setDocked] = useState(false);
   const [terminals] = useState(() => new TerminalCenter({ tell, ask, listen }));
   const issues = useApi<IssueInfo[]>("/api/issues?status=open", issuesVersion).data ?? NO_ISSUES;
   const bad = machines ? placedApps(machines).filter(({ app }) => statusOf(app).kind === "bad").length : 0;
@@ -127,6 +130,21 @@ export function ControlPanel({ user, onSignedOut }: { user: UserInfo; onSignedOu
     return () => removeEventListener("keydown", onKey);
   }, []);
 
+  const onTerminalPage = route.page === "terminal";
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      // Pela posição: a tecla à esquerda do 1 tem um símbolo diferente em cada teclado.
+      if (!event.ctrlKey || event.altKey || event.shiftKey || event.code !== "Backquote") return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (event.repeat || onTerminalPage || document.querySelector("dialog[open]")) return;
+      if (wide) setDocked((old) => !old);
+      else location.hash = "#/terminal";
+    };
+    addEventListener("keydown", onKey, true);
+    return () => removeEventListener("keydown", onKey, true);
+  }, [wide, onTerminalPage]);
+
   if (!machines) return connected ? null : <main className="sign-in"><p className="problem">Sem conexão com o painel. Tentando de novo…</p></main>;
 
   const close = () => setOverlay(undefined);
@@ -143,7 +161,12 @@ export function ControlPanel({ user, onSignedOut }: { user: UserInfo; onSignedOu
     askProject: (...request) => askProject(...request).finally(changed),
     openNewProject: (machineId) => setCreating({ machineId }),
     openSync: (placed, branches = false) => setSyncing({ placed, branches }),
-    openTerminal: (machineId, key) => { terminals.open(machineId, key); location.hash = "#/terminal"; },
+    openTerminal: (machineId, place) => {
+      terminals.open(machineId, place);
+      // Quem está nos arquivos continua vendo o que editava.
+      if (wide && route.page === "files") setDocked(true);
+      else location.hash = "#/terminal";
+    },
     openConnect: () => setOverlay("connect"),
     inspect: (target, tab = inspected?.tab ?? "summary") => setInspected({ target, tab }),
     confirm: (asked) => new Promise((resolve) => setQuestion({ ...asked, answer: (yes) => { setQuestion(undefined); resolve(yes); } })),
@@ -154,16 +177,18 @@ export function ControlPanel({ user, onSignedOut }: { user: UserInfo; onSignedOu
       else setNotice(`${DONE[method]}: ${keys.length === 1 ? splitKey(keys[0]!).name : plural(keys.length, "app", "apps")}`);
     }),
   };
+  terminals.askPaste = (lines) => state.confirm({ title: `Colar ${lines.length} linhas?`, text: `Neste terminal, cada linha roda assim que é colada. A primeira é: ${lines[0]!.trim().slice(0, 120)}`, button: "Colar e rodar" });
   return (
     <PanelContext value={state}>
       <div className={connected ? "shell" : "shell offline"} data-inspecting={inspected ? "" : undefined}>
         <Sidebar route={route} open={overlay === "menu"} onClose={close} onConnect={() => setOverlay("connect")} />
         <div className="stage">
-          <Topbar wide={wide} onMenu={() => setOverlay("menu")} onSearch={() => setOverlay("search")} onSignOut={signOut} />
+          <Topbar wide={wide} onMenu={() => setOverlay("menu")} onSearch={() => setOverlay("search")} onTerminal={wide && !onTerminalPage ? () => setDocked(!docked) : undefined} docked={docked} onSignOut={signOut} />
           <main>
             {!connected && <p className="problem" role="status">Sem conexão com o painel. Os dados podem estar desatualizados. Tentando de novo…</p>}
             {content()}
           </main>
+          {docked && wide && !onTerminalPage && <TerminalDock center={terminals} onClose={() => setDocked(false)} />}
         </div>
         {inspected && <Inspector target={inspected.target} tab={inspected.tab} log={log} onClose={() => setInspected(undefined)} />}
         {notice && !failure && <div className="toast good" role="status"><Icon name="check" /><p>{notice}</p></div>}
@@ -207,7 +232,7 @@ export function ControlPanel({ user, onSignedOut }: { user: UserInfo; onSignedOu
       case "logs": return <LogsPage targets={targets} log={log} />;
       case "events": return <EventsPage />;
       case "databases": return route.machineId && route.id ? <DatabasePage key={`${route.machineId} ${route.id}`} machineId={route.machineId} id={route.id} /> : <DatabasesPage />;
-      case "files": return <FilesPage machineId={route.machineId} folder={route.folder} file={route.file} />;
+      case "files": return <Suspense><FilesPage machineId={route.machineId} folder={route.folder} file={route.file} /></Suspense>;
       case "terminal": return <TerminalPage center={terminals} />;
       case "alerts": return <AlertsPage />;
       case "account": return <AccountPage onSignOut={signOut} />;

@@ -294,8 +294,8 @@ export type PageMessage =
   | { type: "database"; id: string; machineId: string; request: DatabaseRequest }
   /** Lê ou muda um arquivo da máquina. Pede a senha confirmada, como o terminal. */
   | { type: "files"; id: string; machineId: string; request: FileRequest }
-  /** `terminal`: um UUID escolhido pela página. `key`: abre na pasta deste app. */
-  | { type: "terminal-open"; id: string; machineId: string; terminal: string; cols: number; rows: number; key?: string }
+  /** `terminal`: um UUID escolhido pela página. `key`: abre na pasta deste app. `folder`: nesta pasta. */
+  | { type: "terminal-open"; id: string; machineId: string; terminal: string; cols: number; rows: number; key?: string; folder?: string }
   /** Volta a um terminal que ficou aberto na máquina. */
   | { type: "terminal-attach"; id: string; machineId: string; terminal: string }
   | { type: "terminal-input"; terminal: string; data: string }

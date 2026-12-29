@@ -8,11 +8,14 @@ interface Props {
   wide: boolean;
   onMenu: () => void;
   onSearch: () => void;
+  /** Mostra ou esconde o terminal embaixo. Ausente onde ele não cabe. */
+  onTerminal?: () => void;
+  docked: boolean;
   onSignOut: () => void;
 }
 
 /** A barra de todas as telas: a busca, o que precisa de atenção e a conta. */
-export function Topbar({ wide, onMenu, onSearch, onSignOut }: Props): ReactNode {
+export function Topbar({ wide, onMenu, onSearch, onTerminal, docked, onSignOut }: Props): ReactNode {
   return (
     <header className="topbar">
       {wide ? (
@@ -27,6 +30,7 @@ export function Topbar({ wide, onMenu, onSearch, onSignOut }: Props): ReactNode 
         </>
       )}
       <div className="topbar-end">
+        {onTerminal && <button type="button" className="icon-button" aria-label="Terminal embaixo" title="Terminal (Ctrl e a tecla à esquerda do 1)" aria-pressed={docked} onClick={onTerminal}><Icon name="terminal" /></button>}
         <Pending />
         <UserMenu onSignOut={onSignOut} />
       </div>

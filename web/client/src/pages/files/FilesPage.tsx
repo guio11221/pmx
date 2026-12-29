@@ -8,6 +8,7 @@ import { Menu, type MenuItem } from "@/components/Menu.tsx";
 import { PageHead } from "@/components/PageHead.tsx";
 import { Empty, Panel, Waiting } from "@/components/Panel.tsx";
 import { appFolders, bytes, crumbsOf, downloadFile, drafts, joinPath, sortEntries, splitPath, uploadFile, whyNoFiles, type SortBy } from "@/lib/files.ts";
+import { copyText } from "@/lib/copy.ts";
 import { iconOf, kindOf } from "@/lib/fileKinds.ts";
 import { ago, dateTime, plural, shortKey } from "@/lib/format.ts";
 import { closeTab, dropTabs, fileId, isUnder, moveTabs, openTab, openTabs } from "@/lib/openFiles.ts";
@@ -66,7 +67,7 @@ export function FilesPage({ machineId, folder, file }: { machineId?: string; fol
 }
 
 function Folder({ machine, folder, file }: { machine: MachineInfo; folder: string; file?: string }): ReactNode {
-  const { askFile, confirm, notify, fail } = usePanel();
+  const { askFile, confirm, notify, fail, openTerminal } = usePanel();
   // Uma pasta já vista aparece na hora, e é conferida em seguida.
   const [lists, setLists] = useState<Record<string, FileList>>({});
   const list = lists[folder];
@@ -143,6 +144,8 @@ function Folder({ machine, folder, file }: { machine: MachineInfo; folder: strin
   };
   const onShortcut = useEffectEvent((event: globalThis.KeyboardEvent) => {
     if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+    // No terminal embaixo, as teclas são dele: Ctrl P é o comando anterior.
+    if ((event.target as Element).closest?.(".term-page")) return;
     const key = event.key.toLowerCase();
     const isPick = key === "p" && !event.shiftKey;
     if (!isPick && !(key === "f" && event.shiftKey)) return;
@@ -169,9 +172,7 @@ function Folder({ machine, folder, file }: { machine: MachineInfo; folder: strin
     else location.hash = filesPath(machine.id, here);
   };
   const copyPath = (target: string) => {
-    // Sem https, o navegador não deixa copiar.
-    if (!navigator.clipboard) return fail(`O navegador só copia com https. O caminho é ${target}`);
-    navigator.clipboard.writeText(target).then(() => notify("Caminho copiado"), () => fail("O navegador não deixou copiar."));
+    void copyText(target).then((done) => (done ? notify("Caminho copiado") : fail(`O navegador não deixou copiar. O caminho é ${target}`)));
   };
 
   const download = async (path: string) => {
@@ -240,6 +241,7 @@ function Folder({ machine, folder, file }: { machine: MachineInfo; folder: strin
       kind === "folder" && path !== undefined && { label: "Novo arquivo aqui", icon: "plus", onSelect: () => setNaming({ type: "file", folder: target }) },
       kind === "folder" && path !== undefined && { label: "Nova pasta aqui", icon: "folder", onSelect: () => setNaming({ type: "folder", folder: target }) },
       kind === "file" && { label: "Baixar", icon: "download", disabled: moving !== undefined, onSelect: () => void download(target) },
+      kind === "folder" && { label: "Abrir terminal aqui", icon: "terminal", onSelect: () => openTerminal(machine.id, { folder: target }) },
       { label: "Copiar o caminho", icon: "copy", onSelect: () => copyPath(target) },
       { label: "Renomear", icon: "file", onSelect: () => setNaming({ type: "rename", folder, name }) },
       { label: "Apagar", icon: "trash", danger: true, onSelect: () => void remove(folder, entry) },
@@ -269,6 +271,7 @@ function Folder({ machine, folder, file }: { machine: MachineInfo; folder: strin
         ]} />
         <button type="button" className="icon-button" disabled={!here} aria-label="Abrir um arquivo do projeto" title="Abrir um arquivo do projeto (Ctrl P)" onClick={() => setPicking("here")}><Icon name="file" /></button>
         <button type="button" className="icon-button" disabled={!here} aria-label="Buscar nos arquivos" title="Buscar nos arquivos (Ctrl Shift F)" aria-pressed={search === "open"} onClick={() => setSearch(search === "open" ? "closed" : "open")}><Icon name="search" /></button>
+        <button type="button" className="icon-button" disabled={!here} aria-label="Abrir terminal nesta pasta" title="Abrir terminal nesta pasta" onClick={() => openTerminal(machine.id, { folder: here })}><Icon name="terminal" /></button>
         <button type="button" className="icon-button" aria-label="Atualizar" title="Atualizar" onClick={reload}><Icon name="restart" /></button>
         <button type="button" disabled={!list} aria-label="Nova pasta" onClick={() => setNaming({ type: "folder", folder: here })}><Icon name="folder" /><span>Nova pasta</span></button>
         <button type="button" disabled={!list} aria-label="Novo arquivo" onClick={() => setNaming({ type: "file", folder: here })}><Icon name="plus" /><span>Novo arquivo</span></button>

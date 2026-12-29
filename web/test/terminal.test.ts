@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { after, before, describe, test } from "node:test";
 import { CLI, Sandbox, until } from "../../test/e2e/Sandbox.ts";
 import { TERMINAL_LOCKED, type NewToken } from "../shared/api.ts";
@@ -99,6 +102,22 @@ describe("terminal pelo painel", { skip }, () => {
     await until("shell pronto", () => output(page, id) !== "");
     type(page, "exit\r", id);
     await until("exit fecha", () => hasExited(page, id));
+
+    // Em uma pasta escolhida. Uma que não serve cai na do usuário, sem impedir o terminal.
+    const folder = fs.mkdtempSync(path.join(os.tmpdir(), "pmx-pasta-"));
+    const inFolder = randomUUID();
+    page.send({ type: "terminal-open", id: "pasta", machineId: machine.id, terminal: inFolder, cols: 200, rows: 30, folder });
+    await until("abriu na pasta", () => page.result("pasta") !== undefined);
+    assert.deepEqual(page.result("pasta"), []);
+    await until("shell na pasta", () => output(page, inFolder).includes(path.basename(folder)));
+    page.send({ type: "terminal-close", terminal: inFolder });
+    await until("fechou", () => hasExited(page, inFolder));
+    fs.rmSync(folder, { recursive: true, force: true, maxRetries: 5 });
+    const lost = randomUUID();
+    page.send({ type: "terminal-open", id: "perdida", machineId: machine.id, terminal: lost, cols: 80, rows: 30, folder: "/não/existe" });
+    await until("abriu mesmo assim", () => page.result("perdida") !== undefined);
+    assert.deepEqual(page.result("perdida"), []);
+    page.send({ type: "terminal-close", terminal: lost });
 
     const left = randomUUID();
     assert.deepEqual(await ask(page, "terminal-open", left), []);

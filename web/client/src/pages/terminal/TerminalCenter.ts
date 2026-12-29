@@ -1,13 +1,18 @@
 import { MAX_TERMINAL_INPUT } from "@pmx/link.ts";
 import { TERMINAL_LOCKED, type MachineInfo } from "@web/api.ts";
 import type { Live } from "@/live/useLive.ts";
-import type { Screen } from "./Screen.ts";
+import { isAnswer } from "@/lib/terminal.ts";
+import type { Screen, Shortcut } from "./Screen.ts";
 
 const STORAGE_KEY = "pmx-terminals";
 const FONT_KEY = "pmx-terminal-font";
 const FONT_SIZES = { min: 10, usual: 13, max: 22 };
 /** Avisa de quanto já desenhou de tempos em tempos, e não a cada letra. */
 const READ_STEP = 20_000;
+/** Arrastar a borda muda o tamanho a cada instante, e cada mudança dá trabalho ao servidor. */
+const RESIZE_MS = 80;
+/** Quantos cabem em uma aba. */
+export const MAX_PANES = 4;
 
 /** "waiting": sem conexão com a máquina. "locked": falta confirmar a senha. */
 export type TerminalState = "opening" | "open" | "waiting" | "locked" | "ended";
@@ -17,6 +22,14 @@ export interface TerminalTab {
   machineId: string;
   /** O app em cuja pasta ele abriu. */
   key?: string;
+  /** Ou uma pasta qualquer. */
+  folder?: string;
+  /** Os do mesmo grupo dividem uma aba. */
+  group: string;
+  /** O que a pessoa escolheu. */
+  name?: string;
+  /** Escreveu algo que ninguém viu ainda. */
+  news?: boolean;
   state: TerminalState;
   /** O que o shell diz de si, como "root@servidor: /var/www". */
   title?: string;
@@ -24,8 +37,12 @@ export interface TerminalTab {
   size?: string;
 }
 
+export type Place = Pick<TerminalTab, "key" | "folder">;
+
 interface Snapshot {
   tabs: TerminalTab[];
+  /** O grupo em que o que se digita vai para todos. */
+  together?: string;
   active?: string;
   fontSize: number;
 }
@@ -36,6 +53,7 @@ interface Entry {
   started: boolean;
   screen?: Screen;
   unread: number;
+  resizing?: ReturnType<typeof setTimeout>;
 }
 
 type Connection = Pick<Live, "tell" | "ask" | "listen">;
@@ -47,6 +65,12 @@ export class TerminalCenter {
   private readonly listeners = new Set<() => void>();
   private reachable = new Set<string>();
   private active: string | undefined;
+  private together: string | undefined;
+  /** O último usado de cada grupo. */
+  private readonly lastIn = new Map<string, string>();
+  /** Uma tecla de atalho apertada dentro do terminal. Quem mostra os terminais responde. */
+  onShortcut: (shortcut: Shortcut) => void = () => undefined;
+  askPaste: (lines: string[]) => Promise<boolean> = async () => true;
   private fontSize = Number(localStorage.getItem(FONT_KEY)) || FONT_SIZES.usual;
   private snapshot: Snapshot;
 
@@ -68,7 +92,10 @@ export class TerminalCenter {
     return this.connection.listen((message) => {
       const entry = this.entries.get(message.terminal);
       if (!entry) return;
-      if (message.type === "terminal-data") entry.screen?.write(message.data, message.reset);
+      if (message.type === "terminal-data") {
+        entry.screen?.write(message.data, message.reset);
+        if (!message.reset && !entry.tab.news && entry.tab.group !== this.groupOf(this.active)) this.change(entry, { news: true });
+      }
       else if (message.type === "terminal-locked") this.change(entry, { state: "locked" });
       // Quem digita "exit" quer a aba fechada, como em qualquer terminal.
       else if (message.problem) this.end(entry, message.problem);
@@ -77,16 +104,70 @@ export class TerminalCenter {
   }
 
   /** Abre uma aba. O shell só começa quando ela aparece, já com o tamanho certo. */
-  open(machineId: string, key?: string): void {
+  open(machineId: string, place: Place = {}, group: string = newId(), name?: string): void {
     const id = newId();
-    this.entries.set(id, { tab: { id, machineId, key, state: this.reachable.has(machineId) ? "opening" : "waiting" }, started: false, unread: 0 });
-    this.active = id;
-    this.changed();
+    this.entries.set(id, { tab: { ...place, id, machineId, group, name, state: this.reachable.has(machineId) ? "opening" : "waiting" }, started: false, unread: 0 });
+    this.select(id);
+  }
+
+  /** Outro ao lado deste, no mesmo lugar. */
+  split(id: string): void {
+    const tab = this.entries.get(id)?.tab;
+    if (tab && this.inGroup(tab.group).length < MAX_PANES) this.open(tab.machineId, { key: tab.key, folder: tab.folder }, tab.group);
+  }
+
+  /** No lugar de um que terminou. */
+  again(id: string): void {
+    const tab = this.entries.get(id)?.tab;
+    if (!tab) return;
+    this.open(tab.machineId, { key: tab.key, folder: tab.folder }, tab.group, tab.name);
+    this.forget(id);
   }
 
   select(id: string): void {
     this.active = id;
+    const group = this.groupOf(id);
+    if (group) this.lastIn.set(group, id);
+    for (const { tab } of this.inGroup(group)) tab.news = undefined;
     this.changed();
+  }
+
+  selectGroup(group: string): void {
+    const last = this.lastIn.get(group);
+    const id = last && this.entries.has(last) ? last : this.inGroup(group)[0]?.tab.id;
+    if (!id) return;
+    this.select(id);
+    this.focus(id);
+  }
+
+  /** Vai ao vizinho da mesma aba. */
+  move(step: -1 | 1): void {
+    const ids = this.inGroup(this.groupOf(this.active)).map(({ tab }) => tab.id);
+    const id = ids[(ids.indexOf(this.active!) + step + ids.length) % ids.length];
+    if (id) this.focus(id);
+  }
+
+  rename(id: string, name: string): void {
+    const entry = this.entries.get(id);
+    if (entry) this.change(entry, { name: name || undefined });
+  }
+
+  /** Liga ou desliga digitar em todos os do grupo de uma vez. */
+  typeTogether(group: string | undefined): void {
+    this.together = group;
+    this.changed();
+  }
+
+  screen(id: string): Screen | undefined {
+    return this.entries.get(id)?.screen;
+  }
+
+  private groupOf(id: string | undefined): string | undefined {
+    return id === undefined ? undefined : this.entries.get(id)?.tab.group;
+  }
+
+  private inGroup(group: string | undefined): Entry[] {
+    return [...this.entries.values()].filter(({ tab }) => tab.group === group);
   }
 
   close(id: string): void {
@@ -104,7 +185,7 @@ export class TerminalCenter {
       screen = made;
       screen.show(container);
       observer.observe(container);
-      screen.terminal.focus();
+      if (this.active === id) screen.terminal.focus();
       const entry = this.entries.get(id)!;
       if (entry.started) this.sendSize(entry);
       else this.start(entry);
@@ -174,12 +255,12 @@ export class TerminalCenter {
   }
 
   private start(entry: Entry): void {
-    const { screen, tab: { id, machineId, key, state } } = entry;
+    const { screen, tab: { id, machineId, key, folder, state } } = entry;
     // Sem a tela ainda não se sabe o tamanho: quem a mostrar volta aqui.
     if (state !== "opening" || !screen?.terminal.element) return;
     const { cols, rows } = screen.terminal;
     entry.started = true;
-    void this.connection.ask((ask) => ({ type: "terminal-open", id: ask, machineId, terminal: id, cols, rows, key })).then(({ errors }) => {
+    void this.connection.ask((ask) => ({ type: "terminal-open", id: ask, machineId, terminal: id, cols, rows, key, folder })).then(({ errors }) => {
       if (!this.entries.has(id)) return;
       if (!errors.length) {
         this.change(entry, { state: "open" });
@@ -198,9 +279,16 @@ export class TerminalCenter {
     if (!entry) return undefined;
     return (entry.screen ??= new Screen(this.fontSize, {
       onInput: (data) => {
-        if (entry.tab.state !== "open") return;
-        for (let at = 0; at < data.length; at += MAX_TERMINAL_INPUT) this.connection.tell({ type: "terminal-input", terminal: id, data: data.slice(at, at + MAX_TERMINAL_INPUT) });
+        const { group } = entry.tab;
+        const targets = this.together === group && !isAnswer(data) ? this.inGroup(group) : [entry];
+        for (const { tab } of targets) {
+          if (tab.state !== "open") continue;
+          for (let at = 0; at < data.length; at += MAX_TERMINAL_INPUT) this.connection.tell({ type: "terminal-input", terminal: tab.id, data: data.slice(at, at + MAX_TERMINAL_INPUT) });
+        }
       },
+      onFocus: () => { if (this.active !== id) this.select(id); },
+      onShortcut: (shortcut) => this.onShortcut(shortcut),
+      onRiskyPaste: (lines) => this.askPaste(lines),
       onResize: () => this.sendSize(entry),
       onTitle: (title) => this.change(entry, { title }),
       onRead: (count) => {
@@ -216,7 +304,8 @@ export class TerminalCenter {
     if (!entry.screen?.terminal.element) return;
     const { cols, rows } = entry.screen.terminal;
     this.change(entry, { size: `${cols} × ${rows}` });
-    if (entry.started) this.connection.tell({ type: "terminal-size", terminal: entry.tab.id, cols, rows });
+    clearTimeout(entry.resizing);
+    entry.resizing = setTimeout(() => { if (entry.started && this.entries.has(entry.tab.id)) this.connection.tell({ type: "terminal-size", terminal: entry.tab.id, cols, rows }); }, RESIZE_MS);
   }
 
   private end(entry: Entry, problem: string): void {
@@ -224,12 +313,20 @@ export class TerminalCenter {
   }
 
   private forget(id: string): void {
-    const ids = [...this.entries.keys()];
-    const position = ids.indexOf(id);
+    const group = this.groupOf(id);
+    const besides = this.inGroup(group).map(({ tab }) => tab.id);
+    const all = [...this.entries.keys()];
     this.entries.get(id)?.screen?.dispose();
     this.entries.delete(id);
-    if (this.active === id) this.active = ids[position + 1] ?? ids[position - 1];
-    this.changed();
+    if (besides.length <= 2 && this.together === group) this.together = undefined;
+    if (this.active !== id) return this.changed();
+    // O vizinho da mesma aba ou, sem nenhum, o da aba seguinte.
+    const ids = besides.length > 1 ? besides : all;
+    const next = ids[ids.indexOf(id) + 1] ?? ids[ids.indexOf(id) - 1];
+    this.active = undefined;
+    if (!next) return this.changed();
+    this.select(next);
+    this.focus(next);
   }
 
   private change(entry: Entry, news: Partial<TerminalTab>): void {
@@ -239,21 +336,21 @@ export class TerminalCenter {
 
   private changed(): void {
     this.snapshot = this.read();
-    const saved = [...this.entries.values()].filter(({ started, tab }) => started && tab.state !== "ended").map(({ tab: { id, machineId, key } }) => ({ id, machineId, key }));
+    const saved = [...this.entries.values()].filter(({ started, tab }) => started && tab.state !== "ended").map(({ tab: { id, machineId, key, folder, group, name } }) => ({ id, machineId, key, folder, group, name }));
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
     for (const listener of this.listeners) listener();
   }
 
   private read(): Snapshot {
-    return { tabs: [...this.entries.values()].map(({ tab }) => tab), active: this.active, fontSize: this.fontSize };
+    return { tabs: [...this.entries.values()].map(({ tab }) => tab), active: this.active, together: this.together, fontSize: this.fontSize };
   }
 }
 
 /** Só desta aba do navegador, para recarregar a página não perder o que está rodando. */
-function readSaved(): Array<Pick<TerminalTab, "id" | "machineId" | "key">> {
+function readSaved(): Array<Pick<TerminalTab, "id" | "machineId" | "key" | "folder" | "group" | "name">> {
   try {
     const saved: unknown = JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? "[]");
-    return Array.isArray(saved) ? saved.filter((tab) => typeof tab?.id === "string" && typeof tab.machineId === "string") : [];
+    return Array.isArray(saved) ? saved.filter((tab) => typeof tab?.id === "string" && typeof tab.machineId === "string").map((tab) => ({ ...tab, group: tab.group ?? tab.id })) : [];
   } catch {
     return [];
   }

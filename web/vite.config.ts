@@ -29,7 +29,8 @@ function pdfFiles(): Plugin {
 
 export default defineConfig({
   root: "client",
-  build: { outDir: "../dist", emptyOutDir: true },
+  // O leitor de PDF tem 720 kB, e só é baixado por quem abre um. O aviso fica para o que passar disso.
+  build: { outDir: "../dist", emptyOutDir: true, chunkSizeWarningLimit: 750 },
   plugins: [react(), pdfFiles()],
   // Os mesmos atalhos de client/tsconfig.json.
   resolve: { alias: { "@": from("client", "src"), "@web": from("shared"), "@pmx": from("..", "src", "shared") } },

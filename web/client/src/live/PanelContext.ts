@@ -41,8 +41,8 @@ export interface PanelState {
   openSync: (repo: PlacedRepo, branches?: boolean) => void;
   /** Fica com uma atualização que deu problema. */
   dismissRelease: (id: string) => void;
-  /** Abre um terminal no servidor e vai até ele. Com `key`, na pasta deste app. */
-  openTerminal: (machineId: string, key?: string) => void;
+  /** Abre um terminal no servidor e vai até ele. Com um lugar, na pasta deste app ou nesta pasta. */
+  openTerminal: (machineId: string, place?: { key?: string; folder?: string }) => void;
   /** Abre a janela que conecta um servidor novo. */
   openConnect: () => void;
   /** Muda quando alguém faz algo por esta página. */
