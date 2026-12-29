@@ -25,17 +25,20 @@ test("VS Code: o comando abre a mesma pasta, sem nada que o terminal interprete"
   assert.doesNotMatch(editorCommand("vscode", "loja", '/srv/$(x)`"%PATH%')!.slice(19, -1), /[$`"]/);
 });
 
-test("VS Code: o palpite do endereço", () => {
-  assert.equal(guessSsh("root", "192.168.0.5", 1), "root@192.168.0.5");
-  assert.equal(guessSsh("root", "192.168.0.5", 2), "root@");
-  assert.equal(guessSsh("PC\\ana", "localhost", 1), "ana@");
-  assert.equal(guessSsh(undefined, "localhost", 1), "");
+test("VS Code: o endereço vem do IP com que o servidor se conectou", () => {
+  assert.equal(guessSsh("root", "192.168.0.5", "localhost"), "root@192.168.0.5");
+  assert.equal(guessSsh("root", "192.168.0.5", "painel.loja.com"), "root@192.168.0.5");
+  // Junto do painel, vale o endereço com que a pessoa abriu o painel.
+  assert.equal(guessSsh("root", "127.0.0.1", "192.168.0.9"), "root@192.168.0.9");
+  for (const [ip, host] of [["::1", "localhost"], ["fe80::1", "192.168.0.9"], [undefined, "192.168.0.9"]] as const) assert.equal(guessSsh("PC\\ana", ip, host), "ana@");
+  assert.equal(guessSsh(undefined, undefined, "localhost"), "");
 });
 
 test("VS Code: reconhece o projeto que está no próprio computador", () => {
-  assert.equal(seemsLocal("D:\\apps\\loja", true, "192.168.0.5", 3), true);
-  assert.equal(seemsLocal("/srv/loja", true, "192.168.0.5", 1), false);
-  assert.equal(seemsLocal("D:\\apps\\loja", false, "localhost", 1), false);
-  assert.equal(seemsLocal("/home/ana/loja", false, "localhost", 1), true);
-  assert.equal(seemsLocal("/srv/loja", false, "192.168.0.5", 1), false);
+  assert.equal(seemsLocal("D:\\apps\\loja", true, "192.168.0.7", "192.168.0.5"), true);
+  assert.equal(seemsLocal("D:\\apps\\loja", false, "127.0.0.1", "localhost"), false);
+  assert.equal(seemsLocal("/srv/loja", true, "127.0.0.1", "localhost"), false);
+  assert.equal(seemsLocal("/home/ana/loja", false, "127.0.0.1", "localhost"), true);
+  assert.equal(seemsLocal("/srv/loja", false, "192.168.0.7", "localhost"), false);
+  assert.equal(seemsLocal("/srv/loja", false, "127.0.0.1", "192.168.0.5"), false);
 });

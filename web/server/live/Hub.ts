@@ -27,6 +27,8 @@ const ACTIONS: LinkAction[] = ["start", "stop", "restart"];
 
 interface Agent {
   socket: WebSocket;
+  /** De onde ela se conectou. */
+  ip: string;
   machine: Machine;
   daemon: boolean;
   now: number;
@@ -145,7 +147,7 @@ export class Hub {
         const message = JSON.parse(content) as AgentMessage;
         if (agent) return this.onAgentMessage(agent, message);
         clearTimeout(timeout);
-        agent = await this.welcome(socket, message);
+        agent = await this.welcome(socket, ip, message);
         if (agent) identified();
       }).catch((e) => {
         this.log.error(e);
@@ -213,7 +215,7 @@ export class Hub {
     for (const { socket } of [...this.agents.values(), ...this.pages]) socket.close(1001);
   }
 
-  private async welcome(socket: WebSocket, message: AgentMessage): Promise<Agent | undefined> {
+  private async welcome(socket: WebSocket, ip: string, message: AgentMessage): Promise<Agent | undefined> {
     if (message.type !== "hello" || typeof message.token !== "string") return void socket.close(CLOSE_CODES.badToken);
     if (message.protocol !== LINK_PROTOCOL) return void socket.close(CLOSE_CODES.badProtocol);
     const found = await this.db.machine.findUnique({ where: { tokenHash: hashSecret(message.token) } });
@@ -225,7 +227,7 @@ export class Hub {
     if (socket.readyState !== socket.OPEN) return undefined;
 
     this.agents.get(machine.id)?.socket.close(CLOSE_CODES.replaced);
-    const agent: Agent = { socket, machine, daemon: false, now: Date.now(), apps: [], events: [], pending: new Map(), alive: true };
+    const agent: Agent = { socket, ip: ip.replace(/^::ffff:/i, ""), machine, daemon: false, now: Date.now(), apps: [], events: [], pending: new Map(), alive: true };
     this.agents.set(machine.id, agent);
     send<PanelMessage>(socket, { type: "welcome", machine: machine.name });
     this.updateWatches();
@@ -639,6 +641,7 @@ function toInfo(machine: Machine, agent: Agent | undefined, overLimits: OverLimi
     id: machine.id,
     name: machine.name,
     hostname: machine.hostname ?? undefined,
+    ip: agent?.ip,
     version: machine.version ?? undefined,
     createdAt: machine.createdAt.getTime(),
     lastSeenAt: machine.lastSeenAt?.getTime(),

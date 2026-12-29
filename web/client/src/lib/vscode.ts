@@ -53,16 +53,19 @@ export function editorCommand(editor: EditorId, address: string, folder: string)
   return `${EDITORS[editor].command} --folder-uri "${address === LOCAL ? "file://" : `vscode-remote://${remoteOf(ssh!)}`}${toUrlPath(folder)}"`;
 }
 
-/** O começo do endereço, para a pessoa completar. Com um servidor só, o painel costuma estar nele. O nome da máquina não serve: fora dela, quase nunca é encontrado. */
-export function guessSsh(user: string | undefined, panelHost: string, machines: number): string {
+/** O endereço que a pessoa confere antes de abrir. O nome da máquina não serve: fora dela, quase nunca é encontrado. */
+export function guessSsh(user: string | undefined, ip: string | undefined, panelHost: string): string {
   // No Windows, o usuário vem como MAQUINA\nome.
   const name = user?.split("\\").at(-1);
-  return `${name ? `${name}@` : ""}${machines === 1 && !isLoopback(panelHost) ? panelHost : ""}`;
+  // Um servidor que se conecta por dentro está junto do painel, e quem abriu o painel sabe chegar nele.
+  const found = !ip ? "" : isLoopback(ip) ? panelHost : ip;
+  const host = isLoopback(found) || !parseSsh(found) ? "" : found;
+  return `${name ? `${name}@` : ""}${host}`;
 }
-export const isLoopback = (host: string): boolean => /^(localhost|127\.[\d.]+|\[::1\])$/.test(host);
+const isLoopback = (host: string): boolean => /^(localhost|127\.[\d.]+|::1|\[::1\])$/.test(host);
 
 /** Se o projeto parece estar no computador de quem olha. Um Windows visto de um Windows quase sempre é ele mesmo, e raramente aceita SSH. */
-export function seemsLocal(folder: string, windows: boolean, panelHost: string, machines: number): boolean {
+export function seemsLocal(folder: string, windows: boolean, ip: string | undefined, panelHost: string): boolean {
   if (/^[a-z]:/i.test(folder)) return windows;
-  return !windows && machines === 1 && isLoopback(panelHost);
+  return !windows && ip !== undefined && isLoopback(ip) && isLoopback(panelHost);
 }

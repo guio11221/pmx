@@ -237,7 +237,7 @@ Precisa do PMX desta versão no servidor. Em um mais antigo, atualize e rode `pm
 
 Em um projeto, o botão **Abrir no VS Code**, no topo, abre a mesma pasta no editor do seu computador, com as suas extensões. Também abre só o arquivo atual, na mesma linha. Funciona com o VS Code, o VS Code Insiders e o Cursor.
 
-Na primeira vez, o painel pede o endereço SSH do servidor, o mesmo do comando `ssh`, como `root@192.168.0.10`. Use o IP, ou um nome que o seu computador encontre. O usuário já vem preenchido: confira antes de abrir. É preciso ter:
+Na primeira vez, o painel pede o endereço SSH do servidor, o mesmo do comando `ssh`, como `root@192.168.0.10`. O campo já vem preenchido, com o usuário do PMX e o IP de onde o servidor se conectou ao painel. Confira antes de abrir: se há um proxy ou outra rede no meio, o IP pode ser o dele. Se precisar trocar, use um IP ou um nome que o seu computador encontre. É preciso ter:
 
 - o SSH liberado no servidor, com acesso a partir do seu computador;
 - a extensão **Remote - SSH** instalada no editor.

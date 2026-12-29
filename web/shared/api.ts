@@ -51,6 +51,8 @@ export interface MachineInfo {
   id: string;
   name: string;
   hostname?: string;
+  /** O IP de onde ela se conectou ao painel. Ausente com a máquina desconectada. */
+  ip?: string;
   version?: string;
   createdAt: number;
   lastSeenAt?: number;
