@@ -28,7 +28,7 @@ export function Sidebar({ route, open, onClose, onSearch, onConnect, onSignOut }
   const wide = useMedia("(min-width: 861px)");
   const folded = saved && wide;
   const [tip, setTip] = useState<{ text: string; top: number }>();
-  const page = route.page === "issue" ? "issues" : route.page === "server" ? "servers" : route.page;
+  const page = route.page === "issue" ? "issues" : route.page;
 
   useEffect(() => {
     if (!wide) return;
@@ -54,6 +54,8 @@ export function Sidebar({ route, open, onClose, onSearch, onConnect, onSignOut }
       {open && <button type="button" className="sidebar-shade" aria-label="Fechar o menu" onClick={onClose} />}
       <nav className={open ? "sidebar open" : "sidebar"} data-folded={folded || undefined} aria-label="Menu" onPointerOver={showTip} onPointerLeave={hideTip} onFocus={showTip} onBlur={hideTip} onClick={hideTip}>
         <header><a href="#/servers" className="home" aria-label="PMX, processos">{folded ? <LogoMark /> : <Logo />}</a>{wide && !folded && <Pending />}</header>
+        {/* Na borda, no mesmo lugar com o menu aberto ou recolhido. */}
+        {wide && <button type="button" className="fold-button" title={folded ? "Abrir o menu (Ctrl B)" : "Recolher o menu (Ctrl B)"} aria-label={folded ? "Abrir o menu" : "Recolher o menu"} aria-expanded={!folded} onClick={() => setFolded(!saved)}><Icon name="chevron" /></button>}
         {wide && <button type="button" className="search-button" data-name="Buscar (Ctrl K)" aria-label="Buscar app ou tela" onClick={onSearch}><Icon name="search" />{!folded && <><span>Buscar</span><kbd>Ctrl K</kbd></>}</button>}
         <div className="sidebar-scroll" onScroll={hideTip}>
           {MENU_GROUPS.map(({ title, items }) => (
@@ -77,7 +79,6 @@ export function Sidebar({ route, open, onClose, onSearch, onConnect, onSignOut }
           <footer>
             {folded && <Pending />}
             <UserMenu onSignOut={onSignOut} />
-            <button type="button" className="icon-button" data-name="Abrir o menu (Ctrl B)" title={folded ? undefined : "Recolher o menu (Ctrl B)"} aria-label={folded ? "Abrir o menu" : "Recolher o menu"} aria-expanded={!folded} onClick={() => setFolded(!saved)}><Icon name="sidebar" /></button>
           </footer>
         )}
         {folded && tip && <div className="nav-tip" style={{ top: tip.top }} aria-hidden="true">{tip.text}</div>}
