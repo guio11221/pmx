@@ -37,7 +37,7 @@ export interface TerminalTab {
   size?: string;
 }
 
-export type Place = Pick<TerminalTab, "key" | "folder">;
+export type Place = Pick<TerminalTab, "key" | "folder"> & { command?: string };
 
 interface Snapshot {
   tabs: TerminalTab[];
@@ -51,6 +51,8 @@ interface Entry {
   tab: TerminalTab;
   /** Já existe um shell na máquina. */
   started: boolean;
+  /** Roda assim que o shell abre. */
+  command?: string;
   screen?: Screen;
   unread: number;
   resizing?: ReturnType<typeof setTimeout>;
@@ -104,9 +106,9 @@ export class TerminalCenter {
   }
 
   /** Abre uma aba. O shell só começa quando ela aparece, já com o tamanho certo. */
-  open(machineId: string, place: Place = {}, group: string = newId(), name?: string): void {
+  open(machineId: string, { command, ...place }: Place = {}, group: string = newId(), name?: string): void {
     const id = newId();
-    this.entries.set(id, { tab: { ...place, id, machineId, group, name, state: this.reachable.has(machineId) ? "opening" : "waiting" }, started: false, unread: 0 });
+    this.entries.set(id, { tab: { ...place, id, machineId, group, name, state: this.reachable.has(machineId) ? "opening" : "waiting" }, started: false, command, unread: 0 });
     this.select(id);
   }
 
@@ -264,6 +266,8 @@ export class TerminalCenter {
       if (!this.entries.has(id)) return;
       if (!errors.length) {
         this.change(entry, { state: "open" });
+        if (entry.command) this.connection.tell({ type: "terminal-input", terminal: id, data: `${entry.command}\r` });
+        entry.command = undefined;
         return this.sendSize(entry); // A janela pode ter mudado enquanto abria.
       }
       entry.started = false;

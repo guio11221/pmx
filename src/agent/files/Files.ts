@@ -2,14 +2,16 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { MAX_EDIT_BYTES, FILE_PART_BYTES, type FileContent, type FileEntry, type FileList, type FileRequest, type FileSearchRequest } from "../../shared/link.ts";
+import { MAX_EDIT_BYTES, FILE_PART_BYTES, type FileContent, type FileEntry, type FileList, type FileRequest, type FileSearchRequest, type GitRequest } from "../../shared/link.ts";
 import { BackupStore } from "./BackupStore.ts";
+import { GitFiles } from "./GitFiles.ts";
 import { assertRemovable, realOf } from "./protect.ts";
 import { findFiles, searchFiles } from "./search.ts";
 
-/** Percorrem muitos arquivos, então não podem parar o agente enquanto trabalham. */
-type SeekRequest = FileSearchRequest | (FileRequest & { type: "find" });
-const isSeek = (request: FileRequest): request is SeekRequest => request.type === "find" || request.type === "search";
+/** Percorrem muitos arquivos ou esperam o Git, então não podem parar o agente enquanto trabalham. */
+type SlowRequest = FileSearchRequest | GitRequest | (FileRequest & { type: "find" });
+const isGit = (request: FileRequest): request is GitRequest => request.type.startsWith("git-");
+const isSlow = (request: FileRequest): request is SlowRequest => request.type === "find" || request.type === "search" || isGit(request);
 const NOT_ENABLED = "O acesso aos arquivos não foi liberado neste servidor. Rode nele: pmx link --terminal";
 
 const MAX_ENTRIES = 3000;
@@ -30,6 +32,7 @@ export class Files {
   private readonly enabled: boolean;
   private readonly appFolders: () => string[];
   private readonly backups = new BackupStore();
+  private readonly git = new GitFiles(this.backups);
   private searches = 0;
   private readonly uploads = new Map<string, Upload>();
 
@@ -40,10 +43,14 @@ export class Files {
   }
 
   async answer(request: FileRequest): Promise<{ errors: string[]; output?: string }> {
-    if (!isSeek(request)) return this.handle(request);
+    if (!isSlow(request)) return this.handle(request);
     if (!this.enabled) return { errors: [NOT_ENABLED] };
     try {
       const root = absolute(request.path);
+      if (isGit(request)) {
+        const result = await this.git.run({ ...request, path: root });
+        return { errors: [], output: result === undefined ? undefined : JSON.stringify(result) };
+      }
       if (request.type === "find") return { errors: [], output: JSON.stringify(await findFiles(root)) };
       // Uma busca nova encerra a que ainda corre: quem digita só quer a última.
       const turn = ++this.searches;
@@ -54,7 +61,7 @@ export class Files {
   }
 
   /** Devolve o que o pedido lê, em JSON. */
-  handle(request: Exclude<FileRequest, SeekRequest>): { errors: string[]; output?: string } {
+  handle(request: Exclude<FileRequest, SlowRequest>): { errors: string[]; output?: string } {
     if (!this.enabled) return { errors: [NOT_ENABLED] };
     try {
       const result = this.run(request);
@@ -69,7 +76,7 @@ export class Files {
     for (const file of [...this.uploads.keys()]) this.dropUpload(file);
   }
 
-  private run(request: Exclude<FileRequest, SeekRequest>): unknown {
+  private run(request: Exclude<FileRequest, SlowRequest>): unknown {
     const target = absolute(request.path);
     switch (request.type) {
       case "list": return list(target);
@@ -79,6 +86,8 @@ export class Files {
       case "read-backup": return decode(this.backups.read(realOf(target), request.at));
       case "create-folder": return void fs.mkdirSync(target);
       case "rename": return this.rename(target, request.name);
+      case "move": return this.move(target, path.join(absolute(request.folder), path.basename(target)));
+      case "copy": return copy(target, request.name);
       case "delete": return this.remove(target);
       case "download": return readPart(target, request.offset);
       case "upload": return this.upload(target, request);
@@ -112,9 +121,13 @@ export class Files {
   }
 
   private rename(from: string, name: string): void {
-    if (!name || name === "." || name === ".." || /[/\\]/.test(name)) throw new Error("O nome não pode ter barras.");
+    this.move(from, beside(from, name));
+  }
+
+  private move(from: string, to: string): void {
     assertRemovable(from, this.appFolders());
-    const to = path.join(path.dirname(from), name);
+    const inside = path.relative(from, to);
+    if (inside && !inside.startsWith("..") && !path.isAbsolute(inside)) throw new Error("Uma pasta não pode ir para dentro dela mesma.");
     // No Windows, mudar só as maiúsculas acha o próprio arquivo.
     if (fs.existsSync(to) && to.toLowerCase() !== from.toLowerCase()) throw new Error("Já existe algo com esse nome.");
     fs.renameSync(from, to);
@@ -166,6 +179,17 @@ export class Files {
     this.uploads.delete(file);
     fs.rmSync(upload.temp, { force: true });
   }
+}
+
+/** Um nome novo na mesma pasta. */
+function beside(file: string, name: string): string {
+  if (!name || name === "." || name === ".." || /[/\\]/.test(name)) throw new Error("O nome não pode ter barras.");
+  return path.join(path.dirname(file), name);
+}
+
+function copy(file: string, name: string): void {
+  if (!fs.statSync(file).isFile()) throw new Error("Só dá para duplicar arquivos.");
+  fs.copyFileSync(file, beside(file, name), fs.constants.COPYFILE_EXCL);
 }
 
 function absolute(target: string): string {
@@ -225,6 +249,7 @@ const PROBLEMS: Record<string, string> = {
   ENOTDIR: "Isto não é uma pasta.",
   EISDIR: "Isto é uma pasta, e não um arquivo.",
   ENOSPC: "O disco do servidor está cheio.",
+  EXDEV: "A outra pasta fica em outro disco. Mova pelo terminal.",
   EROFS: "Este disco só permite leitura.",
 };
 const explain = (e: NodeJS.ErrnoException): string => (e.code && PROBLEMS[e.code]) || e.message;

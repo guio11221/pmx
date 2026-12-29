@@ -11,7 +11,7 @@ const ACTIONS: Record<string, string> = {
   start: "iniciou", stop: "parou", restart: "reiniciou", action: "executou a ação", profile: "coletou um perfil", settings: "mudou as configurações",
   reset: "zerou os reinícios", "kill-process": "encerrou um processo", "clear-logs": "limpou os logs", "delete-log": "apagou o arquivo de log", "set-log-limits": "mudou quanto guardar dos logs",
   terminal: "abriu um terminal",
-  "file-write": "gravou o arquivo", "file-create-folder": "criou a pasta", "file-rename": "renomeou", "file-delete": "apagou", "file-download": "baixou o arquivo", "file-upload": "enviou o arquivo",
+  "file-write": "gravou o arquivo", "file-create-folder": "criou a pasta", "file-rename": "renomeou", "file-move": "moveu", "file-copy": "duplicou", "file-git-commit": "fez o commit", "file-git-discard": "descartou as mudanças de", "file-delete": "apagou", "file-download": "baixou o arquivo", "file-upload": "enviou o arquivo",
   "database-backup": "fez um backup do banco", "database-restore": "restaurou o banco", "database-cancel": "interrompeu o banco", "database-delete-backup": "apagou um backup", "database-schedule": "mudou o backup automático", "database-end-connection": "encerrou uma consulta",
   sync: "sincronizou o projeto", switch: "trocou de ramo", "project-clone": "baixou o projeto", "project-install": "criou o projeto", "project-remove": "removeu o projeto", undo: "voltou à versão anterior", forget: "apagou a senha guardada do repositório",
 };

@@ -24,6 +24,10 @@ const look = EditorView.theme({
   ".cm-searchMatch.cm-searchMatch-selected": { background: tone("--wait", 65) },
   ".cm-foldGutter .cm-gutterElement": { width: "16px", color: "var(--ink-2)", cursor: "pointer" },
   ".cm-foldPlaceholder": { margin: "0 4px", padding: "0 6px", border: "0", background: "var(--raised)", color: "var(--ink-2)" },
+  ".cm-git .cm-gutterElement": { width: "3px" },
+  ".cm-git .cm-git-added": { background: "var(--good)" },
+  ".cm-git .cm-git-changed": { background: "var(--link)" },
+  ".cm-git .cm-git-deleted": { boxShadow: "inset 0 3px var(--bad)" },
   ".cm-specialChar": { color: "var(--bad)" },
 
   ".cm-panels": { background: "var(--well)", color: "var(--ink)", fontFamily: "var(--sans)" },
@@ -54,7 +58,8 @@ const look = EditorView.theme({
   "&.cm-merge-b .cm-changedLineGutter, .cm-changedLineGutter": { background: "var(--good)" },
   "&.cm-merge-b .cm-deletedLineGutter, .cm-deletedLineGutter": { background: "var(--bad)" },
   ".cm-collapsedLines": { padding: "4px 12px", background: "var(--well)", backgroundImage: "none", color: "var(--link)", fontFamily: "var(--sans)", fontSize: "12.5px" },
-  ".revert": { padding: "1px 9px", border: "1px solid var(--rule-strong)", borderRadius: "5px", background: "var(--panel)", color: "var(--ink)", font: "600 12px/18px var(--sans)", cursor: "pointer" },
+  // O tema da biblioteca pinta o texto de branco.
+  ".cm-deletedChunk .cm-chunkButtons .revert, .revert": { padding: "1px 9px", border: "1px solid var(--rule-strong)", borderRadius: "5px", background: "var(--panel) !important", color: "var(--ink) !important", font: "600 12px/18px var(--sans)", cursor: "pointer" },
   ".revert:hover": { background: "var(--raised)" },
 });
 

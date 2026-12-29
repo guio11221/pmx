@@ -413,6 +413,7 @@ export class Hub {
     const agent = this.agentOf(page, machineId);
     if (!agent) return failed("A máquina está desconectada.");
     if (!agent.terminal?.files) return failed(OLD_AGENT);
+    if (!agent.terminal.ide && NEEDS_IDE.test(request.type)) return failed(OLD_AGENT);
     // O agente confere de novo: é ele quem manda no que pode acontecer lá.
     if (!agent.terminal.enabled) return failed("O acesso aos arquivos não foi liberado neste servidor. Rode nele: pmx link --terminal");
     if (!this.terminals.use(page)) return failed(TERMINAL_LOCKED);
@@ -554,6 +555,7 @@ export class Hub {
 
 /** Consultas, que não mudam nada. */
 const READ_ONLY: Array<LinkManage["type"]> = ["log-files", "search-logs", "read-log", "log-limits"];
+const NEEDS_IDE = /^(git-|move$|copy$)/;
 const NEEDS_LOGS: Array<LinkManage["type"]> = ["log-limits", "set-log-limits", "delete-log"];
 const SETTING_NAMES: Record<keyof AppSettings, string> = { autorestart: "reinício automático", metrics: "métricas", port: "porta", health: "saúde", maxMemory: "limite de memória", restartAt: "reinício diário" };
 
@@ -596,8 +598,14 @@ function describeFile(request: FileRequest, { errors }: Result): string | undefi
     case "find":
     case "search":
     case "backups":
+    case "git-status":
+    case "git-original":
     case "read-backup": return undefined;
+    case "copy":
     case "rename": return `${request.path} para ${request.name}`;
+    case "move": return `${request.path} para ${request.folder}`;
+    case "git-discard": return `${request.files.slice(0, 5).join(", ")}${request.files.length > 5 ? ` e mais ${request.files.length - 5}` : ""} em ${request.path}`;
+    case "git-commit": return `${request.message.split("\n")[0]} (${request.path})`;
     case "download": return request.offset === 0 ? request.path : undefined;
     case "upload": return request.last || errors.length ? request.path : undefined;
     default: return request.path;
