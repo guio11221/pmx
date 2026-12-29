@@ -37,7 +37,7 @@ input[type="checkbox"] { min-height: 0; width: 16px; height: 16px; margin: 0; ac
 .segmented button:focus-visible { outline-offset: -2px; }
 
 .menu { display: inline-flex; }
-.menu-list { position: fixed; z-index: 15; display: grid; min-width: 210px; max-width: min(320px, 100vw - 16px); padding: 5px; border: 1px solid var(--rule-strong); border-radius: 6px; background: var(--panel); box-shadow: var(--shadow); }
+.menu-list { position: fixed; inset: auto; display: grid; margin: 0; min-width: 210px; max-width: min(320px, 100vw - 16px); padding: 5px; border: 1px solid var(--rule-strong); border-radius: 6px; background: var(--panel); box-shadow: var(--shadow); }
 .menu-list button { justify-content: flex-start; gap: 11px; min-height: 32px; padding: 4px 10px; border: 0; background: none; font-weight: 400; }
 .menu-list button:hover:enabled, .menu-list button:focus-visible { outline: 0; background: var(--raised); }
 .menu-list .icon { width: 15px; height: 15px; color: var(--ink-2); }
