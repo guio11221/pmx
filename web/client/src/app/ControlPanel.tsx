@@ -7,7 +7,8 @@ import { UnlockDialog } from "@/components/UnlockDialog.tsx";
 import { api } from "@/lib/api.ts";
 import { statusOf } from "@/lib/appStatus.ts";
 import type { AskDatabase } from "@/lib/databases.ts";
-import { drafts, type AskFile } from "@/lib/files.ts";
+import type { AskFile } from "@/lib/files.ts";
+import { clearFiles } from "@/lib/openFiles.ts";
 import type { AskProject } from "@/lib/projects.ts";
 import type { PlacedRepo } from "@/lib/repos.ts";
 import { useRoute } from "@/lib/route.ts";
@@ -118,7 +119,7 @@ export function ControlPanel({ user, onSignedOut }: { user: UserInfo; onSignedOu
   }, [bad]);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "k") return;
+      if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.key.toLowerCase() !== "k") return;
       event.preventDefault();
       setOverlay((old) => (old === "search" ? undefined : old === "connect" ? old : "search"));
     };
@@ -130,7 +131,7 @@ export function ControlPanel({ user, onSignedOut }: { user: UserInfo; onSignedOu
 
   const close = () => setOverlay(undefined);
   const changed = () => setActivityVersion((n) => n + 1);
-  const signOut = () => void api("POST", "/api/logout").then(() => { terminals.clear(); drafts.clear(); onSignedOut(); }, (e: Error) => setFailure(e.message));
+  const signOut = () => void api("POST", "/api/logout").then(() => { terminals.clear(); clearFiles(); onSignedOut(); }, (e: Error) => setFailure(e.message));
   const state: PanelState = {
     user, machines, issues, issuesVersion, activityVersion, busy, fail: setFailure, notify: setNotice,
     run: (...request) => run(...request).finally(changed),

@@ -57,3 +57,34 @@ test("projeto novo: sugere a pasta ao lado dos outros", async () => {
   assert.equal(suggestFolder(at("/loja"), "site"), "/site");
   assert.equal(suggestFolder(at(), "loja"), "~/loja");
 });
+
+test("arquivos: ordena com as pastas antes", async () => {
+  const { sortEntries } = await import("../src/lib/files.ts");
+  const entry = (name: string, kind: "file" | "folder", bytes: number, changedAt: number) => ({ name, kind, bytes, changedAt });
+  const all = [entry("b10", "file", 5, 1), entry("z", "folder", 0, 9), entry("b2", "file", 9, 3), entry("a", "folder", 4096, 2)];
+  const names = (...order: Parameters<typeof sortEntries> extends [unknown, ...infer R] ? R : never) => sortEntries(all, ...order).map((e) => e.name).join(" ");
+  assert.deepEqual([names(), names("name", true), names("bytes", true), names("changedAt", true)], ["a z b2 b10", "z a b10 b2", "a z b2 b10", "z a b2 b10"]);
+});
+
+test("arquivos: o tipo pelo nome e o recuo do texto", async () => {
+  const { imageTypeOf, indentOf, kindOf } = await import("../src/lib/fileKinds.ts");
+  assert.deepEqual([".env", ".eslintrc.js", "package.json", "main.ts", "Dockerfile", "a.PNG", "x.tar.gz", "LICENSE", "nada"].map(kindOf), ["config", "code", "config", "code", "config", "image", "archive", "text", "other"]);
+  assert.deepEqual([imageTypeOf("a.PNG"), imageTypeOf("a.svg")], ["image/png", undefined]);
+  assert.deepEqual([indentOf("a\n  b\n    c"), indentOf("a\n    b\n        c"), indentOf("a\n\tb"), indentOf("")], ["  ", "    ", "\t", "  "]);
+});
+
+test("arquivos: as abas e o que não foi salvo seguem o arquivo renomeado", async () => {
+  const { drafts } = await import("../src/lib/files.ts");
+  const { clearFiles, closeTab, dropTabs, fileId, hasTab, moveTabs, openTab, openTabs } = await import("../src/lib/openFiles.ts");
+  for (const path of ["/srv/a/x.ts", "/srv/a/y.ts", "/srv/ab/z.ts", "/srv/a/x.ts"]) openTab("1", path);
+  drafts.set(fileId("1", "/srv/a/x.ts"), { text: "novo", version: "v" });
+  moveTabs("1", "/srv/a", "/srv/c");
+  assert.deepEqual(openTabs("1"), ["/srv/c/x.ts", "/srv/c/y.ts", "/srv/ab/z.ts"]);
+  assert.equal(drafts.get(fileId("1", "/srv/c/x.ts"))?.text, "novo");
+  assert.ok(!drafts.has(fileId("1", "/srv/a/x.ts")) && hasTab(fileId("1", "/srv/c/x.ts")) && !hasTab(fileId("2", "/srv/c/x.ts")));
+  assert.equal(closeTab("1", "/srv/c/y.ts"), "/srv/ab/z.ts");
+  dropTabs("1", "/srv/c");
+  assert.deepEqual([openTabs("1"), drafts.size], [["/srv/ab/z.ts"], 0]);
+  assert.equal(closeTab("1", "/srv/ab/z.ts"), undefined);
+  clearFiles();
+});

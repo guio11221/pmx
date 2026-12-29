@@ -38,8 +38,13 @@ export function crumbsOf(path: string): Array<{ name: string; path: string }> {
 }
 
 const ORDER = { folder: 0, file: 1, other: 2 };
-export const sortEntries = (entries: FileEntry[]): FileEntry[] =>
-  [...entries].sort((a, b) => ORDER[a.kind] - ORDER[b.kind] || a.name.localeCompare(b.name, "pt-BR", { numeric: true, sensitivity: "base" }));
+export type SortBy = "name" | "bytes" | "changedAt";
+/** As pastas vêm sempre antes. O tamanho delas não é medido, então por tamanho elas ficam pelo nome. */
+export function sortEntries(entries: FileEntry[], by: SortBy = "name", down = false): FileEntry[] {
+  const byName = (a: FileEntry, b: FileEntry) => a.name.localeCompare(b.name, "pt-BR", { numeric: true, sensitivity: "base" });
+  const compare = (a: FileEntry, b: FileEntry) => (by === "name" ? byName(a, b) : by === "bytes" && a.kind === "folder" ? 0 : a[by] - b[by]);
+  return [...entries].sort((a, b) => ORDER[a.kind] - ORDER[b.kind] || compare(a, b) * (down ? -1 : 1) || byName(a, b));
+}
 
 export function bytes(value: number): string {
   if (value < 1024) return `${value} B`;
@@ -63,19 +68,24 @@ export function whyNoFiles({ online, terminal }: MachineInfo): { text: string; c
   return undefined;
 }
 
-/** Baixa em partes e entrega ao navegador. `onProgress` vai de 0 a 1. */
-export async function downloadFile(ask: AskFile, machineId: string, path: string, onProgress: (share: number) => void, name = splitPath(path).name): Promise<void> {
+/** Traz o arquivo inteiro, em partes. `onProgress` vai de 0 a 1. */
+export async function readWhole(ask: AskFile, machineId: string, path: string, onProgress: (share: number) => void, max = MAX_DOWNLOAD): Promise<BlobPart[]> {
   const parts: BlobPart[] = [];
   let offset = 0;
   while (true) {
     const part = await ask<{ data: string; bytes: number }>(machineId, { type: "download", path, offset });
-    if (part.bytes > MAX_DOWNLOAD) throw new Error("O arquivo tem mais de 1 GB. Copie-o por fora do painel.");
+    if (part.bytes > max) throw new Error(max < MAX_DOWNLOAD ? `O arquivo tem mais de ${bytes(max)}. Baixe-o para ver.` : "O arquivo tem mais de 1 GB. Copie-o por fora do painel.");
     const data = Uint8Array.from(atob(part.data), (c) => c.charCodeAt(0));
     parts.push(data);
     offset += data.length;
     onProgress(part.bytes ? Math.min(1, offset / part.bytes) : 1);
-    if (!data.length || offset >= part.bytes) break;
+    if (!data.length || offset >= part.bytes) return parts;
   }
+}
+
+/** Baixa e entrega ao navegador. */
+export async function downloadFile(ask: AskFile, machineId: string, path: string, onProgress: (share: number) => void, name = splitPath(path).name): Promise<void> {
+  const parts = await readWhole(ask, machineId, path, onProgress);
   const link = document.createElement("a");
   link.href = URL.createObjectURL(new Blob(parts));
   link.download = name;
@@ -94,10 +104,12 @@ export async function uploadFile(ask: AskFile, machineId: string, path: string, 
   } while (offset < file.size);
 }
 
-function toBase64(part: Blob): Promise<string> {
+const toBase64 = async (part: Blob): Promise<string> => (await readDataUrl(part)).split(",")[1] ?? "";
+
+export function readDataUrl(part: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result).split(",")[1] ?? "");
+    reader.onload = () => resolve(String(reader.result));
     reader.onerror = () => reject(new Error("O navegador não conseguiu ler o arquivo. Ele pode ter mudado de lugar."));
     reader.readAsDataURL(part);
   });
