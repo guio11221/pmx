@@ -82,7 +82,12 @@ Para e inicia de novo, relendo o `pmx.json`. Sem alvo, vale para o projeto da pa
 pmx delete <alvo...>
 ```
 
-Para e tira do cadastro. Os logs não são apagados. Apps que vêm de um `pmx.json` só podem ser removidos no arquivo, ou removendo o projeto inteiro.
+Para e tira do cadastro. Os logs não são apagados.
+
+- **Um app**: `pmx delete 3` ou `pmx delete loja/api`. Os outros apps do projeto continuam rodando. Se ele vem de um `pmx.json`, o bloco dele também é apagado do arquivo.
+- **Um projeto**: `pmx delete loja` para e remove **todos** os apps dele. O `pmx.json` não é apagado.
+
+Se o `pmx.json` está no git, faça o commit da mudança, ou o app pode voltar em uma atualização.
 
 ## pmx list
 

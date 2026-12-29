@@ -114,13 +114,29 @@ export class ProjectRepository {
     this.save(this.list().filter((p) => p.name !== name));
   }
 
-  removeApps(keys: string[]): void {
-    const projects = this.list();
-    for (const key of keys) {
-      const names = splitKey(key);
-      projects.find((p) => p.name === names.project)?.apps.delete(names.app);
+  /** Tira os apps de onde estão configurados e devolve os pmx.json que mudaram. */
+  removeApps(keys: string[]): string[] {
+    let projects = this.list();
+    const files: string[] = [];
+    for (const project of [...projects]) {
+      const gone = keys.map(splitKey).filter((k) => k.project === project.name && project.apps.has(k.app)).map((k) => k.app);
+      if (!gone.length) continue;
+      for (const app of gone) project.apps.delete(app);
+      if (!project.fromFile) continue;
+      if (!project.apps.size) {
+        // Sem nenhum app, o arquivo seria inválido: sai o cadastro, e o arquivo fica como está.
+        projects = projects.filter((p) => p !== project);
+        continue;
+      }
+      const file = new JsonFile(path.join(project.path, PROJECT_FILE));
+      const raw = file.read() as { apps: Record<string, unknown> };
+      // Direto no JSON lido, para guardar a ordem e os campos que o PMX não conhece.
+      for (const name of Object.keys(raw.apps)) if (gone.includes(parseName(name))) delete raw.apps[name];
+      file.write(raw);
+      files.push(file.path);
     }
     this.save(projects);
+    return files;
   }
 
   private parseProject(rawName: string, raw: unknown): Project {
