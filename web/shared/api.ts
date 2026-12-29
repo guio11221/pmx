@@ -65,8 +65,31 @@ export interface MachineInfo {
   overLimits: OverLimit[];
   /** As pastas dos apps que têm um repositório remoto. Vazia com um PMX antigo. */
   repos: LinkRepo[];
+  /** A última atualização de cada pasta. */
+  releases: ReleaseInfo[];
   /** Ausente com a máquina desconectada, ou com um PMX antigo. */
   terminal?: LinkTerminal;
+}
+
+/** Por quanto tempo os apps são acompanhados depois de uma atualização. */
+export const RELEASE_WATCH_MS = 10 * 60_000;
+
+/** "dismissed": a pessoa ficou com ela mesmo assim, ou não deu para acompanhar até o fim. */
+export type ReleaseStatus = "watching" | "good" | "bad" | "dismissed";
+
+/** Uma atualização feita pelo painel. */
+export interface ReleaseInfo {
+  id: string;
+  root: string;
+  apps: string[];
+  /** Pelo relógio da máquina. */
+  at: number;
+  undoneAt?: number;
+  from: { id: string; title: string };
+  to: { id: string; title: string };
+  status: ReleaseStatus;
+  /** O que piorou, um por linha. */
+  reasons: string[];
 }
 
 /** "memory" em MB, "latency" é o p95 em ms, e "errors", os erros somados no período. */
@@ -117,6 +140,7 @@ export interface History {
   stepMs: number;
   points: HistoryPoint[];
   events: AppEvent[];
+  releases: ReleaseInfo[];
 }
 
 export interface MachineHistoryPoint {
@@ -223,6 +247,8 @@ export interface AlertSettings {
   offline: boolean;
   /** Há commits novos no repositório de um projeto. */
   outdated: boolean;
+  /** Os apps pioraram depois de uma atualização. */
+  release: boolean;
   offlineSeconds: number;
 }
 

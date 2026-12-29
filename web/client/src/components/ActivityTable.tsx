@@ -11,7 +11,7 @@ const ACTIONS: Record<string, string> = {
   start: "iniciou", stop: "parou", restart: "reiniciou", action: "executou a ação", profile: "coletou um perfil", settings: "mudou as configurações",
   reset: "zerou os reinícios", "kill-process": "encerrou um processo", "clear-logs": "limpou os logs",
   terminal: "abriu um terminal",
-  sync: "sincronizou o projeto", forget: "apagou a senha guardada do repositório",
+  sync: "sincronizou o projeto", undo: "voltou à versão anterior", forget: "apagou a senha guardada do repositório",
 };
 const PROFILES: Record<string, string> = { cpu: "CPU", memory: "memória" };
 

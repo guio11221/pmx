@@ -1,5 +1,5 @@
 import type { LinkRepo, SyncOptions } from "@pmx/link.ts";
-import type { MachineInfo } from "@web/api.ts";
+import type { MachineInfo, ReleaseInfo } from "@web/api.ts";
 import { plural, splitKey } from "./format.ts";
 
 /** Um repositório e a máquina onde ele está. */
@@ -9,7 +9,7 @@ export interface PlacedRepo {
 }
 
 /** O que a pessoa precisa saber primeiro. "blocked": o Git nem consegue usar a pasta. */
-export type RepoState = "syncing" | "login" | "blocked" | "diverged" | "behind" | "unfinished" | "ahead" | "checking" | "synced";
+export type RepoState = "syncing" | "login" | "blocked" | "diverged" | "behind" | "unfinished" | "worse" | "held" | "watching" | "ahead" | "checking" | "synced";
 
 export const placedRepos = (machines: MachineInfo[]): PlacedRepo[] => machines.flatMap((machine) => machine.repos.map((repo) => ({ machine, repo })));
 export const repoId = ({ machine, repo }: PlacedRepo): string => `${machine.id} ${repo.root}`;
@@ -23,29 +23,43 @@ export function siteOf(repo: LinkRepo): string {
   return URL.canParse(repo.url) && /^https?:/.test(repo.url) ? new URL(repo.url).host : "repositório";
 }
 
-export function stateOf(repo: LinkRepo): RepoState {
+/** A atualização que está no ar agora. Ausente se já foi desfeita, ou se a pasta mudou por fora do painel. */
+export const releaseOf = ({ machine, repo }: PlacedRepo): ReleaseInfo | undefined =>
+  machine.releases.find((r) => r.root === repo.root && r.at === repo.release?.at && repo.release.undoneAt === undefined);
+/** Dá para voltar, ou para terminar uma volta que parou no meio. */
+export const canUndo = ({ release }: LinkRepo): boolean => release !== undefined && (release.undoneAt === undefined || !release.done);
+
+/** Sem `release`, não diz se os apps pioraram depois da atualização. */
+export function stateOf(repo: LinkRepo, release?: ReleaseInfo): RepoState {
   if (repo.sync && !repo.sync.finishedAt) return "syncing";
   if (repo.problem?.kind === "auth") return "login";
   if (repo.problem?.kind === "other") return "blocked";
+  if (repo.unfinished && repo.release?.undoneAt) return "unfinished";
+  if (release?.status === "bad") return "worse";
   if (repo.behind && repo.ahead) return "diverged";
+  if (repo.behind && repo.release?.held) return "held";
   if (repo.behind) return "behind";
   if (repo.unfinished) return "unfinished";
   if (repo.ahead) return "ahead";
+  if (release?.status === "watching") return "watching";
   return repo.checkedAt || repo.problem ? "synced" : "checking";
 }
 
 /** Sem rede não é um aviso: a máquina tenta de novo sozinha. */
-export const needsSync = (repo: LinkRepo): boolean => !["synced", "checking"].includes(stateOf(repo));
+export const needsSync = (placed: PlacedRepo): boolean => !["synced", "checking", "held", "watching"].includes(stateOf(placed.repo, releaseOf(placed)));
 
-export function describeRepo(repo: LinkRepo): string {
+export function describeRepo(repo: LinkRepo, release?: ReleaseInfo): string {
   const site = siteOf(repo);
-  switch (stateOf(repo)) {
-    case "syncing": return repo.sync?.question ? "O Git está esperando uma resposta sua" : `Sincronizando com o ${site}…`;
+  switch (stateOf(repo, release)) {
+    case "syncing": return repo.sync?.question ? "O Git está esperando uma resposta sua" : repo.sync?.undo ? "Voltando para a versão anterior…" : `Sincronizando com o ${site}…`;
     case "login": return `O ${site} pediu acesso. Abra para conectar`;
     case "blocked": return repo.problem!.text.split("\n")[0]!;
     case "diverged": return `${plural(repo.behind, "commit novo", "commits novos")} no ${site} e ${plural(repo.ahead, "commit", "commits")} só neste servidor`;
     case "behind": return `${plural(repo.behind, "commit novo", "commits novos")} no ${site}`;
-    case "unfinished": return "O código foi baixado, mas falta terminar a atualização";
+    case "unfinished": return repo.release?.undoneAt ? "A volta para a versão anterior parou no meio" : "O código foi baixado, mas falta terminar a atualização";
+    case "worse": return `Piorou depois da atualização: ${release!.reasons.join("; ")}`;
+    case "watching": return `Atualizado para ${release!.to.id}. Acompanhando os apps por 10 minutos`;
+    case "held": return `Na versão anterior, ${repo.release!.from.id}. A ${repo.release!.to.id} ficou de fora`;
     case "ahead": return `${plural(repo.ahead, "commit", "commits")} só neste servidor, fora do ${site}`;
     case "checking": return `Conferindo com o ${site}…`;
     case "synced": return repo.problem ? `Não deu para conferir agora: ${repo.problem.text}` : `Em dia com o ${site}`;

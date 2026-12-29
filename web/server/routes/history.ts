@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import type { AppEvent } from "../../../src/shared/protocol.ts";
 import type { History, HistoryRange, MachineHistory } from "../../shared/api.ts";
 import type { Database } from "../database.ts";
+import { toInfo } from "../live/ReleaseWatcher.ts";
 
 const MINUTE = 60;
 /** Período e tamanho de cada ponto, em segundos: nunca mais de 360 pontos no gráfico. */
@@ -25,11 +26,11 @@ export function historyRoutes(app: FastifyInstance, db: Database): void {
       const { period, step } = RANGES[range];
       const to = Date.now();
       const from = new Date(to - period * 1000);
-      const result: History = { from: from.getTime(), to, stepMs: step * 1000, points: [], events: [] };
+      const result: History = { from: from.getTime(), to, stepMs: step * 1000, points: [], events: [], releases: [] };
       const found = await db.app.findFirst({ where: { key, machineId: request.params.id, machine: { userId: request.session!.user.id } } });
       if (!found) return result;
 
-      const [rows, events] = await Promise.all([
+      const [rows, events, releases] = await Promise.all([
         db.$queryRaw<Array<{ at: Date; cpuAverage: number; cpuMax: number; memoryMax: bigint; heapMax: bigint | null; loopDelayMax: number | null; perMinute: number | null; p95Max: number | null }>>`
           SELECT date_bin(make_interval(secs => ${step}::int), "at", 'epoch'::timestamptz) AS "at",
                  avg("cpuAverage") AS "cpuAverage", max("cpuMax") AS "cpuMax", max("memoryMax") AS "memoryMax",
@@ -37,12 +38,14 @@ export function historyRoutes(app: FastifyInstance, db: Database): void {
           FROM "Metric" WHERE "appId" = ${found.id}::uuid AND "at" >= ${from}
           GROUP BY 1 ORDER BY 1`,
         db.event.findMany({ where: { appId: found.id, at: { gte: from } }, orderBy: { at: "desc" }, take: MAX_EVENTS }),
+        db.release.findMany({ where: { machineId: request.params.id, apps: { has: key }, OR: [{ at: { gte: from } }, { undoneAt: { gte: from } }] }, orderBy: { at: "asc" } }),
       ]);
       result.points = rows.map((r) => ({
         at: r.at.getTime(), cpuAverage: r.cpuAverage, cpuMax: r.cpuMax, memoryMax: Number(r.memoryMax),
         heapMax: r.heapMax === null ? undefined : Number(r.heapMax), loopDelayMax: r.loopDelayMax ?? undefined, perMinute: r.perMinute ?? undefined, p95Max: r.p95Max ?? undefined,
       }));
       result.events = events.reverse().map((e) => ({ app: key, at: e.at.getTime(), type: e.type as AppEvent["type"], detail: e.detail ?? undefined }));
+      result.releases = releases.map(toInfo);
       return result;
     },
   );

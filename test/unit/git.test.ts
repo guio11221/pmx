@@ -151,6 +151,59 @@ describe("git: sincronização", () => {
     assert.deepEqual([fixed.sync!.problem, fixed.unfinished, restarted], [undefined, false, [["loja/api"]]]);
   });
 
+  const undo = async (stash = false) => {
+    assert.deepEqual(await watcher.handle(local, { type: "undo", stash }), []);
+    await until("fim da volta", () => view()?.sync?.undo === true && view()!.sync!.finishedAt !== undefined);
+    return view()!;
+  };
+
+  test("volta para a versão anterior com as mesmas etapas, e lembra disso depois de reiniciar", async () => {
+    const before = await git(local, "rev-parse", "HEAD");
+    await publish("v.txt", "2", "versão ruim");
+    const updated = await sync();
+    assert.deepEqual([updated.release!.to.title, updated.release!.done, updated.release!.undoneAt], ["versão ruim", true, undefined]);
+    watcher = new RepoWatcher(async (keys) => { restarted.push(keys); return []; }, () => {});
+    await until("o agente novo", () => view()?.release !== undefined && view()?.checkedAt !== undefined);
+    const back = await undo();
+    assert.deepEqual(steps(back), [`git reset --keep ${updated.release!.from.id}: done`, "npm run build: done", "pmx restart loja/api: done"]);
+    assert.equal(await git(local, "rev-parse", "HEAD"), before);
+    assert.deepEqual([back.behind, back.release!.held, back.unfinished, restarted.length], [1, true, false, 2]);
+    assert.match((await watcher.handle(local, { type: "undo", stash: false }))[0]!, /versão anterior/);
+    await publish("v.txt", "3", "conserto");
+    await watcher.handle(local, { type: "check" });
+    assert.deepEqual([view()!.behind, view()!.release!.held], [2, false], "commits novos voltam a ser notícia");
+    assert.equal((await sync()).release!.to.title, "conserto");
+  });
+
+  test("na volta, não apaga alterações nem commits feitos no servidor", async () => {
+    await publish("w.txt", "1", "arquivo");
+    await publish("w.txt", "2", "muda o arquivo");
+    await sync();
+    await git(local, "reset", "-q", "--hard", "HEAD~1");
+    await watcher.handle(local, { type: "check" });
+    assert.equal(view()!.release, undefined, "o código mudou por fora");
+    await sync();
+    write(local, "w.txt", "mudei aqui");
+    assert.match((await undo()).sync!.problem!.text, /alterações sem commit/);
+    assert.equal(fs.readFileSync(path.join(local, "w.txt"), "utf8"), "mudei aqui");
+    assert.equal((await undo(true)).sync!.problem, undefined);
+    assert.equal(fs.readFileSync(path.join(local, "w.txt"), "utf8"), "1");
+    await git(local, "stash", "drop");
+    await sync();
+    await commit(local, "x.txt", "1", "feito aqui");
+    await undo();
+    assert.match(view()!.sync!.problem!.text, /A pasta mudou/);
+    assert.equal(await git(local, "log", "-1", "--format=%s"), "feito aqui");
+  });
+
+  test("uma atualização que quebrou no build também volta", async () => {
+    await publish("build.js", `process.exit(1);`, "quebra o build");
+    assert.equal((await sync()).unfinished, true);
+    const back = await undo();
+    assert.deepEqual([back.sync!.problem, back.unfinished, restarted], [undefined, false, [["loja/api"]]]);
+    await publish("build.js", `require("fs").writeFileSync("pronto.txt", "1"); console.log("compilado");`, "conserta");
+  });
+
   test("instala as dependências só quando elas mudam", async () => {
     await publish("package.json", JSON.stringify({ name: "loja", version: "1.0.1", scripts: { build: "node build.js" } }), "versão");
     assert.ok(steps(await sync({ build: false, restart: false })).includes("npm install: done"));

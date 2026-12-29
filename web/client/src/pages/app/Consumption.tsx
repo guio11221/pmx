@@ -36,7 +36,8 @@ function LiveCharts({ app, machine }: PlacedApp): ReactNode {
   const events = machine.events.filter((e) => e.app === app.key);
   const cpuPeak = Math.max(app.cpuPercent, ...app.samples.map((s) => s.cpuPercent));
   const limit = app.maxMemoryBytes;
-  const common = { span: liveSpan(machine), events, formatTime: clock, startLabel: STARTS.live };
+  const releases = machine.releases.filter((r) => r.apps.includes(app.key));
+  const common = { span: liveSpan(machine), events, releases, formatTime: clock, startLabel: STARTS.live };
   return (
     <div className="two">
       <Chart {...common} title="CPU" current={percent(app.cpuPercent)} note={`pico ${percent(cpuPeak)}`} max={usage.cpuMax} format={percent} points={usage.cpu} />
@@ -58,7 +59,7 @@ function HistoryCharts({ app, history, range }: { app: LinkApp; history: History
   const memoryPeak = Math.max(...points.map((p) => p.memoryMax));
   const average = points.reduce((sum, p) => sum + p.cpuAverage, 0) / points.length;
   const limit = app.maxMemoryBytes;
-  const common = { span, events: history.events, formatTime: dateTime, startLabel: STARTS[range] };
+  const common = { span, events: history.events, releases: history.releases, formatTime: dateTime, startLabel: STARTS[range] };
   /** Só aparece se o app mandou essa medida no período. */
   const extra = (title: string, read: (p: HistoryPoint) => number | undefined, format: (n: number) => string, min: number) => {
     const own = points.flatMap((p) => { const value = read(p); return value === undefined ? [] : [{ at: p.at, value }]; });

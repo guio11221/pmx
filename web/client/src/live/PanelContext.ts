@@ -31,6 +31,8 @@ export interface PanelState {
   askRepo: (repo: PlacedRepo, request: RepoRequest) => Promise<RunResult>;
   /** Abre a janela que compara e sincroniza um projeto com o GitHub. */
   openSync: (repo: PlacedRepo) => void;
+  /** Fica com uma atualização que deu problema. */
+  dismissRelease: (id: string) => void;
   /** Abre um terminal no servidor e vai até ele. Com `key`, na pasta deste app. */
   openTerminal: (machineId: string, key?: string) => void;
   /** Abre a janela que conecta um servidor novo. */

@@ -14,6 +14,7 @@ import { IssueStore } from "./live/IssueStore.ts";
 import { LimitWatcher } from "./live/LimitWatcher.ts";
 import { Notifier } from "./live/Notifier.ts";
 import { Recorder } from "./live/Recorder.ts";
+import { ReleaseWatcher } from "./live/ReleaseWatcher.ts";
 import { UptimeStore } from "./live/UptimeStore.ts";
 import { activityRoutes } from "./routes/activity.ts";
 import { alertRoutes } from "./routes/alerts.ts";
@@ -23,6 +24,7 @@ import { hourRoutes } from "./routes/hours.ts";
 import { issueRoutes } from "./routes/issues.ts";
 import { limitRoutes } from "./routes/limits.ts";
 import { machineRoutes } from "./routes/machines.ts";
+import { releaseRoutes } from "./routes/releases.ts";
 import { uptimeRoutes } from "./routes/uptime.ts";
 
 /** A página já compilada pelo Vite. */
@@ -38,7 +40,8 @@ export async function createServer(config: Config, logger: FastifyServerOptions[
   const notifier = new Notifier(db, (e) => app.log.warn(e));
   const uptime = new UptimeStore(db, recorder, (e) => app.log.error(e));
   const limits = new LimitWatcher(db);
-  const hub = new Hub(db, sessions, { recorder, issues: new IssueStore(db, recorder), uptime, limits, notifier }, app.log);
+  const releases = new ReleaseWatcher(db);
+  const hub = new Hub(db, sessions, { recorder, issues: new IssueStore(db, recorder), uptime, limits, releases, notifier }, app.log);
   app.addHook("preClose", async () => hub.close());
   app.addHook("onClose", async () => {
     await uptime.close();
@@ -61,6 +64,7 @@ export async function createServer(config: Config, logger: FastifyServerOptions[
   activityRoutes(app, db);
   alertRoutes(app, db, notifier);
   limitRoutes(app, db, limits);
+  releaseRoutes(app, releases, hub);
   app.get("/agent", { websocket: true }, (socket) => hub.addAgent(socket));
   app.get("/live", { websocket: true }, (socket, request) => hub.addPage(socket, request.session!));
   if (fs.existsSync(PAGE_DIR)) await app.register(fastifyStatic, { root: PAGE_DIR });

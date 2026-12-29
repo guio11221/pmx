@@ -144,6 +144,23 @@ Clique em **Sincronizar** para ver os commits e escolher o que fazer. O servidor
 
 Se todos os apps rodarem em modo de desenvolvimento, como `npm run dev`, **Compilar** vem desmarcado.
 
+### Voltar à versão anterior
+
+Depois de sincronizar, o painel acompanha os apps do projeto por 10 minutos e compara com o último dia. Ele avisa quando:
+
+- um app cai, não inicia ou para de responder mais do que o normal dele;
+- os logs têm pelo menos 5 erros e mais de 3 vezes o normal.
+
+O projeto fica com **Resolver**, e a janela oferece **Voltar à versão anterior** ou **Ficar com esta versão**. Dá para voltar mesmo sem aviso, em **Ver detalhes** na página do projeto.
+
+A volta roda `git reset --keep` e repete as etapas da atualização: dependências, build e reinício. Os commits tirados continuam no GitHub, e o projeto só volta a pedir para sincronizar quando chegar outro.
+
+- **O banco de dados não volta.** Se a atualização mudou tabelas, confira se a versão anterior funciona com elas.
+- **Só a última atualização** feita pelo painel pode ser desfeita. Se alguém mudar os commits da pasta por fora, a opção some.
+- **Arquivos alterados no servidor** não são apagados. Se atrapalharem, marque **Guardar antes**.
+
+Os gráficos do app marcam cada atualização e cada volta com uma linha azul tracejada.
+
 ### Acesso e senhas
 
 O PMX roda o Git como você faria no terminal do servidor, com o usuário que iniciou o PMX. Valem as chaves SSH e os logins que esse usuário já tem.
@@ -208,7 +225,7 @@ A medição começa quando o painel é atualizado para esta versão. Uma queda d
 
 Em **Avisos**, cole o endereço de um webhook do Slack ou do Discord e use **Salvar e testar**. Outros endereços recebem um JSON com a mensagem em `text` e `content`.
 
-O mesmo aviso não se repete em menos de 5 minutos. **Projeto desatualizado** avisa de commits que chegam com o servidor conectado.
+O mesmo aviso não se repete em menos de 5 minutos. **Projeto desatualizado** avisa de commits que chegam com o servidor conectado. **Atualização com problema** avisa quando os apps [pioram depois de sincronizar](#voltar-à-versão-anterior).
 
 ### Limites de consumo
 
@@ -241,6 +258,7 @@ A conta é feita a cada minuto e recomeça se o painel reiniciar.
 | O resto do log | Só o dos apps abertos na página, e o que você buscar ou baixar | Não |
 | Configurações do app, como porta e limite de memória | Sim | Não |
 | Pasta, ramo, endereço do repositório e os últimos commits de cada projeto | Sim | Não |
+| Cada atualização feita pelo painel: pasta, apps, os dois commits e o que piorou | Sim | 30 dias |
 | Senha ou token do Git | Só passa por ele | Não |
 | O que se digita e aparece no terminal | Só passa por ele | Não |
 | O que cada pessoa fez pelo painel | – | 30 dias |

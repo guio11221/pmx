@@ -61,6 +61,7 @@ model Machine {
   lastApps   Json            @default("[]")
   apps       App[]
   activity   Activity[]
+  releases   Release[]
   usage      MachineMetric[]
   limits     LimitRule[]
 
@@ -200,6 +201,32 @@ model IssueHour {
   @@index([at])
 }
 
+/// Uma atualização feita pelo painel, e como os apps ficaram depois dela.
+model Release {
+  id        String    @id @default(uuid()) @db.Uuid
+  machineId String    @db.Uuid
+  machine   Machine   @relation(fields: [machineId], references: [id], onDelete: Cascade)
+  /// A pasta do repositório, e os apps que rodavam nela.
+  root      String
+  apps      String[]
+  fromId    String
+  fromTitle String
+  toId      String
+  toTitle   String
+  /// Pelo relógio da máquina, como os eventos.
+  at        DateTime  @db.Timestamptz(3)
+  undoneAt  DateTime? @db.Timestamptz(3)
+  /// "watching", "good", "bad" ou "dismissed".
+  status    String
+  /// Erros nos logs desde a atualização.
+  errors    Int       @default(0)
+  /// O que piorou.
+  reasons   String[]  @default([])
+
+  @@unique([machineId, root, at])
+  @@index([at])
+}
+
 /// O que avisar, e para onde.
 model Alerts {
   userId         String  @id @db.Uuid
@@ -211,6 +238,7 @@ model Alerts {
   issue          Boolean @default(true)
   offline        Boolean @default(true)
   outdated       Boolean @default(true)
+  release        Boolean @default(true)
   offlineSeconds Int     @default(120)
 }
 

@@ -7,7 +7,7 @@ import type { Hub, Stores } from "../live/Hub.ts";
 
 const params = { type: "object", properties: { id: { type: "string", format: "uuid" } } };
 
-export function machineRoutes(app: FastifyInstance, db: Database, hub: Hub, { recorder, uptime, limits, notifier }: Omit<Stores, "issues">, publicUrl: string): void {
+export function machineRoutes(app: FastifyInstance, db: Database, hub: Hub, { recorder, uptime, limits, notifier }: Omit<Stores, "issues" | "releases">, publicUrl: string): void {
   const newToken = (): { token: string; tokenHash: string } => {
     const token = `pmx_${randomSecret()}`;
     return { token, tokenHash: hashSecret(token) };

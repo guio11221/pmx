@@ -141,9 +141,24 @@ export interface RepoSync {
   finishedAt?: number;
   /** Só busca as novidades, para depois a pessoa ver o que vai mudar. */
   fetchOnly: boolean;
+  /** Está voltando para a versão anterior. */
+  undo?: boolean;
   steps: SyncStep[];
   question?: RepoQuestion;
   problem?: RepoProblem;
+}
+
+/** A última atualização feita pelo painel, enquanto a pasta continuar nela. */
+export interface RepoRelease {
+  from: LinkCommit;
+  to: LinkCommit;
+  /** Quando os apps passaram a rodar a versão nova. */
+  at: number;
+  undoneAt?: number;
+  /** Todas as etapas deram certo. */
+  done: boolean;
+  /** O que há para baixar é só o que a pessoa já tirou ao voltar. */
+  held: boolean;
 }
 
 /** Uma pasta com Git, ligada a um repositório remoto, onde roda pelo menos um app. */
@@ -169,9 +184,10 @@ export interface LinkRepo {
   user: string;
   /** Há uma senha guardada nesta máquina para ele. */
   savedAnswers: boolean;
-  /** Algum app tem o script "build". */
   /** Os commits foram baixados, mas uma etapa depois disso falhou. */
   unfinished: boolean;
+  /** Ausente em um PMX antigo, ou se a pasta mudou por fora do painel. */
+  release?: RepoRelease;
   sync?: RepoSync;
 }
 
@@ -197,7 +213,9 @@ export type RepoRequest =
   /** Esquece as respostas guardadas. */
   | { type: "forget" }
   /** Responde assim que começa. O andamento vai no `sync` do repositório. */
-  | { type: "sync"; options: SyncOptions };
+  | { type: "sync"; options: SyncOptions }
+  /** Volta para a versão de antes da última atualização. Só para um repositório com `release`. */
+  | { type: "undo"; stash: boolean };
 
 /** O terminal da máquina pelo painel. */
 export interface LinkTerminal {
