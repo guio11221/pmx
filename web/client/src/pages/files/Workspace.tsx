@@ -66,7 +66,7 @@ function AsideHead({ path, onClose }: { path: string; onClose: () => void }): Re
 }
 
 /** Um projeto aberto para trabalhar: os arquivos, a busca, o Git e os apps de um lado, e o código do outro. */
-export function Workspace({ machine, folder, file }: { machine: MachineInfo; folder: string; file?: string }): ReactNode {
+export function Workspace({ machine, folder, file, at }: { machine: MachineInfo; folder: string; file?: string; at?: string }): ReactNode {
   const { askFile: ask, confirm, notify, fail, openTerminal, inspect } = usePanel();
   const { restart } = useAppControls();
   const hasIde = machine.terminal?.ide === true;
@@ -146,6 +146,11 @@ export function Workspace({ machine, folder, file }: { machine: MachineInfo; fol
     // Ao abrir aqui o que estava ao lado, os dois trocam de lugar.
     return () => { last.current = path; };
   }, [machine.id, path]);
+  // Um link com a linha, como o de um erro do log.
+  useEffect(() => {
+    const [line, column] = (at ?? "").split(":").map(Number);
+    if (path && line) setJump({ path, line, column: column || undefined });
+  }, [path, at]);
   const last = useRef<string>(undefined);
   useEffect(() => {
     if (!path || aside !== path) return;

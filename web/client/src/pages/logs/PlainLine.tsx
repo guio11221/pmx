@@ -1,4 +1,5 @@
 import { memo, type ReactNode } from "react";
+import { CodeText } from "@/components/CodeText.tsx";
 import { Highlight } from "@/components/Highlight.tsx";
 import { clock } from "@/lib/format.ts";
 import { LogDetail } from "./LogDetail.tsx";
@@ -25,7 +26,7 @@ export const PlainLine = memo(function PlainLine({ record, app, terms, open, mar
           {event && !app && "[PMX] "}
           {terms.length ? <Highlight text={first} terms={terms} /> : <Colored text={first} record={record} />}
           {group && <Times count={group.ids.length} />}
-          {more.length > 0 && <span className="plain-more">{"\n"}<Highlight text={more.join("\n")} terms={terms} /></span>}
+          {more.length > 0 && <span className="plain-more">{"\n"}{open && !terms.length ? <CodeText text={more.join("\n")} target={record} /> : <Highlight text={more.join("\n")} terms={terms} />}</span>}
         </pre>
       </div>
       {open && <LogDetail textShown record={record} filtering={filtering} onAround={onAround} onOnly={onOnly} onHide={onHide} />}

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import type { LinkManage, LogChunk, LogFileInfo, LogMatch, LogSearch } from "@pmx/link.ts";
 import type { LogTarget } from "@web/api.ts";
+import { CodeText } from "@/components/CodeText.tsx";
 import { Highlight } from "@/components/Highlight.tsx";
 import { Icon } from "@/components/Icon.tsx";
 import { Empty, Panel, Waiting } from "@/components/Panel.tsx";
@@ -150,7 +151,7 @@ export function LogFiles({ targets, labels }: { targets: LogTarget[]; labels: Re
             <section key={targetId(target)} className="found">
               <h3>{nameOf(target)} <small>{plural(result.matches.length, "linha", "linhas")}{result.more && ", há mais antigas"}</small></h3>
               {result.problem && <p className="problem">{result.problem}</p>}
-              {result.matches.map((m) => <Match key={`${m.file} ${m.line}`} match={m} terms={terms} />)}
+              {result.matches.map((m) => <Match key={`${m.file} ${m.line}`} match={m} target={target} terms={terms} />)}
               {result.more && <button type="button" onClick={() => void more(target)}>Mostrar mais antigas</button>}
             </section>
           );
@@ -188,11 +189,11 @@ export function LogFiles({ targets, labels }: { targets: LogTarget[]; labels: Re
   );
 }
 
-function Match({ match, terms }: { match: LogMatch; terms: string[] }): ReactNode {
+function Match({ match, target, terms }: { match: LogMatch; target: LogTarget; terms: string[] }): ReactNode {
   return (
     <details className="match" data-error={match.source === "error" || undefined}>
       <summary><span className="muted">{match.file}:{match.line}</span><code><Highlight text={match.text} terms={terms} /></code></summary>
-      <pre className="output">{match.before.map((line) => `${line}\n`)}<b>{match.text}{"\n"}</b>{match.after.join("\n")}</pre>
+      <pre className="output"><CodeText text={match.before.map((line) => `${line}\n`).join("")} target={target} /><b><CodeText text={match.text} target={target} />{"\n"}</b><CodeText text={match.after.join("\n")} target={target} /></pre>
     </details>
   );
 }

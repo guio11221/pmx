@@ -11,10 +11,10 @@ import { NoAccess } from "./NoAccess.tsx";
 import { Workspace } from "./Workspace.tsx";
 
 /** Os arquivos dos servidores. Sem uma pasta, mostra os projetos para escolher um. */
-export function FilesPage({ machineId, folder, file }: { machineId?: string; folder?: string; file?: string }): ReactNode {
+export function FilesPage({ machineId, folder, file, at }: { machineId?: string; folder?: string; file?: string; at?: string }): ReactNode {
   const { machines } = usePanel();
   const machine = machines.find((m) => m.id === machineId);
-  if (machine && folder !== undefined && !whyNoFiles(machine)) return <Workspace key={machine.id} machine={machine} folder={folder} file={file} />;
+  if (machine && folder !== undefined && !whyNoFiles(machine)) return <Workspace key={machine.id} machine={machine} folder={folder} file={file} at={at} />;
   return (
     <>
       <PageHead title={machine ? machine.name : "Arquivos"} trail={machine && [{ label: "Arquivos", href: "#/files" }]} note="Escolha um projeto para abrir" />

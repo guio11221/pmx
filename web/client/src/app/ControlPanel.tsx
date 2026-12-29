@@ -16,7 +16,7 @@ import { plural, splitKey } from "@/lib/format.ts";
 import { isInProject, placedApps, targetId, targetOf } from "@/lib/target.ts";
 import { useApi } from "@/lib/useApi.ts";
 import { useMedia } from "@/lib/useMedia.ts";
-import { PanelContext, type InspectorTab, type PanelState, type Question } from "@/live/PanelContext.ts";
+import { LOCKED, PanelContext, type InspectorTab, type PanelState, type Question } from "@/live/PanelContext.ts";
 import { useLive } from "@/live/useLive.ts";
 import { AccountPage } from "@/pages/account/AccountPage.tsx";
 import { AlertsPage } from "@/pages/alerts/AlertsPage.tsx";
@@ -88,7 +88,7 @@ export function ControlPanel({ user, onSignedOut }: { user: UserInfo; onSignedOu
       if (error !== TERMINAL_LOCKED) throw new Error(error);
       // Vários pedidos ao mesmo tempo esperam a mesma senha.
       unlocking.current ??= new Promise((resolve) => setUnlock({ done: (unlocked) => { unlocking.current = undefined; setUnlock(undefined); resolve(unlocked); } }));
-      if (!(await unlocking.current)) throw new Error("Confirme sua senha para continuar.");
+      if (!(await unlocking.current)) throw new Error(LOCKED);
     }
   }, [ask]);
   const askFile = useCallback((machineId, request) => askUnlocked((id) => ({ type: "files", id, machineId, request })), [askUnlocked]) as AskFile;
@@ -232,7 +232,7 @@ export function ControlPanel({ user, onSignedOut }: { user: UserInfo; onSignedOu
       case "logs": return <LogsPage targets={targets} log={log} />;
       case "events": return <EventsPage />;
       case "databases": return route.machineId && route.id ? <DatabasePage key={`${route.machineId} ${route.id}`} machineId={route.machineId} id={route.id} /> : <DatabasesPage />;
-      case "files": return <Suspense><FilesPage machineId={route.machineId} folder={route.folder} file={route.file} /></Suspense>;
+      case "files": return <Suspense><FilesPage machineId={route.machineId} folder={route.folder} file={route.file} at={route.at} /></Suspense>;
       case "terminal": return <TerminalPage center={terminals} />;
       case "alerts": return <AlertsPage />;
       case "account": return <AccountPage onSignOut={signOut} />;

@@ -18,6 +18,9 @@ export interface Question {
 }
 
 /** O que quase toda tela usa. O log fica de fora, porque muda a todo instante. */
+/** A pessoa fechou o pedido da senha. */
+export const LOCKED = "Confirme sua senha para continuar.";
+
 export interface PanelState {
   user: UserInfo;
   machines: MachineInfo[];
