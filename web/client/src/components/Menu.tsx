@@ -27,6 +27,8 @@ export function Menu({ label, icon = "more", items }: { label: string; icon?: Ic
     addEventListener("pointerdown", outside);
     addEventListener("scroll", outside, true);
     addEventListener("resize", close);
+    // Na camada de cima do navegador: a célula fixa da linha seguinte cobriria o menu.
+    list.current!.showPopover();
     // Perto do fim da janela, abre para cima.
     const { height } = list.current!.getBoundingClientRect();
     const anchor = button.current!.getBoundingClientRect();
@@ -60,7 +62,7 @@ export function Menu({ label, icon = "more", items }: { label: string; icon?: Ic
     <div className="menu" ref={root} onKeyDown={onKey} onClick={(e) => e.stopPropagation()}>
       <button ref={button} type="button" className="icon-button" aria-haspopup="menu" aria-expanded={open} aria-label={label} title={label} onClick={toggle}><Icon name={icon} /></button>
       {place && (
-        <div ref={list} className="menu-list" role="menu" style={place}>
+        <div ref={list} popover="manual" className="menu-list" role="menu" style={place}>
           {items.map((item) => item && (
             <button key={item.label} type="button" role="menuitem" className={item.danger ? "danger" : undefined} disabled={item.disabled} onClick={() => { setPlace(undefined); item.onSelect(); }}>
               <Icon name={item.icon ?? "chevron"} />{item.label}
