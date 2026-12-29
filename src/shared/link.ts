@@ -445,6 +445,10 @@ export type FileRequest =
   | { type: "backups"; path: string }
   /** Responde com o texto dela. */
   | { type: "read-backup"; path: string; at: number }
+  /** Os nomes de tudo o que há na pasta e nas de dentro. Responde com um FileFind. */
+  | { type: "find"; path: string }
+  /** Responde com um FileSearch. */
+  | FileSearchRequest
   | { type: "create-folder"; path: string }
   | { type: "rename"; path: string; name: string }
   | { type: "delete"; path: string }
@@ -452,6 +456,36 @@ export type FileRequest =
   | { type: "download"; path: string; offset: number }
   /** `data` em base64. `replace`: troca o arquivo que já existir. */
   | { type: "upload"; path: string; offset: number; data: string; last: boolean; replace: boolean };
+
+/** Procura um texto nos arquivos da pasta e das de dentro. */
+export interface FileSearchRequest {
+  type: "search";
+  path: string;
+  query: string;
+  matchCase: boolean;
+  wholeWord: boolean;
+}
+
+export interface FileFind {
+  /** A partir da pasta pedida. */
+  files: string[];
+  /** Havia mais do que o limite. */
+  cut: boolean;
+}
+
+/** Uma linha que tem o texto. `text`: ela ou um trecho dela, e `at`, onde nele está o que foi achado. */
+export interface FileMatch {
+  file: string;
+  line: number;
+  column: number;
+  text: string;
+  at: number;
+}
+
+export interface FileSearch {
+  matches: FileMatch[];
+  cut: boolean;
+}
 
 export interface FileEntry {
   name: string;

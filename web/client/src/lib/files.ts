@@ -68,18 +68,23 @@ export function whyNoFiles({ online, terminal }: MachineInfo): { text: string; c
   return undefined;
 }
 
+/** Um pedaço do arquivo, a partir de `offset`, e o tamanho dele inteiro. */
+export async function readPart(ask: AskFile, machineId: string, path: string, offset: number): Promise<{ data: Uint8Array<ArrayBuffer>; bytes: number }> {
+  const part = await ask<{ data: string; bytes: number }>(machineId, { type: "download", path, offset });
+  return { data: Uint8Array.from(atob(part.data), (c) => c.charCodeAt(0)), bytes: part.bytes };
+}
+
 /** Traz o arquivo inteiro, em partes. `onProgress` vai de 0 a 1. */
 export async function readWhole(ask: AskFile, machineId: string, path: string, onProgress: (share: number) => void, max = MAX_DOWNLOAD): Promise<BlobPart[]> {
   const parts: BlobPart[] = [];
   let offset = 0;
   while (true) {
-    const part = await ask<{ data: string; bytes: number }>(machineId, { type: "download", path, offset });
-    if (part.bytes > max) throw new Error(max < MAX_DOWNLOAD ? `O arquivo tem mais de ${bytes(max)}. Baixe-o para ver.` : "O arquivo tem mais de 1 GB. Copie-o por fora do painel.");
-    const data = Uint8Array.from(atob(part.data), (c) => c.charCodeAt(0));
+    const { data, bytes: size } = await readPart(ask, machineId, path, offset);
+    if (size > max) throw new Error(max < MAX_DOWNLOAD ? `O arquivo tem mais de ${bytes(max)}. Baixe-o para ver.` : "O arquivo tem mais de 1 GB. Copie-o por fora do painel.");
     parts.push(data);
     offset += data.length;
-    onProgress(part.bytes ? Math.min(1, offset / part.bytes) : 1);
-    if (!data.length || offset >= part.bytes) return parts;
+    onProgress(size ? Math.min(1, offset / size) : 1);
+    if (!data.length || offset >= size) return parts;
   }
 }
 

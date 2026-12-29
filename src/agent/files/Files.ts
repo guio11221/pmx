@@ -2,9 +2,15 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { MAX_EDIT_BYTES, FILE_PART_BYTES, type FileContent, type FileEntry, type FileList, type FileRequest } from "../../shared/link.ts";
+import { MAX_EDIT_BYTES, FILE_PART_BYTES, type FileContent, type FileEntry, type FileList, type FileRequest, type FileSearchRequest } from "../../shared/link.ts";
 import { BackupStore } from "./BackupStore.ts";
 import { assertRemovable, realOf } from "./protect.ts";
+import { findFiles, searchFiles } from "./search.ts";
+
+/** Percorrem muitos arquivos, então não podem parar o agente enquanto trabalham. */
+type SeekRequest = FileSearchRequest | (FileRequest & { type: "find" });
+const isSeek = (request: FileRequest): request is SeekRequest => request.type === "find" || request.type === "search";
+const NOT_ENABLED = "O acesso aos arquivos não foi liberado neste servidor. Rode nele: pmx link --terminal";
 
 const MAX_ENTRIES = 3000;
 /** Um envio que parou no meio não deixa o pedaço dele para sempre. */
@@ -24,6 +30,7 @@ export class Files {
   private readonly enabled: boolean;
   private readonly appFolders: () => string[];
   private readonly backups = new BackupStore();
+  private searches = 0;
   private readonly uploads = new Map<string, Upload>();
 
   /** `appFolders`: as pastas onde os apps rodam. */
@@ -32,9 +39,23 @@ export class Files {
     this.appFolders = appFolders;
   }
 
+  async answer(request: FileRequest): Promise<{ errors: string[]; output?: string }> {
+    if (!isSeek(request)) return this.handle(request);
+    if (!this.enabled) return { errors: [NOT_ENABLED] };
+    try {
+      const root = absolute(request.path);
+      if (request.type === "find") return { errors: [], output: JSON.stringify(await findFiles(root)) };
+      // Uma busca nova encerra a que ainda corre: quem digita só quer a última.
+      const turn = ++this.searches;
+      return { errors: [], output: JSON.stringify(await searchFiles(root, request, () => turn !== this.searches)) };
+    } catch (e) {
+      return { errors: [explain(e as NodeJS.ErrnoException)] };
+    }
+  }
+
   /** Devolve o que o pedido lê, em JSON. */
-  handle(request: FileRequest): { errors: string[]; output?: string } {
-    if (!this.enabled) return { errors: ["O acesso aos arquivos não foi liberado neste servidor. Rode nele: pmx link --terminal"] };
+  handle(request: Exclude<FileRequest, SeekRequest>): { errors: string[]; output?: string } {
+    if (!this.enabled) return { errors: [NOT_ENABLED] };
     try {
       const result = this.run(request);
       return { errors: [], output: result === undefined ? undefined : JSON.stringify(result) };
@@ -48,9 +69,8 @@ export class Files {
     for (const file of [...this.uploads.keys()]) this.dropUpload(file);
   }
 
-  private run(request: FileRequest): unknown {
-    if (request.path && !path.isAbsolute(request.path)) throw new Error("O caminho precisa ser completo.");
-    const target = path.resolve(request.path || os.homedir());
+  private run(request: Exclude<FileRequest, SeekRequest>): unknown {
+    const target = absolute(request.path);
     switch (request.type) {
       case "list": return list(target);
       case "read": return this.read(target);
@@ -146,6 +166,11 @@ export class Files {
     this.uploads.delete(file);
     fs.rmSync(upload.temp, { force: true });
   }
+}
+
+function absolute(target: string): string {
+  if (target && !path.isAbsolute(target)) throw new Error("O caminho precisa ser completo.");
+  return path.resolve(target || os.homedir());
 }
 
 function list(folder: string): FileList {

@@ -589,6 +589,8 @@ function describeFile(request: FileRequest, { errors }: Result): string | undefi
   switch (request.type) {
     case "list":
     case "read":
+    case "find":
+    case "search":
     case "backups":
     case "read-backup": return undefined;
     case "rename": return `${request.path} para ${request.name}`;

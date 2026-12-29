@@ -11,7 +11,10 @@ import { skip, TestPage, TestPanel } from "./TestPanel.ts";
 test("arquivos: só passam pedidos conhecidos, e nada é cortado", () => {
   assert.deepEqual(readFileRequest({ type: "write", path: "/a", content: "x", version: "v", mode: 777 }), { type: "write", path: "/a", content: "x", version: "v" });
   assert.deepEqual(readFileRequest({ type: "list", path: "" }), { type: "list", path: "" });
+  assert.deepEqual(readFileRequest({ type: "find", path: "", extra: 1 }), { type: "find", path: "" });
+  assert.deepEqual(readFileRequest({ type: "search", path: "/a", query: " x ", matchCase: true, wholeWord: false }), { type: "search", path: "/a", query: " x ", matchCase: true, wholeWord: false });
   for (const wrong of [
+    { type: "search", path: "/a", query: "", matchCase: true, wholeWord: false }, { type: "search", path: "/a", query: "a\nb", matchCase: true, wholeWord: false }, { type: "search", path: "/a", query: "a".repeat(301), matchCase: true, wholeWord: false },
     null, { type: "exec", path: "/a" }, { type: "delete", path: "" }, { type: "delete" }, { type: "read", path: "/a\0" }, { type: "read", path: "a".repeat(5000) },
     { type: "write", path: "/a", content: "a".repeat(MAX_EDIT_BYTES + 1), version: "v" }, { type: "write", path: "/a", content: "x", version: 5 },
     { type: "rename", path: "/a", name: "../b" }, { type: "rename", path: "/a", name: "" }, { type: "upload", path: "/a", offset: 0, data: "a".repeat(2 ** 21) },
@@ -72,6 +75,14 @@ describe("arquivos pelo painel", { skip }, () => {
     const rows = (await panel.request("GET", `/api/activity?machineId=${machine.id}`, { cookie })).body as Array<{ action: string; detail: string; problem?: string }>;
     assert.deepEqual(rows.map((r) => [r.action, r.detail, r.problem !== undefined]), [["file-write", env, true], ["file-write", env, false]]);
     assert.ok(!JSON.stringify(await panel.db.activity.findMany()).includes("segredo"));
+  });
+
+  test("acha arquivos e textos no projeto, sem registrar como mudança", async () => {
+    assert.ok((await ask({ type: "find", path: box.project })).data.files.includes(".env"));
+    const { matches } = (await ask({ type: "search", path: box.project, query: "segredo-NOVO", matchCase: false, wholeWord: false })).data;
+    assert.deepEqual(matches.map((m: { file: string; line: number }) => [m.file, m.line]), [[".env", 1]]);
+    const actions = (await panel.request("GET", `/api/activity?machineId=${machine.id}`, { cookie })).body as Array<{ action: string }>;
+    assert.ok(actions.every(({ action }) => action === "file-write"));
   });
 
   test("baixa um arquivo com qualquer conteúdo", async () => {

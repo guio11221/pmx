@@ -3,7 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { after, before, describe, test } from "node:test";
-import type { FileBackup, FileContent, FileList, FileRequest } from "../../src/shared/link.ts";
+import type { FileBackup, FileContent, FileFind, FileList, FileRequest, FileSearch } from "../../src/shared/link.ts";
 
 const root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "pmx-files-")));
 const user = path.join(root, "usuario");
@@ -17,12 +17,18 @@ describe("arquivos da máquina", () => {
   const project = path.join(root, "loja");
   const files = new Files(true, () => [path.join(project, "api")]);
   const at = (...names: string[]) => path.join(project, ...names);
-  const ask = <T>(request: FileRequest): T => {
+  type Direct = Parameters<typeof files.handle>[0];
+  const seek = async <T>(request: FileRequest): Promise<T> => {
+    const { errors, output } = await files.answer(request);
+    assert.deepEqual(errors, []);
+    return JSON.parse(output!) as T;
+  };
+  const ask = <T>(request: Direct): T => {
     const { errors, output } = files.handle(request);
     assert.deepEqual(errors, []);
     return (output === undefined ? undefined : JSON.parse(output)) as T;
   };
-  const problem = (request: FileRequest): string => files.handle(request).errors[0] ?? "";
+  const problem = (request: Direct): string => files.handle(request).errors[0] ?? "";
   before(() => {
     for (const folder of [at("api"), user, process.env.PMX_HOME!]) fs.mkdirSync(folder, { recursive: true });
     fs.writeFileSync(at(".env"), "\uFEFFSENHA=um\r\n");
@@ -106,5 +112,27 @@ describe("arquivos da máquina", () => {
     assert.ok(!fs.readdirSync(project).some((name) => name.endsWith(".pmx-envio")));
     const part = ask<{ data: string; bytes: number }>({ type: "download", path: at("dados.csv"), offset: 4 });
     assert.deepEqual([Buffer.from(part.data, "base64").toString(), part.bytes], ["1;2\n", 8]);
+  });
+
+  test("acha pelo nome e pelo texto, sem entrar no que é baixado ou gerado", async () => {
+    const top = path.join(root, "busca");
+    const put = (file: string, text: string | Buffer) => { fs.mkdirSync(path.dirname(path.join(top, file)), { recursive: true }); fs.writeFileSync(path.join(top, file), text); };
+    put("a.ts", "const porta = 1;\nPORTA();\nportaria();\n");
+    put(path.join("src", "b.ts"), `${"x".repeat(500)} porta ${"y".repeat(500)}`);
+    put(path.join("dist", "a.js"), "porta");
+    put(path.join("node_modules", "c.js"), "porta");
+    put("foto.png", Buffer.from("porta\0"));
+    const { files: found, cut } = await seek<FileFind>({ type: "find", path: top });
+    assert.deepEqual([found.sort(), cut], [["a.ts", path.join("dist", "a.js"), "foto.png", path.join("src", "b.ts")], false]);
+    const search = async (query: string, matchCase = false, wholeWord = false) => (await seek<FileSearch>({ type: "search", path: top, query, matchCase, wholeWord })).matches;
+    assert.deepEqual((await search("porta")).map((m) => [m.file, m.line, m.column]), [["a.ts", 1, 7], ["a.ts", 2, 1], ["a.ts", 3, 1], [path.join("src", "b.ts"), 1, 502]]);
+    assert.deepEqual((await search("porta", true, true)).map((m) => m.line), [1, 1]);
+    for (const m of await search("porta")) assert.equal(m.text.slice(m.at, m.at + 5).toLowerCase(), "porta");
+    assert.ok((await search("porta")).every((m) => m.text.length <= 240));
+    assert.deepEqual(await search("(a+)+$"), [], "o texto é procurado como está");
+    const [old] = await Promise.all([seek<FileSearch>({ type: "search", path: top, query: "porta", matchCase: false, wholeWord: false }), search("nada")]);
+    assert.equal(old.cut, true, "a busca nova encerra a anterior");
+    assert.match((await files.answer({ type: "find", path: path.join(top, "sumiu") })).errors[0]!, /não existe mais/);
+    assert.match((await new Files(false, () => []).answer({ type: "find", path: top })).errors[0]!, /pmx link --terminal/);
   });
 });

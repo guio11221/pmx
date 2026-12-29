@@ -4,13 +4,14 @@ import type { MachineInfo } from "@web/api.ts";
 import { Icon } from "@/components/Icon.tsx";
 import { Empty, Waiting } from "@/components/Panel.tsx";
 import { bytes, drafts, fromEditor, splitPath, toEditor } from "@/lib/files.ts";
-import { indentOf } from "@/lib/fileKinds.ts";
+import { indentOf, previewOf } from "@/lib/fileKinds.ts";
 import { plural } from "@/lib/format.ts";
 import { fileId } from "@/lib/openFiles.ts";
 import { useSaved } from "@/lib/saved.ts";
 import { usePanel } from "@/live/PanelContext.ts";
 import { BackupsDialog } from "./BackupsDialog.tsx";
-import type { CursorInfo, EditorHandle } from "./editor/CodeEditor.tsx";
+import { TextPreview } from "./documents/TextPreview.tsx";
+import type { CursorInfo, EditorHandle, Jump } from "./editor/CodeEditor.tsx";
 import { languageOf } from "./editor/languages.ts";
 
 // O editor só é baixado quando alguém abre um arquivo.
@@ -24,6 +25,7 @@ interface Props {
   path: string;
   /** As abas, que dividem a linha com os botões. */
   tabs: ReactNode;
+  jump?: Jump;
   onSaved: () => void;
   /** Passou a ter, ou deixou de ter, algo por salvar. */
   onDraft: () => void;
@@ -31,10 +33,11 @@ interface Props {
 }
 
 /** Um arquivo de texto aberto para editar. O que não foi salvo continua lá se a pessoa trocar de tela. */
-export function FileEditor({ machine, path, tabs, onSaved, onDraft, onDownload }: Props): ReactNode {
+export function FileEditor({ machine, path, tabs, jump, onSaved, onDraft, onDownload }: Props): ReactNode {
   const { askFile, notify, confirm } = usePanel();
   const id = fileId(machine.id, path);
-  const name = splitPath(path).name;
+  const { folder, name } = splitPath(path);
+  const preview = previewOf(name);
   const [file, setFile] = useState<FileContent>();
   const [text, setText] = useState("");
   const [problem, setProblem] = useState<string>();
@@ -42,6 +45,7 @@ export function FileEditor({ machine, path, tabs, onSaved, onDraft, onDownload }
   const [choosing, setChoosing] = useState(false);
   const [comparing, setComparing] = useState(false);
   const [wrap, setWrap] = useSaved("pmx-editor-wrap", false, isFlag);
+  const [previewing, setPreviewing] = useSaved("pmx-editor-preview", false, isFlag);
   const [cursor, setCursor] = useState<CursorInfo>({ line: 1, column: 1, selected: 0, errors: 0 });
   const editor = useRef<EditorHandle>(null);
   const saved = file && toEditor(file.content);
@@ -125,6 +129,7 @@ export function FileEditor({ machine, path, tabs, onSaved, onDraft, onDownload }
           <button type="button" className="icon-button" aria-label="Buscar e trocar" title="Buscar e trocar (Ctrl F)" onClick={() => editor.current?.search()}><Icon name="search" /></button>
           <button type="button" className="icon-button" aria-label="Ver o que mudou" title="Ver o que mudou" aria-pressed={comparing} disabled={!changed && !comparing} onClick={() => setComparing(!comparing)}><Icon name="compare" /></button>
           <button type="button" className="icon-button" aria-label="Quebrar linhas" title="Quebrar linhas" aria-pressed={wrap} onClick={() => setWrap(!wrap)}><Icon name="wrap" /></button>
+          {preview && <button type="button" className="icon-button" aria-label="Ver como fica" title="Ver como fica" aria-pressed={previewing} onClick={() => setPreviewing(!previewing)}><Icon name={preview === "table" ? "table" : "eye"} /></button>}
           <button type="button" className="icon-button" aria-label="Versões anteriores" title="Versões anteriores" onClick={() => setChoosing(true)}><Icon name="events" /></button>
           <button type="button" className="icon-button" aria-label="Baixar" title="Baixar" onClick={onDownload}><Icon name="download" /></button>
           {changed && <button type="button" onClick={() => void discard()}>Descartar</button>}
@@ -137,9 +142,12 @@ export function FileEditor({ machine, path, tabs, onSaved, onDraft, onDownload }
           {changed && isConflict(problem) && <div className="buttons"><button type="button" onClick={() => void compareAgain()}>Ver as diferenças</button><button type="button" onClick={() => void discard()}>Abrir a versão do servidor</button></div>}
         </div>
       )}
-      <Suspense fallback={<Waiting />}>
-        <CodeEditor ref={editor} id={id} name={name} value={text} original={saved!} comparing={comparing} wrap={wrap} onChange={type} onCursor={setCursor} />
-      </Suspense>
+      <div className="editor-main" data-preview={(preview && previewing) || undefined}>
+        <Suspense fallback={<Waiting />}>
+          <CodeEditor ref={editor} id={id} name={name} value={text} original={saved!} comparing={comparing} wrap={wrap} jump={jump} onChange={type} onCursor={setCursor} />
+        </Suspense>
+        {preview && previewing && <TextPreview kind={preview} text={text} machineId={machine.id} folder={folder} />}
+      </div>
       <footer>
         <span>Linha {cursor.line}, coluna {cursor.column}</span>
         {cursor.selected > 0 && <span>{plural(cursor.selected, "selecionado", "selecionados")}</span>}
