@@ -112,7 +112,7 @@ function GroupRow({ title, tagged, href, rows, selected, onSelect }: { title: st
   return (
     <tr className="group-row">
       <td className="check"><Check label={`Selecionar ${title}`} ids={rows.map((r) => r.id)} selected={selected} onSelect={onSelect} /></td>
-      <th scope="rowgroup" colSpan={2}><a href={href}>{title}</a><small>{running.length} de {rows.length} rodando</small>{tagged && <SyncTag apps={rows} />}</th>
+      <th scope="rowgroup" colSpan={2}>{!tagged && <Icon name="servers" />}<a href={href}>{title}</a><small>{running.length} de {rows.length} rodando</small>{tagged && <SyncTag apps={rows} />}</th>
       <td data-column="cpu">{percent(sum((r) => r.app.cpuPercent))}</td>
       <td data-column="memory">{megabytes(sum((r) => r.app.memoryBytes))}</td>
       {COLUMNS.slice(4).map(({ id }) => <td key={id} data-column={id} />)}
