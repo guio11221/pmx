@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { FastifyBaseLogger } from "fastify";
 import type { WebSocket } from "ws";
-import { CLOSE_CODES, HEARTBEAT_MS, LINK_PROTOCOL, type AgentMessage, type FileRequest, type LinkAction, type LinkApp, type LinkIssue, type LinkManage, type LinkProject, type LinkRepo, type LinkSetup, type LinkSystem, type LinkTerminal, type PanelMessage, type ProjectRequest } from "../../../src/shared/link.ts";
+import { CLOSE_CODES, HEARTBEAT_MS, LINK_PROTOCOL, type AgentMessage, type DatabaseRequest, type FileRequest, type LinkAction, type LinkApp, type LinkDatabase, type LinkIssue, type LinkManage, type LinkProject, type LinkRepo, type LinkSetup, type LinkSystem, type LinkTerminal, type PanelMessage, type ProjectRequest } from "../../../src/shared/link.ts";
 import type { AppEvent, AppSettings } from "../../../src/shared/protocol.ts";
 import { MAX_LOGS, TERMINAL_LOCKED, type LiveMessage, type LogTarget, type MachineInfo, type OverLimit, type PageMessage, type PanelApp, type ReleaseInfo } from "../../shared/api.ts";
 import { hashSecret } from "../auth/secrets.ts";
@@ -11,7 +11,7 @@ import type { Machine } from "../generated/client.ts";
 import type { IssueStore } from "./IssueStore.ts";
 import type { LimitWatcher } from "./LimitWatcher.ts";
 import type { Notifier } from "./Notifier.ts";
-import { number, readApps, readEvents, readFileRequest, readIssues, readKey, readLogLines, readManage, readOutput, readProjectRequest, readProjects, readRepoRequest, readRepos, readRun, readSetup, readSystem, readTerminal, text } from "./readState.ts";
+import { number, readApps, readDatabaseRequest, readDatabases, readEvents, readFileRequest, readIssues, readKey, readLogLines, readManage, readOutput, readProjectRequest, readProjects, readRepoRequest, readRepos, readRun, readSetup, readSystem, readTerminal, text } from "./readState.ts";
 import type { Recorder } from "./Recorder.ts";
 import type { ReleaseWatcher } from "./ReleaseWatcher.ts";
 import { Terminals } from "./Terminals.ts";
@@ -37,6 +37,7 @@ interface Agent {
   repos?: LinkRepo[];
   setup?: LinkSetup;
   projects?: LinkProject[];
+  databases?: LinkDatabase[];
   terminal?: LinkTerminal;
   /** Quem espera a resposta de cada ação. */
   pending: Map<string, (result: Result) => void>;
@@ -227,6 +228,9 @@ export class Hub {
         agent.setup = readSetup(message.setup);
         agent.projects = readProjects(message.projects);
         agent.terminal = readTerminal(message.terminal);
+        const databases = readDatabases(message.databases);
+        this.notifier.databases(agent.machine, agent.databases, databases, agent.now);
+        agent.databases = databases;
         if (known) this.notifier.repos(agent.machine, known, agent.repos);
         const events = readEvents(message.events);
         agent.events = mergeEvents(agent.events, events);
@@ -281,6 +285,9 @@ export class Hub {
     } else if (message.type === "project") {
       const id = String(message.id);
       send<LiveMessage>(page.socket, { type: "result", id, ...(await this.project(page, message)) });
+    } else if (message.type === "database") {
+      const id = String(message.id);
+      send<LiveMessage>(page.socket, { type: "result", id, ...(await this.database(page, message)) });
     } else if (message.type === "files") {
       const id = String(message.id);
       send<LiveMessage>(page.socket, { type: "result", id, ...(await this.files(page, message)) });
@@ -362,6 +369,21 @@ export class Hub {
     const result = await this.ask(agent, (id) => ({ type: "project", id, request }));
     const said = describeProject(request, setup);
     if (said) await this.audit(page, machineId, [""], `project-${request.type}`, said, result);
+    return result;
+  }
+
+  /** As consultas podem ter dados dos clientes, e restaurar troca tudo: pede o mesmo que o terminal. */
+  private async database(page: Page, { machineId, request: asked }: PageMessage & { type: "database" }): Promise<Result> {
+    const request = readDatabaseRequest(asked);
+    if (!request) return failed("Pedido inválido.");
+    const agent = this.agentOf(page, machineId);
+    if (!agent) return failed("A máquina está desconectada.");
+    if (!agent.terminal?.databases) return failed(OLD_AGENT);
+    if (!agent.terminal.enabled) return failed("O acesso não foi liberado neste servidor. Rode nele: pmx link --terminal");
+    if (!this.terminals.use(page)) return failed(TERMINAL_LOCKED);
+    const name = agent.databases?.find((db) => db.id === request.id)?.name ?? request.id;
+    const result = await this.ask(agent, (id) => ({ type: "database", id, request }));
+    if (request.type !== "overview") await this.audit(page, machineId, [""], `database-${request.type}`, describeDatabase(request, name), result);
     return result;
   }
 
@@ -535,6 +557,15 @@ function describeProject(request: ProjectRequest, setup: LinkSetup | undefined):
   }
 }
 
+function describeDatabase(request: DatabaseRequest, name: string): string {
+  switch (request.type) {
+    case "restore":
+    case "delete-backup": return `${name}, o de ${new Date(parseInt(request.file, 10)).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}`;
+    case "schedule": return request.schedule ? `${name}: todo dia às ${request.schedule.time}, guardando ${request.schedule.keep}` : `${name}: desligado`;
+    default: return name;
+  }
+}
+
 /** O que vale registrar: o que muda algo, e o que sai da máquina. De um arquivo em partes, só a primeira ou a última. */
 function describeFile(request: FileRequest, { errors }: Result): string | undefined {
   switch (request.type) {
@@ -591,5 +622,6 @@ function toInfo(machine: Machine, agent: Agent | undefined, overLimits: OverLimi
     terminal: agent?.terminal,
     setup: agent?.setup,
     projects: agent?.projects ?? [],
+    databases: agent?.databases ?? [],
   };
 }

@@ -240,6 +240,8 @@ export interface LinkTerminal {
   files?: boolean;
   /** Também cria e remove projetos e troca de ramo. Ausente em um PMX antigo. */
   projects?: boolean;
+  /** Também cuida dos bancos de dados. Ausente em um PMX antigo. */
+  databases?: boolean;
 }
 
 /** Um projeto cadastrado e a pasta dele. */
@@ -295,6 +297,136 @@ export type ProjectRequest =
   | { type: "close"; id: string }
   /** Para os apps e tira o projeto do PMX. `folder`: apaga também esta pasta, que precisa ser a dele. */
   | { type: "remove"; project: string; folder?: string };
+
+/** "auto": no horário. "manual": alguém pediu. "before": feito antes de restaurar outro. */
+export type BackupKind = "auto" | "manual" | "before";
+
+export interface DatabaseBackup {
+  file: string;
+  at: number;
+  kind: BackupKind;
+  bytes: number;
+}
+
+/** Todo dia, no relógio da máquina. */
+export interface BackupSchedule {
+  /** "03:00" */
+  time: string;
+  /** Quantos automáticos ficam guardados. */
+  keep: number;
+}
+export const MAX_KEPT_BACKUPS = 90;
+
+/** O que está sendo feito em um banco. */
+export interface DatabaseJob {
+  kind: "backup" | "restore";
+  startedAt: number;
+  step: "waiting" | "stop-apps" | "backup" | "restore" | "finish";
+  /** Quanto o backup já ocupa. */
+  bytes?: number;
+}
+
+/** Como terminou o último backup ou a última restauração. */
+export interface DatabaseResult {
+  kind: DatabaseJob["kind"];
+  auto: boolean;
+  at: number;
+  ms: number;
+  problem?: string;
+  /** Não deu certo, e o PMX ainda vai tentar de novo sozinho. */
+  retrying?: boolean;
+}
+
+/** Um banco PostgreSQL que os apps da máquina usam. A senha dele nunca vem. */
+export interface LinkDatabase {
+  id: string;
+  name: string;
+  host: string;
+  port: number;
+  /** Ausentes se nenhum app usa mais este banco: só os backups continuam. */
+  user?: string;
+  file?: string;
+  apps: string[];
+  bytes?: number;
+  /** A versão do PostgreSQL. */
+  major?: number;
+  /** Por que não deu para entrar nele. */
+  problem?: string;
+  schedule?: BackupSchedule;
+  last?: DatabaseResult;
+  job?: DatabaseJob;
+  /** Onde os backups ficam. */
+  folder: string;
+  /** Do mais novo para o mais antigo. */
+  backups: DatabaseBackup[];
+}
+
+export interface DatabaseConnection {
+  pid: number;
+  user?: string;
+  app?: string;
+  client?: string;
+  /** Como o PostgreSQL diz: "active", "idle", "idle in transaction". */
+  state: string;
+  /** Quando a consulta começou. */
+  since: number;
+  query?: string;
+  /** Espera outra conexão soltar o que ela precisa. */
+  waiting?: boolean;
+}
+
+export interface DatabaseTable {
+  schema: string;
+  name: string;
+  /** Com os índices. */
+  bytes: number;
+  /** Uma estimativa do próprio PostgreSQL. */
+  rows: number;
+  /** Linhas apagadas ou trocadas que ainda ocupam espaço. */
+  dead: number;
+}
+
+export interface SlowQuery {
+  query: string;
+  calls: number;
+  totalMs: number;
+  meanMs: number;
+  rows: number;
+}
+
+/** Como um banco está agora. */
+export interface DatabaseOverview {
+  version: string;
+  bytes: number;
+  startedAt: number;
+  /** O relógio do banco. */
+  now: number;
+  maxConnections: number;
+  /** De todos os bancos do mesmo PostgreSQL, que dividem o limite. */
+  usedConnections: number;
+  /** De 0 a 1: quanto foi lido da memória, sem ir ao disco. */
+  cacheHit?: number | null;
+  connections: DatabaseConnection[];
+  tables: DatabaseTable[];
+  tableCount: number;
+  /** Ausente se o pg_stat_statements não está ligado. */
+  slow?: SlowQuery[];
+}
+
+/** O que o painel pede sobre um banco, com a mesma permissão do terminal. `file`: um dos backups da lista. */
+export type DatabaseRequest =
+  /** Responde com um DatabaseOverview. */
+  | { type: "overview"; id: string }
+  /** Respondem assim que começam. O andamento vai no `job`. */
+  | { type: "backup"; id: string }
+  /** Troca tudo o que há no banco. Antes, faz um backup. */
+  | { type: "restore"; id: string; file: string; stopApps: boolean }
+  | { type: "cancel"; id: string }
+  | { type: "delete-backup"; id: string; file: string }
+  /** Sem o `schedule`, desliga. */
+  | { type: "schedule"; id: string; schedule?: BackupSchedule }
+  /** `since`: o da lista, para não encerrar outra. */
+  | { type: "end-connection"; id: string; pid: number; since: number };
 
 /** O maior arquivo que dá para editar na página. */
 export const MAX_EDIT_BYTES = 2 * 1024 * 1024;
@@ -361,7 +493,7 @@ export type AgentMessage =
   /** Sempre a primeira. O token vai aqui, e não no endereço, para não parar no log de um proxy. */
   | { type: "hello"; protocol: number; token: string; hostname: string; version: string }
   /** `daemon`: se o PMX está no ar. `events`: só os que ainda não foram enviados. */
-  | { type: "state"; now: number; daemon: boolean; apps: LinkApp[]; events: AppEvent[]; system?: LinkSystem; issues?: LinkIssue[]; repos?: LinkRepo[]; setup?: LinkSetup; projects?: LinkProject[]; terminal?: LinkTerminal }
+  | { type: "state"; now: number; daemon: boolean; apps: LinkApp[]; events: AppEvent[]; system?: LinkSystem; issues?: LinkIssue[]; repos?: LinkRepo[]; setup?: LinkSetup; projects?: LinkProject[]; databases?: LinkDatabase[]; terminal?: LinkTerminal }
   /** `reset`: são as linhas antigas, e não uma continuação. */
   | { type: "log"; key: string; reset: boolean; lines: LinkLogLine[] }
   /** `output`: o que uma ação do app devolveu, ou um perfil em JSON. */
@@ -384,6 +516,8 @@ export type PanelMessage =
   | { type: "repo"; id: string; root: string; request: RepoRequest }
   /** Só para uma máquina que enviou `terminal.projects`. */
   | { type: "project"; id: string; request: ProjectRequest }
+  /** Só para uma máquina que enviou `terminal.databases`. */
+  | { type: "database"; id: string; request: DatabaseRequest }
   /** Só para uma máquina que enviou `terminal.files`. */
   | { type: "files"; id: string; request: FileRequest }
   /** Só para uma máquina que enviou `terminal`. `owner`: quem abriu, para só ele voltar a este terminal. */

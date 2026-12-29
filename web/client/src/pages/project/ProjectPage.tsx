@@ -16,7 +16,7 @@ import { StatusLabel } from "@/components/Status.tsx";
 import { isActive } from "@/lib/appStatus.ts";
 import { count, megabytes, percent, plural, splitKey } from "@/lib/format.ts";
 import { siteOf } from "@/lib/repos.ts";
-import { appPath, PROJECT_PAGES, projectPath, type ProjectPage as ProjectTab } from "@/lib/route.ts";
+import { appPath, PROJECT_PAGES, databasePath, projectPath, type ProjectPage as ProjectTab } from "@/lib/route.ts";
 import { isInProject, placedApps } from "@/lib/target.ts";
 import { recentHours, shareOf, uptimeText } from "@/lib/uptime.ts";
 import { useApi } from "@/lib/useApi.ts";
@@ -74,6 +74,7 @@ export function ProjectPage({ project, tab, log, targets, opened }: { project: s
           return [
             repo && { label: `Sincronizar com o ${siteOf(repo)}${where}`, icon: "sync" as const, onSelect: () => openSync({ machine, repo }) },
             repo && machine.terminal?.projects && { label: `Trocar de ramo${where}`, icon: "restart" as const, onSelect: () => openSync({ machine, repo }, true) },
+            ...machine.databases.filter((db) => db.apps.some((key) => isInProject(key, project))).map((db) => ({ label: `Banco ${db.name}${where}`, icon: "database" as const, onSelect: () => { location.hash = databasePath(machine.id, db.id); } })),
             { label: `Remover o projeto${where}`, icon: "trash" as const, danger: true, disabled: off, onSelect: () => setRemoving(machine) },
           ];
         })} />

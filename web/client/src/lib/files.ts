@@ -64,7 +64,7 @@ export function whyNoFiles({ online, terminal }: MachineInfo): { text: string; c
 }
 
 /** Baixa em partes e entrega ao navegador. `onProgress` vai de 0 a 1. */
-export async function downloadFile(ask: AskFile, machineId: string, path: string, onProgress: (share: number) => void): Promise<void> {
+export async function downloadFile(ask: AskFile, machineId: string, path: string, onProgress: (share: number) => void, name = splitPath(path).name): Promise<void> {
   const parts: BlobPart[] = [];
   let offset = 0;
   while (true) {
@@ -78,7 +78,7 @@ export async function downloadFile(ask: AskFile, machineId: string, path: string
   }
   const link = document.createElement("a");
   link.href = URL.createObjectURL(new Blob(parts));
-  link.download = splitPath(path).name;
+  link.download = name;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
 }

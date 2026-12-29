@@ -1,4 +1,4 @@
-import type { LinkRepo } from "../../../src/shared/link.ts";
+import type { LinkDatabase, LinkRepo } from "../../../src/shared/link.ts";
 import type { AppEvent } from "../../../src/shared/protocol.ts";
 import type { AlertSettings, LimitMetric, OverLimit, ReleaseInfo } from "../../shared/api.ts";
 import type { Database } from "../database.ts";
@@ -77,6 +77,14 @@ export class Notifier {
       // Sem `checkedAt`, o PMX ainda não tinha perguntado ao repositório.
       if (!newest || !before?.checkedAt || before.incoming[0]?.id === newest.id || behind <= before.behind) continue;
       this.notify(machine, "outdated", `repo ${root} ${newest.id}`, `${projectsOf(apps)}: ${behind === 1 ? "1 commit novo" : `${behind} commits novos`} em ${branch} para sincronizar. Último: ${newest.title} (${newest.author})`);
+    }
+  }
+
+  /** Um backup do horário que não deu certo. Ninguém está olhando a essa hora, então não há como desligar só este aviso. */
+  databases(machine: OwnedMachine, old: LinkDatabase[] | undefined, now: LinkDatabase[], at: number): void {
+    for (const { id, name, last } of now) {
+      if (!last?.auto || !last.problem || last.retrying || last.at < at - NEWS_MS || old?.find((db) => db.id === id)?.last?.at === last.at) continue;
+      this.notify(machine, undefined, `backup ${id} ${last.at}`, `O backup do banco ${name} não deu certo: ${last.problem}`);
     }
   }
 

@@ -1,0 +1,14 @@
+.db-place { display: block; color: var(--ink-2); font-size: 12px; }
+.db-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+main:has(.db-stats) td:not(:has(.db-sql)) { white-space: nowrap; }
+main:has(.db-stats) th { white-space: nowrap; }
+.db-job { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 6px var(--gutter); border-bottom: 1px solid var(--rule); background: var(--well); }
+.db-job button { min-height: 28px; margin-left: auto; padding-block: 2px; }
+.db-sql { display: block; width: 100%; min-width: 200px; max-width: min(560px, 32vw); min-height: 0; padding: 0; overflow: hidden; border: 0; background: none; color: var(--ink); font: 12.5px/19px var(--mono); text-align: left; text-overflow: ellipsis; white-space: nowrap; }
+.db-sql:hover { background: none; color: var(--link); }
+.db-sql[data-open] { overflow-wrap: anywhere; white-space: pre-wrap; }
+@media (max-width: 860px) {
+  .db-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.db-help { max-width: 720px; }
+.db-help ol { display: grid; gap: 6px; margin-top: 10px; padding-left: 20px; list-style: decimal; }

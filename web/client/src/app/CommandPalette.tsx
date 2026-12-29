@@ -2,7 +2,7 @@ import { useState, type KeyboardEvent, type ReactNode } from "react";
 import { Dialog } from "@/components/Dialog.tsx";
 import { Icon } from "@/components/Icon.tsx";
 import { statusOf } from "@/lib/appStatus.ts";
-import { appPath, projectPath, serverPath } from "@/lib/route.ts";
+import { appPath, databasePath, projectPath, serverPath } from "@/lib/route.ts";
 import { splitKey } from "@/lib/format.ts";
 import { placedApps } from "@/lib/target.ts";
 import { usePanel } from "@/live/PanelContext.ts";
@@ -28,6 +28,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }): ReactNode 
     })),
     ...[...new Set(placedApps(machines).map(({ app }) => splitKey(app.key).project))].map((project) => ({ href: projectPath(project), label: project, note: "Projeto", mark: <Icon name="apps" /> })),
     ...machines.map(({ id, name }) => ({ href: serverPath(id), label: name, note: "Servidor", mark: <Icon name="servers" /> })),
+    ...machines.flatMap((m) => m.databases.map((db) => ({ href: databasePath(m.id, db.id), label: db.name, note: `Banco em ${m.name}`, mark: <Icon name="database" /> }))),
     ...MENU.map(({ page, icon, label }) => ({ href: `#/${page}`, label, note: "Tela", mark: <Icon name={icon} /> })),
     { href: "#/account", label: "Sua conta", note: "Tela", mark: <Icon name="user" /> },
   ];
@@ -54,7 +55,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }): ReactNode 
       <div className="palette">
         <label className="palette-input">
           <Icon name="search" />
-          <input type="text" autoFocus placeholder="Nome do app, projeto, servidor ou tela" autoComplete="off" spellCheck={false} value={text}
+          <input type="text" autoFocus placeholder="Nome do app, projeto, servidor, banco ou tela" autoComplete="off" spellCheck={false} value={text}
             role="combobox" aria-label="Buscar app ou tela" aria-expanded="true" aria-controls="choices" aria-activedescendant={choices.length ? `choice-${active}` : undefined}
             onChange={(e) => { setText(e.target.value); setPosition(0); }} onKeyDown={onKeyDown} />
         </label>

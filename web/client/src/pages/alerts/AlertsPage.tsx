@@ -51,7 +51,7 @@ export function AlertsPage(): ReactNode {
             <input type="url" placeholder="https://hooks.slack.com/services/…" autoComplete="off" value={settings.webhookUrl ?? ""} onChange={(e) => change({ webhookUrl: e.target.value })} />
           </label>
         </Section>
-        <Section title="O que avisar" note="O mesmo aviso não se repete em menos de 5 minutos. A mensagem inclui o nome do servidor, o app e o texto do erro.">
+        <Section title="O que avisar" note="O mesmo aviso não se repete em menos de 5 minutos. A mensagem inclui o nome do servidor, o app e o texto do erro. Limites de consumo e backups que falham sempre avisam.">
           <div className="settings">
             {CHOICES.map(({ name, label, hint }) => (
               <label key={name} className="setting switch">

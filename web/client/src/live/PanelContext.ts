@@ -1,6 +1,7 @@
 import { createContext, useContext } from "react";
 import type { LinkAction, RepoRequest } from "@pmx/link.ts";
 import type { IssueInfo, LogTarget, MachineInfo, UserInfo } from "@web/api.ts";
+import type { AskDatabase } from "@/lib/databases.ts";
 import type { AskFile } from "@/lib/files.ts";
 import type { AskProject } from "@/lib/projects.ts";
 import type { PlacedRepo } from "@/lib/repos.ts";
@@ -33,6 +34,7 @@ export interface PanelState {
   askRepo: (repo: PlacedRepo, request: RepoRequest) => Promise<RunResult>;
   askFile: AskFile;
   askProject: AskProject;
+  askDatabase: AskDatabase;
   /** Abre a janela que cria um projeto. Sem a máquina, a pessoa escolhe. */
   openNewProject: (machineId?: string) => void;
   /** Abre a janela que compara e sincroniza um projeto com o GitHub. Com `branches`, já na troca de ramo. */

@@ -51,6 +51,7 @@ Os apps aparecem no painel na mesma hora. Gere um token para cada computador: do
 | **Problemas** | Erros e quedas, com os iguais agrupados |
 | **Logs** | O log de todos os apps juntos, ao vivo ou nos arquivos |
 | **Eventos** | O que iniciou, parou, caiu ou travou, e o que cada pessoa fez pelo painel |
+| **Bancos de dados** | Os [PostgreSQL](#bancos-de-dados) dos apps: tamanho, conexões, consultas lentas e backups |
 | **Arquivos** | As pastas e os [arquivos](#arquivos) dos servidores, com um editor |
 | **Terminal** | O [terminal](#terminal) dos servidores, em abas |
 | **Avisos** | O que avisar, para onde, e os limites de consumo |
@@ -70,7 +71,7 @@ Na **Visão geral**, os números são comparados com o período anterior quando 
 
 Para o histórico de um computador, use **⋯ › Ver o histórico** na linha dele em **Processos**, ou clique no nome na **Visão geral**. A tela tem CPU, memória e disco de até 30 dias.
 
-**Buscar**, no menu, ou `Ctrl K` abre a busca, que leva direto a um app, projeto, servidor ou tela.
+**Buscar**, no menu, ou `Ctrl K` abre a busca, que leva direto a um app, projeto, servidor, banco ou tela.
 
 O painel segue o tema claro ou escuro do seu sistema. Para fixar um deles, clique no seu nome, no pé do menu (no celular, no alto da tela), e escolha em **Tema**.
 
@@ -159,6 +160,40 @@ Ela usa a mesma permissão do [terminal](#terminal), porque quem grava um arquiv
 Na página de um projeto, a aba **Variáveis** mostra os arquivos `.env` de cada pasta onde um app dele roda. Os valores que parecem senhas ficam escondidos até você clicar neles.
 
 Ao salvar, só as linhas mudadas são escritas de novo, e os comentários continuam. Os apps leem o arquivo ao iniciar, então **Reiniciar** já vem marcado. Variáveis usadas no build, como as `NEXT_PUBLIC_` e `VITE_`, só mudam ao compilar de novo.
+
+## Bancos de dados
+
+A tela **Bancos de dados** mostra os PostgreSQL que os apps de cada servidor usam. Não há o que cadastrar: o PMX lê o endereço nos arquivos `.env` dos projetos e no `env` do `pmx.json`, inteiro, como `DATABASE_URL`, ou em partes, como `DB_HOST` e `DB_NAME`.
+
+Ver um banco por dentro, fazer backup e restaurar usam a mesma permissão do [terminal](#terminal): ter rodado `pmx link --terminal` no servidor e confirmar a senha. O servidor também precisa dos programas do PostgreSQL, de versão igual ou mais nova que a do banco. No Ubuntu e no Debian:
+
+```bash
+sudo apt install postgresql-client
+```
+
+Clique em um banco para ver o tamanho, as conexões, as tabelas maiores e as consultas lentas. Em **Conexões**, dá para encerrar uma consulta que travou.
+
+As **consultas lentas** dependem do `pg_stat_statements`, que o PostgreSQL traz desligado. A aba mostra como ligar. É preciso reiniciar o PostgreSQL uma vez.
+
+### Backups
+
+Em **Backups**, ligue **Todo dia**, escolha o horário, no relógio do servidor, e quantas cópias guardar. Os apps continuam funcionando durante o backup. **Fazer backup agora** faz um na hora.
+
+- **Baixe cópias de vez em quando**: os backups ficam no próprio servidor, em `~/.pmx/databases`. Se o disco dele se perder, eles vão junto.
+- **Se falhar**, o PMX tenta mais duas vezes, com 10 minutos entre elas. Se não der, **Processos** mostra o motivo e chega um [aviso](#avisos).
+- **Se o PMX estiver desligado na hora**, o backup é feito quando ele voltar. O painel não precisa estar no ar.
+- **Só os automáticos antigos são apagados sozinhos**. Os que você fez ficam até você apagar.
+- O arquivo baixado é do formato do `pg_dump -Fc`, e o `pg_restore` abre em qualquer lugar.
+
+### Restaurar
+
+Em **⋯ › Restaurar**, ao lado de um backup, o banco volta a ser o daquele momento. **Tudo o que foi gravado depois sai dele.** Para confirmar, digite o nome do banco.
+
+1. Os apps que usam o banco param, se a opção estiver marcada. Eles voltam sozinhos no fim.
+2. O PMX faz um backup do que há agora. Ficam os 3 últimos desse tipo.
+3. Os dados são trocados de uma vez. Se algo falhar no meio, o banco continua como estava.
+
+Só volta o que está nesse banco. Usuários e senhas do PostgreSQL são do servidor inteiro e não entram no backup.
 
 ## Sincronizar com o GitHub
 
@@ -271,7 +306,7 @@ A medição começa quando o painel é atualizado para esta versão. Uma queda d
 
 Em **Avisos**, cole o endereço de um webhook do Slack ou do Discord e use **Salvar e testar**. Outros endereços recebem um JSON com a mensagem em `text` e `content`.
 
-O mesmo aviso não se repete em menos de 5 minutos. **Projeto desatualizado** avisa de commits que chegam com o servidor conectado. **Atualização com problema** avisa quando os apps [pioram depois de sincronizar](#voltar-à-versão-anterior).
+O mesmo aviso não se repete em menos de 5 minutos. **Projeto desatualizado** avisa de commits que chegam com o servidor conectado. **Atualização com problema** avisa quando os apps [pioram depois de sincronizar](#voltar-à-versão-anterior). Um [backup automático](#backups) que falha sempre avisa.
 
 ### Limites de consumo
 
@@ -309,6 +344,9 @@ A conta é feita a cada minuto e recomeça se o painel reiniciar.
 | Senha ou token do Git | Só passa por ele | Não |
 | O que se digita e aparece no terminal | Só passa por ele | Não |
 | Pastas e arquivos que você abre, baixa ou envia, inclusive o `.env` | Só passam por ele | Não, só o caminho do que foi mudado, baixado ou enviado |
+| Nome, endereço, tamanho e lista de backups dos bancos de dados. Nunca a senha | Sim | Não |
+| Consultas, conexões e tabelas de um banco aberto no painel, que podem trazer dados | Só passam por ele | Não |
+| Backups que você baixa | Só passam por ele | Não, só o nome do arquivo |
 | O que cada pessoa fez pelo painel | – | 30 dias |
 | Navegador e IP de cada login aberto | – | Enquanto ele valer. Os vencidos são apagados no login seguinte |
 | `env` do `pmx.json` | Não | Não |

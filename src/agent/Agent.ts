@@ -108,6 +108,11 @@ export class Agent {
         await this.report();
         return this.answer(message.id, { errors });
       }
+      case "database": {
+        const result = this.link.terminal === true ? await this.reporter.databases.handle(message.request).catch((e: Error) => ({ errors: [e.message] })) : { errors: ["O acesso não foi liberado neste servidor. Rode nele: pmx link --terminal"] };
+        if (message.request.type !== "overview") await this.report();
+        return this.answer(message.id, result);
+      }
       case "files": return this.answer(message.id, this.files.handle(message.request));
       case "terminal-open":
         return this.answer(message.id, await this.terminals.start(message).then(() => ({ errors: [] }), (e: Error) => ({ errors: [e.message] })));
@@ -131,6 +136,7 @@ export class Agent {
   close(): void {
     this.terminals.closeAll();
     this.files.close();
+    this.reporter.databases.close();
   }
 
   /** Algo mudou antes da próxima leitura. Vários avisos seguidos viram um envio só. */
