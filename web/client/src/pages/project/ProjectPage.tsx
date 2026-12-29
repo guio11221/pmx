@@ -28,7 +28,7 @@ import { Attention, findAttention } from "@/pages/overview/Attention.tsx";
 import { sortRows, toRows, type Sorting } from "@/pages/servers/processes.ts";
 import { SyncNotices } from "@/pages/sync/SyncNotices.tsx";
 import { ProcessTable } from "@/pages/servers/ProcessTable.tsx";
-import { SelectionBar } from "@/pages/servers/ServersPage.tsx";
+import { SelectionBar } from "@/pages/servers/SelectionBar.tsx";
 import { EnvTab } from "./EnvTab.tsx";
 import { RemoveProjectDialog } from "./RemoveProjectDialog.tsx";
 
@@ -101,7 +101,7 @@ export function ProjectPage({ project, tab, log, targets, opened }: { project: s
         <Stat label="Erros em 24 horas" value={errors ? count(countErrors(lastHours(errors))) : "–"} />
       </div>
       {attention.length > 0 && <Panel title="Precisa de atenção" flush><Attention items={attention} /></Panel>}
-      <Panel title="Apps" amount={plural(rows.length, "registro", "registros")} flush><ProcessTable groups={[{ id: project, title: "", rows: shown }]} grouping="project" sorting={sorting} onSort={setSorting} selected={new Set(selected.map((r) => r.id))} onSelect={select} opened={opened} /></Panel>
+      <Panel title="Apps" amount={plural(rows.length, "registro", "registros")} flush><ProcessTable rows={shown} sorting={sorting} onSort={setSorting} selected={new Set(selected.map((r) => r.id))} onSelect={select} opened={opened} /></Panel>
       <Panel title="Últimas 24 horas">{hours ? <DayCharts hours={hours} /> : <Waiting problem={usage.problem} />}</Panel>
       <div className="two">
         <Panel title="Erros por hora">{errors ? <ErrorBars points={errors} axis /> : <Waiting problem={usage.problem} />}</Panel>

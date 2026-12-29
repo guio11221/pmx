@@ -1,41 +1,64 @@
 .processes { display: flex; flex: 1; flex-direction: column; min-width: 0; }
 
-.summary-grid { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr); }
-.summary-grid > .panel + .panel { border-left: 1px solid var(--rule); }
-.summary .plot { height: 132px; }
-.summary .chart-wait { min-height: 188px; }
-.summary .stat .bars { height: 26px; margin-top: 6px; }
-.stat-foot { margin-top: 2px; color: var(--ink-2); font-size: 12px; }
-.stat-foot.bad { color: var(--bad); }
-.status-bar { display: flex; gap: 2px; height: 6px; margin-top: 8px; }
-.status-bar i { min-width: 6px; border-radius: 3px; background: var(--good); }
-.status-bar [data-kind="wait"] { background: var(--wait); }
-.status-bar [data-kind="bad"] { background: var(--bad); }
-.status-bar [data-kind="off"] { background: var(--rule-strong); }
-@container stage (max-width: 1080px) {
-  .summary-grid { grid-template-columns: minmax(0, 1fr); }
-  .summary-grid > .panel + .panel { border-left: 0; }
-}
-
-/* Um servidor por linha: quem é, como está e quanto está usando. */
-.server-row { display: grid; grid-template-columns: minmax(260px, 1fr) minmax(0, 1.9fr) auto; align-items: center; gap: 12px 40px; padding: 10px 16px 10px var(--gutter); border-bottom: 1px solid var(--rule); }
-.server-row[data-chosen] { background: color-mix(in srgb, var(--link) 8%, transparent); }
-.server-id { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; min-width: 0; }
-.server-name { gap: 10px; min-width: 0; min-height: 26px; padding: 0; border: 0; background: none; font: 600 14.5px/1.3 var(--display); }
-.server-name:hover { background: none; text-decoration: underline; }
-.server-name .icon { color: var(--ink-2); }
-.server-name span, .server-specs { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.server-specs { flex: 0 0 100%; font-size: 12px; }
-.server-row .meters { grid-template-columns: minmax(0, 0.7fr) repeat(auto-fit, minmax(150px, 1fr)); gap: 12px 28px; }
-.server-row .meter { font-size: 13px; white-space: nowrap; }
-.server-row .meter > span { overflow: hidden; text-overflow: ellipsis; }
+/* Um bloco por servidor: o computador no topo e os apps dele embaixo. */
+.processes > .toolbar { padding: 14px var(--gutter) 0; }
+.server-blocks { display: grid; gap: 16px; padding: 14px var(--gutter) 28px; }
+.server-block { min-width: 0; overflow: hidden; border: 1px solid var(--rule); border-radius: 10px; background: var(--panel); }
+.server-block > header { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) auto; align-items: center; gap: 12px 32px; padding: 14px 12px 14px 18px; background: var(--well); }
+.server-block > header > .menu { grid-column: -2; }
+.server-id { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-width: 0; }
+.server-id h2 { min-width: 0; font: 600 16px/1.3 var(--display); }
+.server-id h2 a { display: flex; align-items: center; gap: 10px; }
+.server-id h2 span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.server-id h2 .icon { color: var(--ink-2); }
+.server-block .meters { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 28px; }
+.server-block .meter { font-size: 12.5px; white-space: nowrap; }
+.server-block .meter > span { overflow: hidden; text-overflow: ellipsis; }
+.server-block .meter > :first-child { color: var(--ink-2); }
+.server-block .meter-track { height: 4px; }
+.server-note { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 14px 18px; border-top: 1px solid var(--rule); color: var(--ink-2); }
+/* Larguras fixas, para as colunas baterem de um servidor para o outro. */
+.server-block table { width: 100%; border-collapse: collapse; table-layout: fixed; font-variant-numeric: tabular-nums; }
+.server-block :is(th, td) { padding: 10px 12px; text-align: left; vertical-align: middle; white-space: nowrap; }
+.server-block th { padding-block: 10px 2px; border-top: 1px solid var(--rule); color: var(--ink-2); font-size: 12px; font-weight: 400; }
+.server-block tbody tr td { height: 54px; padding-block: 8px; border-bottom: 0; }
+.server-block tr + tr td { border-top: 1px solid var(--rule); }
+.server-block :is(th, td):first-child { padding-left: 18px; }
+.server-block :is(th, td):nth-child(2) { width: 22%; }
+.server-block :is(th, td):nth-child(n + 3) { width: 12%; text-align: right; }
+.server-block :is(th, td):last-child { width: 136px; }
+.server-block td:last-child :is(button, .menu) { margin-left: 2px; vertical-align: middle; }
+.server-block td small { display: block; overflow: hidden; text-overflow: ellipsis; }
+.server-block .issue-count { margin-left: 10px; color: var(--bad); font-size: 12px; }
+.server-block tbody tr { cursor: pointer; }
+.server-block tbody tr:hover { background: var(--well); }
+.server-block tr[data-opened] { background: var(--raised); box-shadow: inset 3px 0 var(--link); }
 @container stage (max-width: 1000px) {
-  .server-row { grid-template-columns: minmax(0, 1fr) auto; }
-  .server-row > :nth-child(2) { grid-area: 2 / 1 / 3 / 3; }
+  .server-block > header { grid-template-columns: minmax(0, 1fr) auto; }
+  .server-block .meters { grid-area: 2 / 1 / 3 / 3; padding-right: 6px; }
+}
+@container stage (max-width: 760px) {
+  .server-block .sync-tag span { display: none; }
+  .server-block :is(th, td):nth-child(5) { display: none; }
+  .server-block :is(th, td):nth-child(n + 3):not(:last-child) { width: 16%; }
+}
+@container stage (max-width: 560px) {
+  .server-blocks { padding-inline: 10px; }
+  .server-block .meters { gap: 12px 14px; }
+  .server-block .meter { grid-template-columns: minmax(0, 1fr); }
+  .server-block .meter > :nth-child(2) { text-align: left; }
+  .server-block .meter-track { grid-column: 1; }
+  .server-block :is(th, td):nth-child(3), .server-block td:last-child > button { display: none; }
+  .server-block :is(th, td) { padding-inline: 6px; }
+  .server-block :is(th, td):first-child { padding-left: 14px; }
+  .server-block :is(th, td):nth-child(2) { width: 32%; }
+  .server-block :is(th, td):nth-child(4):not(:last-child) { width: 22%; }
+  .server-block :is(th, td):last-child { width: 48px; }
+  .server-block .issue-count { display: block; margin: 0; text-align: left; }
+  .server-block .app-name { max-width: 100%; justify-content: flex-start; white-space: normal; overflow-wrap: anywhere; text-align: left; }
 }
 
-/* A busca e os filtros, colados na tabela. */
-.process-list > .toolbar { padding: 10px var(--gutter); }
+/* A tabela completa, na tela de um projeto. */
 .process-table { border-block: 1px solid var(--rule); }
 .process-table th, .process-table td { height: 44px; padding: 6px 8px; border-bottom: 1px solid var(--rule); vertical-align: middle; white-space: nowrap; }
 .process-table thead th { height: 34px; padding-block: 3px; background: var(--well); }
@@ -50,20 +73,13 @@
 .process-table [data-column="status"] { width: 14%; }
 /* Números à direita, para as casas ficarem uma embaixo da outra. */
 .process-table [data-column]:not([data-column="name"], [data-column="status"]) { text-align: right; }
-/* Os apps de um projeto ficam recuados embaixo do título dele. */
-.process-table [data-titled] tr:not(.group-row) [data-column="name"] { padding-left: 22px; }
 .process-table[data-hidden~="loop"] [data-column="loop"], .process-table[data-hidden~="requests"] [data-column="requests"], .process-table[data-hidden~="latency"] [data-column="latency"] { display: none; }
 .process-table small { display: block; }
 .process-table tfoot :is(td, th) { height: 42px; border-top: 1px solid var(--rule-strong); border-bottom: 0; background: var(--well); color: var(--ink); font-size: 13.5px; font-weight: 600; }
-.process-table tbody tr:not(.group-row) { cursor: pointer; }
-.process-table tbody tr:not(.group-row):hover { background: var(--well); }
+.process-table tbody tr { cursor: pointer; }
+.process-table tbody tr:hover { background: var(--well); }
 .process-table tr[data-selected] { background: color-mix(in srgb, var(--link) 9%, transparent); }
 .process-table tr[data-opened] { background: var(--raised); box-shadow: inset 3px 0 var(--link); }
-.process-table .group-row :is(td, th) { height: 38px; padding-block: 3px; background: var(--page); color: var(--ink-2); }
-.process-table .group-row th { padding-left: 4px; color: var(--ink); font-size: 13.5px; font-weight: 600; }
-.group-row th > .icon { margin-right: 8px; color: var(--ink-2); vertical-align: -3px; }
-.group-row th a { color: inherit; }
-.group-row th small { display: inline; margin-left: 10px; }
 .app-name { min-height: 0; font-weight: 600; padding: 0; border: 0; background: none; font-size: 14px; }
 .app-name:hover { background: none; text-decoration: underline; }
 .row-error { max-width: 170px; overflow: hidden; color: var(--bad); text-overflow: ellipsis; }
@@ -72,8 +88,7 @@
 .row-end { text-align: right; }
 /* Os botões ficam sempre à vista, mesmo com a tabela mais larga que a tela. */
 .process-table tbody .row-end { position: sticky; right: 0; padding-right: 16px; background: var(--page); background-clip: padding-box; }
-.process-table tbody .group-row .row-end { background: var(--page); }
-.process-table tbody tr:not(.group-row):hover .row-end { background: var(--well); }
+.process-table tbody tr:hover .row-end { background: var(--well); }
 .process-table tr[data-opened] .row-end { background: var(--raised); }
 .process-table tr[data-selected]:not([data-opened]) .row-end { background: color-mix(in srgb, var(--link) 9%, var(--page)); }
 .process-table .row-end :is(button, .menu) { margin-left: 2px; }
@@ -99,30 +114,19 @@
 @container stage (max-width: 760px) {
   .process-table :is([data-column="requests"], [data-column="uptime"], [data-column="issues"]) { display: none; }
 }
-@container stage (max-width: 760px) {
-  .process-table .sync-tag { padding: 0 4px; }
-  .process-table .sync-tag span { display: none; }
-}
 @container stage (max-width: 560px) {
   .process-table :is([data-column="memory"], .row-end > button) { display: none; }
   .process-table .check { padding-left: 10px; }
   .process-table .status { gap: 5px; padding-inline: 6px 7px; font-size: 12px; }
   .process-table tfoot td { white-space: normal; }
-  .group-row th small { margin-left: 6px; }
   .process-table .row-error { max-width: 74px; }
   .process-table th, .process-table td { padding-inline: 6px; }
   /* O nome fica com todo o espaço que sobra. */
   .process-table [data-column="name"] { width: 100%; min-width: 0; }
   .process-table [data-column="status"] { width: auto; }
-  .server-row .meters { grid-template-columns: minmax(0, 0.7fr) minmax(0, 1fr); }
-  .server-row .meter:nth-child(3) { grid-column: 1 / 3; }
   .process-table [data-column="name"] small { max-width: 100px; overflow: hidden; text-overflow: ellipsis; }
   .process-table tbody .row-end { padding-inline: 0; }
 }
 @container stage (max-width: 400px) {
   .process-table tbody [data-column="name"], .process-table .app-name { white-space: normal; overflow-wrap: anywhere; text-align: left; }
-}
-@media (max-width: 860px) {
-  .processes .toolbar-end { margin-left: 0; }
-  .processes .toolbar-end > .muted { display: none; }
 }

@@ -4,10 +4,9 @@ import { splitKey } from "@/lib/format.ts";
 import type { IssueInfo } from "@web/api.ts";
 import { targetId, targetOf, type PlacedApp } from "@/lib/target.ts";
 
-/** Regras da tabela de processos: filtrar, ordenar e agrupar. */
+/** Regras da tabela de processos: filtrar e ordenar. */
 
 export type StatusFilter = "all" | "running" | "problem" | "stopped";
-export type Grouping = "project" | "server" | "none";
 export type SortColumn = "name" | "status" | "cpu" | "memory" | "loop" | "requests" | "latency" | "uptime" | "restarts" | "issues";
 export interface Sorting {
   column: SortColumn;
@@ -76,10 +75,4 @@ const OPTIONAL: SortColumn[] = ["loop", "requests", "latency"];
 
 export function emptyColumns(rows: Row[]): SortColumn[] {
   return OPTIONAL.filter((column) => rows.every((row) => row.app.status !== "online" || valueOf(row, column) === undefined));
-}
-
-export function groupRows(rows: Row[], grouping: Grouping): Array<{ id: string; title: string; rows: Row[] }> {
-  if (grouping === "none") return [{ id: "all", title: "", rows }];
-  const groups = Map.groupBy(rows, ({ machine, app }) => (grouping === "server" ? machine.id : splitKey(app.key).project));
-  return [...groups].map(([id, own]) => ({ id, title: grouping === "server" ? own[0]!.machine.name : id, rows: own }));
 }
