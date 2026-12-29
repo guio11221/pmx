@@ -53,13 +53,11 @@ export function editorCommand(editor: EditorId, address: string, folder: string)
   return `${EDITORS[editor].command} --folder-uri "${address === LOCAL ? "file://" : `vscode-remote://${remoteOf(ssh!)}`}${toUrlPath(folder)}"`;
 }
 
-/** Um palpite para a pessoa conferir. Com um servidor só, o painel costuma estar nele. */
-export function guessSsh(user: string | undefined, hostname: string | undefined, panelHost: string, machines: number): string {
-  const host = machines === 1 && !isLoopback(panelHost) ? panelHost : hostname;
+/** O começo do endereço, para a pessoa completar. Com um servidor só, o painel costuma estar nele. O nome da máquina não serve: fora dela, quase nunca é encontrado. */
+export function guessSsh(user: string | undefined, panelHost: string, machines: number): string {
   // No Windows, o usuário vem como MAQUINA\nome.
   const name = user?.split("\\").at(-1);
-  const address = host ? `${name ? `${name}@` : ""}${host}` : "";
-  return parseSsh(address) ? address : "";
+  return `${name ? `${name}@` : ""}${machines === 1 && !isLoopback(panelHost) ? panelHost : ""}`;
 }
 export const isLoopback = (host: string): boolean => /^(localhost|127\.[\d.]+|\[::1\])$/.test(host);
 
