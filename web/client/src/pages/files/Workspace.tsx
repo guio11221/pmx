@@ -552,7 +552,7 @@ export function Workspace({ machine, folder, file }: { machine: MachineInfo; fol
         if (aside) openAside(target);
         else openAt(target);
       }} onClose={() => setPicking(undefined)} />}
-      {asking && <VsCodeDialog machine={machine} editor={outside} address={address} onClose={() => setAsking(undefined)} onSave={(editor, at) => {
+      {asking && <VsCodeDialog machine={machine} folder={root} editor={outside} address={address} onClose={() => setAsking(undefined)} onSave={(editor, at) => {
         setOutside(editor);
         setAddresses({ ...addresses, [machine.id]: at });
         setAsking(undefined);

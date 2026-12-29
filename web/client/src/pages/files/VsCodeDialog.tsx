@@ -2,13 +2,15 @@ import { useState, type ReactNode } from "react";
 import type { MachineInfo } from "@web/api.ts";
 import { Dialog } from "@/components/Dialog.tsx";
 import { Field, Form } from "@/components/Form.tsx";
-import { EDITORS, guessSsh, LOCAL, parseSsh, type EditorId } from "@/lib/vscode.ts";
+import { EDITORS, guessSsh, LOCAL, parseSsh, seemsLocal, type EditorId } from "@/lib/vscode.ts";
 import { usePanel } from "@/live/PanelContext.ts";
 
 /** Como o computador de quem usa o painel chega ao servidor. Cada pessoa tem o seu jeito, então fica só neste navegador. */
-export function VsCodeDialog({ machine, editor, address, onSave, onClose }: { machine: MachineInfo; editor: EditorId; address?: string; onSave: (editor: EditorId, address: string) => void; onClose: () => void }): ReactNode {
+export function VsCodeDialog({ machine, folder, editor, address, onSave, onClose }: { machine: MachineInfo; folder: string; editor: EditorId; address?: string; onSave: (editor: EditorId, address: string) => void; onClose: () => void }): ReactNode {
   const { machines } = usePanel();
-  const [local, setLocal] = useState(address === LOCAL);
+  const here = seemsLocal(folder, /Windows/.test(navigator.userAgent), location.hostname, machines.length);
+  // Um endereço que é o nome desta mesma máquina veio de um palpite errado.
+  const [local, setLocal] = useState(address === LOCAL || (here && (!address || parseSsh(address)?.host === machine.hostname)));
   const guess = guessSsh(machine.terminal?.user, machine.hostname, location.hostname, machines.length);
   return (
     <Dialog title="Abrir no VS Code" onClose={onClose}>

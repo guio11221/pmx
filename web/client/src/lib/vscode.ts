@@ -62,3 +62,9 @@ export function guessSsh(user: string | undefined, hostname: string | undefined,
   return parseSsh(address) ? address : "";
 }
 export const isLoopback = (host: string): boolean => /^(localhost|127\.[\d.]+|\[::1\])$/.test(host);
+
+/** Se o projeto parece estar no computador de quem olha. Um Windows visto de um Windows quase sempre é ele mesmo, e raramente aceita SSH. */
+export function seemsLocal(folder: string, windows: boolean, panelHost: string, machines: number): boolean {
+  if (/^[a-z]:/i.test(folder)) return windows;
+  return !windows && machines === 1 && isLoopback(panelHost);
+}

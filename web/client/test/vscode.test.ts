@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import "./aliases.ts";
 
-const { editorCommand, editorLink, guessSsh, LOCAL, parseSsh } = await import("../src/lib/vscode.ts");
+const { editorCommand, editorLink, guessSsh, LOCAL, parseSsh, seemsLocal } = await import("../src/lib/vscode.ts");
 const hex = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("hex");
 
 test("VS Code: lê o endereço SSH e recusa o que poderia virar outra coisa", () => {
@@ -30,4 +30,12 @@ test("VS Code: o palpite do endereço", () => {
   assert.equal(guessSsh("root", "srv", "192.168.0.5", 2), "root@srv");
   assert.equal(guessSsh("PC\\ana", "PC", "localhost", 1), "ana@PC");
   assert.equal(guessSsh("root", undefined, "localhost", 1), "");
+});
+
+test("VS Code: reconhece o projeto que está no próprio computador", () => {
+  assert.equal(seemsLocal("D:\\apps\\loja", true, "192.168.0.5", 3), true);
+  assert.equal(seemsLocal("/srv/loja", true, "192.168.0.5", 1), false);
+  assert.equal(seemsLocal("D:\\apps\\loja", false, "localhost", 1), false);
+  assert.equal(seemsLocal("/home/ana/loja", false, "localhost", 1), true);
+  assert.equal(seemsLocal("/srv/loja", false, "192.168.0.5", 1), false);
 });

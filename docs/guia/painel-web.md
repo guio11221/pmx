@@ -242,7 +242,9 @@ Na primeira vez, o painel pede o endereço SSH do servidor, o mesmo do comando `
 - o SSH liberado no servidor, com acesso a partir do seu computador;
 - a extensão **Remote - SSH** instalada no editor.
 
-A conexão é direta entre o seu computador e o servidor, sem passar pelo painel, que não vê a sua senha nem a sua chave. O endereço fica só neste navegador, e **Mudar o endereço ou o editor** o troca. Se o projeto está no próprio computador, marque **O projeto está neste computador** e nada disso é preciso.
+A conexão é direta entre o seu computador e o servidor, sem passar pelo painel, que não vê a sua senha nem a sua chave. O endereço fica só neste navegador, e **Mudar o endereço ou o editor** o troca. Se o projeto está no próprio computador, use **O projeto está neste computador**, e nada disso é preciso. O painel já marca essa opção quando parece ser o caso.
+
+Se o VS Code mostrar **Falha ao estabelecer conexão**, o link funcionou, mas o SSH não. Teste o mesmo endereço com `ssh usuario@servidor` no seu terminal: se ali também falhar, o endereço está errado ou o servidor não aceita SSH.
 
 Se o navegador não abrir o editor, use **Copiar o comando** e rode-o no terminal do seu computador. O que não foi salvo no painel não aparece no VS Code, e o que for salvo por lá não entra em **Versões anteriores**.
 
