@@ -1,5 +1,5 @@
 /* A barra no topo de cada tela. Os controles ficam à mão mesmo com a página rolada. */
-.page-head { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 8px 20px; min-height: var(--bar); padding: 8px var(--gutter); border-bottom: 1px solid var(--rule); background: var(--page); }
+.page-head { position: sticky; top: var(--bar); z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 8px 20px; min-height: var(--bar); padding: 8px var(--gutter); border-bottom: 1px solid var(--rule); background: var(--page); }
 .page-title { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
 .page-title h1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .page-title > p { flex: 1 1 0; min-width: 0; overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
@@ -115,7 +115,7 @@ dialog { width: min(560px, 100vw - 32px); max-height: calc(100vh - 48px); paddin
 dialog::backdrop { background: rgb(8 11 15 / 0.5); }
 dialog[open] { display: grid; gap: 16px; }
 dialog > header { display: flex; align-items: center; justify-content: space-between; padding-top: 16px; }
-dialog.bare { margin-top: 14vh; padding: 0; overflow: hidden; }
+dialog.bare { margin-top: 72px; padding: 0; overflow: hidden; }
 
 .question { overflow-wrap: anywhere; white-space: pre-line; }
 .dialog-buttons { justify-content: flex-end; }

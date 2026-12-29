@@ -28,7 +28,11 @@
 .server-block :is(th, td):nth-child(n + 3) { width: 12%; text-align: right; }
 .server-block :is(th, td):last-child { width: 136px; }
 .server-block td:last-child :is(button, .menu) { margin-left: 2px; vertical-align: middle; }
-.server-block td small { display: block; overflow: hidden; text-overflow: ellipsis; }
+/* Se o nome ocupar a coluna, a etiqueta de atualização desce, em vez de entrar na coluna ao lado. */
+.server-block td:first-child { white-space: normal; }
+.server-block .app-name { display: inline-block; max-width: 100%; margin-right: 8px; overflow-wrap: anywhere; text-align: left; white-space: normal; vertical-align: middle; }
+.server-block .sync-tag { margin-left: 0; vertical-align: middle; }
+.server-block td small { white-space: nowrap; display: block; overflow: hidden; text-overflow: ellipsis; }
 .server-block .issue-count { margin-left: 10px; color: var(--bad); font-size: 12px; }
 .server-block tbody tr { cursor: pointer; }
 .server-block tbody tr:hover { background: var(--well); }
@@ -55,7 +59,6 @@
   .server-block :is(th, td):nth-child(4):not(:last-child) { width: 22%; }
   .server-block :is(th, td):last-child { width: 48px; }
   .server-block .issue-count { display: block; margin: 0; text-align: left; }
-  .server-block .app-name { max-width: 100%; justify-content: flex-start; white-space: normal; overflow-wrap: anywhere; text-align: left; }
 }
 
 /* A tabela completa, na tela de um projeto. */

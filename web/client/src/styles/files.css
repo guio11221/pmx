@@ -6,7 +6,7 @@
 
 /* A lista e o editor dividem a tela, e cada um rola sozinho. */
 main:has(> .files-page) { padding: 0; }
-.files-page { display: flex; flex-direction: column; height: 100dvh; }
+.files-page { display: flex; flex-direction: column; height: calc(100dvh - var(--bar)); }
 .files-page > :not(.files) { flex: none; }
 .crumbs { display: flex; align-items: center; min-height: 38px; padding: 0 var(--gutter); overflow-x: auto; border-bottom: 1px solid var(--rule); font: 13px var(--mono); white-space: nowrap; scrollbar-width: none; }
 .crumbs a:not(:first-child)::before { content: "/"; margin: 0 6px; color: var(--ink-2); }
@@ -67,7 +67,6 @@ main:has(> .files-page) { padding: 0; }
 .env-note { padding: 0 var(--gutter) 12px; }
 
 @media (max-width: 860px) {
-  .files-page { height: calc(100dvh - var(--bar)); }
   /* Um de cada vez: não cabem os dois. */
   .files[data-editing] { grid-template-columns: minmax(0, 1fr); }
   .files[data-editing] .file-list { display: none; }

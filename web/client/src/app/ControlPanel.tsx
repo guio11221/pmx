@@ -156,9 +156,9 @@ export function ControlPanel({ user, onSignedOut }: { user: UserInfo; onSignedOu
   return (
     <PanelContext value={state}>
       <div className={connected ? "shell" : "shell offline"} data-inspecting={inspected ? "" : undefined}>
-        <Sidebar route={route} open={overlay === "menu"} onClose={close} onSearch={() => setOverlay("search")} onConnect={() => setOverlay("connect")} onSignOut={signOut} />
+        <Sidebar route={route} open={overlay === "menu"} onClose={close} onConnect={() => setOverlay("connect")} />
         <div className="stage">
-          {!wide && <Topbar onMenu={() => setOverlay("menu")} onSearch={() => setOverlay("search")} onSignOut={signOut} />}
+          <Topbar wide={wide} onMenu={() => setOverlay("menu")} onSearch={() => setOverlay("search")} onSignOut={signOut} />
           <main>
             {!connected && <p className="problem" role="status">Sem conexão com o painel. Os dados podem estar desatualizados. Tentando de novo…</p>}
             {content()}
