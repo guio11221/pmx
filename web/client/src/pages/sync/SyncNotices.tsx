@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { RELEASE_WATCH_MS } from "@web/api.ts";
 import { Icon } from "@/components/Icon.tsx";
 import { useDismissed } from "@/lib/dismissed.ts";
-import { ago, duration, plural } from "@/lib/format.ts";
+import { ago, duration } from "@/lib/format.ts";
 import { describeRepo, needsSync, noticeId, placedRepos, releaseOf, repoId, repoName, stateOf, type PlacedRepo, type RepoState } from "@/lib/repos.ts";
 import { isInProject, type PlacedApp } from "@/lib/target.ts";
 import { usePanel } from "@/live/PanelContext.ts";
@@ -52,36 +52,4 @@ function Notice({ placed, named, many, onDismiss }: { placed: PlacedRepo; named:
       {state !== "syncing" && <button type="button" className="icon-button" aria-label="Fechar aviso" title="Fechar. Volta se algo mudar" onClick={onDismiss}><Icon name="close" /></button>}
     </li>
   );
-}
-
-/** O repositório destes apps que precisa de alguém, se houver. */
-function findRepo(apps: PlacedApp[], needs = needsSync): PlacedRepo | undefined {
-  for (const { machine, app } of apps) {
-    const repo = machine.repos.find((r) => r.apps.includes(app.key) && needs({ machine, repo: r }));
-    if (repo) return { machine, repo };
-  }
-  return undefined;
-}
-
-const shortOf = (placed: PlacedRepo): string => ({ worse: "piorou", behind: plural(placed.repo.behind, "novo", "novos"), syncing: "sincronizando", login: "sem acesso" } as Partial<Record<RepoState, string>>)[placedState(placed)] ?? "sincronizar";
-
-/** Ao lado do nome, na tabela. */
-export function SyncTag({ apps }: { apps: PlacedApp[] }): ReactNode {
-  const { openSync } = usePanel();
-  const placed = findRepo(apps, (p) => needsSync(p) || placedState(p) === "login");
-  if (!placed) return null;
-  const text = describeRepo(placed.repo, releaseOf(placed));
-  return (
-    <button type="button" className="sync-tag" data-state={placedState(placed)} title={text} aria-label={text} onClick={(e) => { e.stopPropagation(); openSync(placed); }}>
-      <Icon name="sync" /><span>{shortOf(placed)}</span>
-    </button>
-  );
-}
-
-/** No menu, onde só cabe o desenho. */
-export function SyncMark({ apps }: { apps: PlacedApp[] }): ReactNode {
-  const placed = findRepo(apps);
-  if (!placed) return null;
-  const text = describeRepo(placed.repo, releaseOf(placed));
-  return <span className="sync-mark" data-state={placedState(placed)} title={text}><Icon name="sync" /><span className="sr-only">{text}</span></span>;
 }

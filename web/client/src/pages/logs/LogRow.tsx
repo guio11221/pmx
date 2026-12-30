@@ -8,6 +8,8 @@ import type { LogRecord } from "./records.ts";
 
 /** A partir daqui a pessoa sente a espera. */
 export const SLOW_MS = 1000;
+/** Curtos, para o nível ficar sempre na mesma coluna. */
+const LEVEL_TAGS = { error: "ERRO", warn: "AVISO", info: "INFO", debug: "DEBUG" };
 const LEVEL_NAMES = { error: "Erro", warn: "Aviso", info: "Informação", debug: "Detalhe" };
 
 export interface RowProps {
@@ -34,11 +36,10 @@ export const LogRow = memo(function LogRow({ record, size, app, open, marked, fi
   return (
     <div className="log-row" data-id={id} data-level-name={level} data-event={event} data-open={open || undefined} data-marked={marked || undefined}>
       <div className="log-line" onClick={onClick}>
-        <button type="button" className="log-toggle" aria-expanded={open} aria-label={`${LEVEL_NAMES[level]}: detalhes da linha`} title={LEVEL_NAMES[level]} onClick={(e) => { e.stopPropagation(); onToggle(record); }}><i /></button>
+        <button type="button" className="log-toggle" aria-expanded={open} aria-label={`${LEVEL_NAMES[level]}: detalhes da linha`} title={LEVEL_NAMES[level]} onClick={(e) => { e.stopPropagation(); onToggle(record); }}><LevelTag level={level} event={event} /></button>
         <time>{at === undefined ? "" : clock(at)}</time>
         {app && <span className="log-app" data-app={app.tone} title={key}>{app.text}</span>}
         <span className="log-text">
-          {event && <span className="log-context">PMX</span>}
           {context && <span className="log-context">{context}</span>}
           {http ? <Call http={http} message={message} /> : message}
           {record.group && <Times count={record.group.ids.length} />}
@@ -52,6 +53,9 @@ export const LogRow = memo(function LogRow({ record, size, app, open, marked, fi
     </div>
   );
 }, same);
+
+/** O nível escrito, e não só na cor. Um aviso do próprio PMX não tem nível. */
+export const LevelTag = ({ level, event }: Pick<LogRecord, "level" | "event">): ReactNode => <span className="log-level" data-level-tag={event ? "pmx" : level}>{event ? "PMX" : LEVEL_TAGS[level]}</span>;
 
 /** Quantas linhas iguais esta representa. */
 export function Times({ count }: { count: number }): ReactNode {
@@ -69,5 +73,5 @@ function Call({ http, message }: { http: HttpCall; message: string }): ReactNode
   const before = start > 0 ? message.slice(0, start).replace(/["\s-]+$/, "") : "";
   const after = start < 0 ? message : message.slice(message.indexOf(http.path, start) + http.path.length)
     .replace(/^\s*HTTP\/[\d.]+"?/, "").replace(/^"?\s*[1-5]\d{2}\b/, "").replace(/^\s*[-|]?\s*\d+(?:[.,]\d+)?\s?m?s\b/, "").trim();
-  return <>{before && <span className="muted">{before} </span>}<b>{http.method}</b> {http.path}{after && <span className="muted"> {after}</span>}</>;
+  return <>{before && <span className="muted">{before} </span>}<b className="log-method" data-method={http.method}>{http.method}</b> {http.path}{after && <span className="muted"> {after}</span>}</>;
 }

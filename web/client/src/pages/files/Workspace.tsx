@@ -13,7 +13,7 @@ import { downloadFile, drafts, fromEditor, joinPath, splitPath, uploadFile } fro
 import { plural, splitKey } from "@/lib/format.ts";
 import { closeTab, dropTabs, fileId, isUnder, moveTabs, openTab, openTabs } from "@/lib/openFiles.ts";
 import { projectAround, projectsIn } from "@/lib/projectRoot.ts";
-import { filesPath } from "@/lib/route.ts";
+import { filesPath, openPage } from "@/lib/route.ts";
 import { useSaved } from "@/lib/saved.ts";
 import { useMedia } from "@/lib/useMedia.ts";
 import { EDITORS, editorCommand, editorLink, isEditor, type EditorId } from "@/lib/vscode.ts";
@@ -191,7 +191,7 @@ export function Workspace({ machine, folder, file, at }: { machine: MachineInfo;
     return () => removeEventListener("focus", listen);
   }, []);
 
-  const goTo = (target: string) => { const { folder, name } = splitPath(target); location.hash = filesPath(machine.id, folder, name); if (!wide) setThinView("files"); };
+  const goTo = (target: string) => { const { folder, name } = splitPath(target); openPage(filesPath(machine.id, folder, name)); if (!wide) setThinView("files"); };
   const openAside = (target: string) => {
     if (!path || !wide) return goTo(target);
     if (target === path) return;
@@ -210,7 +210,7 @@ export function Workspace({ machine, folder, file, at }: { machine: MachineInfo;
     if (target === aside) setAside(undefined);
     if (target !== path) redraw();
     else if (next) goTo(next);
-    else location.hash = filesPath(machine.id, here);
+    else openPage(filesPath(machine.id, here));
   };
   const copyPath = (target: string) => {
     void copyText(target).then((done) => (done ? notify("Caminho copiado") : fail(`O navegador não deixou copiar. O caminho é ${target}`)));
@@ -264,7 +264,7 @@ export function Workspace({ machine, folder, file, at }: { machine: MachineInfo;
       notify(`Apagado: ${name}`);
       dropTabs(machine.id, target);
       if (aside && isUnder(aside, target)) setAside(undefined);
-      if (path && isUnder(path, target)) location.hash = filesPath(machine.id, folder);
+      if (path && isUnder(path, target)) openPage(filesPath(machine.id, folder));
     }
   };
   /** As abas, o que não foi salvo e o que está na tela acompanham o arquivo. */
@@ -478,10 +478,10 @@ export function Workspace({ machine, folder, file, at }: { machine: MachineInfo;
       <header className="files-head">
         <h1 className="sr-only">Arquivos em {machine.name}</h1>
         <div className="head-project">
-          {wide && full && <a className="icon-button" href="#/servers" aria-label="Voltar ao painel" title="Voltar ao painel"><LogoMark /></a>}
+          {wide && full && <a className="icon-button" href="/servers" aria-label="Voltar ao painel" title="Voltar ao painel"><LogoMark /></a>}
           <Menu label="Abrir outro projeto" icon="folder" text={name} items={[
-            ...projectsIn(machine).filter((p) => p.root !== project).map((p) => ({ label: splitPath(p.root).name, icon: "folder" as const, onSelect: () => { location.hash = filesPath(machine.id, p.root); } })),
-            { label: "Ver todos os projetos", icon: "servers", onSelect: () => { location.hash = `#/files/${machine.id}`; } },
+            ...projectsIn(machine).filter((p) => p.root !== project).map((p) => ({ label: splitPath(p.root).name, icon: "folder" as const, onSelect: () => { openPage(filesPath(machine.id, p.root)); } })),
+            { label: "Ver todos os projetos", icon: "servers", onSelect: () => { openPage(filesPath(machine.id)); } },
           ]} />
         </div>
         <button type="button" className="head-search" disabled={!here} aria-label="Abrir arquivo" title="Abrir arquivo (Ctrl P)" onClick={() => setPicking("here")}><Icon name="search" /><span>Abrir arquivo em {name}</span><kbd>Ctrl P</kbd></button>
@@ -547,7 +547,7 @@ export function Workspace({ machine, folder, file, at }: { machine: MachineInfo;
         ))}
       </div>
       <footer className="ide-status">
-        <a href={`#/files/${machine.id}`} title="Todos os projetos deste servidor"><Icon name="servers" />{machine.name}</a>
+        <a href={filesPath(machine.id)} title="Todos os projetos deste servidor"><Icon name="servers" />{machine.name}</a>
         {status?.branch && <button type="button" title={`${status.branch}: ${changes ? plural(changes, "arquivo mudado", "arquivos mudados") : "nada mudou"}`} onClick={() => setView("git")}><Icon name="git" />{status.branch === "(detached)" ? "sem ramo" : status.branch}{changes > 0 && "*"}{status.behind > 0 && ` ↓${status.behind}`}{status.ahead > 0 && ` ↑${status.ahead}`}</button>}
         <span className="footer-gap" />
         <div ref={setStatusPlace} className="status-file" />

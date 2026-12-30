@@ -22,12 +22,12 @@ export function ServerPage({ id }: { id: string }): ReactNode {
   const machine = machines.find((m) => m.id === id);
   const [range, setRange] = useState<HistoryRange>("24h");
   const { data, problem } = useApi<MachineHistory>(`/api/machines/${id}/usage?range=${range}`);
-  if (!machine) return <Panel><Empty>Este servidor não está mais no painel. <a href="#/servers">Ver servidores</a></Empty></Panel>;
+  if (!machine) return <Panel><Empty>Este servidor não está mais no painel. <a href="/servers">Ver servidores</a></Empty></Panel>;
   const online = machine.apps.filter((app) => app.status === "online");
   const heaviest = machine.apps.toSorted((a, b) => b.memoryBytes - a.memoryBytes);
   return (
     <>
-      <PageHead trail={[{ label: "Processos", href: "#/servers" }]} title={machine.name} state={<ServerStatus machine={machine} />} note={specsOf(machine)}>
+      <PageHead trail={[{ label: "Servidores", href: "/servers" }]} title={machine.name} state={<ServerStatus machine={machine} />} note={specsOf(machine)}>
         {machine.terminal?.enabled && <button type="button" onClick={() => openTerminal(id)}><Icon name="terminal" />Abrir terminal</button>}
       </PageHead>
       {machine.system && <Panel><ServerMeters machine={machine} allDisks /></Panel>}

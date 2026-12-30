@@ -17,7 +17,7 @@ export function FilesPage({ machineId, folder, file, at }: { machineId?: string;
   if (machine && folder !== undefined && !whyNoFiles(machine)) return <Workspace key={machine.id} machine={machine} folder={folder} file={file} at={at} />;
   return (
     <>
-      <PageHead title={machine ? machine.name : "Arquivos"} trail={machine && [{ label: "Arquivos", href: "#/files" }]} note="Escolha um projeto para abrir" />
+      <PageHead title={machine ? machine.name : "Arquivos"} trail={machine && [{ label: "Arquivos", href: "/files" }]} note="Escolha um projeto para abrir" />
       {(machine ? [machine] : machines).map((m) => (
         <Panel key={m.id} title={m.name} flush>
           {whyNoFiles(m) ? <NoAccess machine={m} /> : (
@@ -28,7 +28,7 @@ export function FilesPage({ machineId, folder, file, at }: { machineId?: string;
           )}
         </Panel>
       ))}
-      {!machines.length && <Panel><Empty>Conecte um servidor para ver os arquivos dele. <a href="#/servers">Ver como</a></Empty></Panel>}
+      {!machines.length && <Panel><Empty>Conecte um servidor para ver os arquivos dele. <a href="/servers">Ver como</a></Empty></Panel>}
     </>
   );
 }

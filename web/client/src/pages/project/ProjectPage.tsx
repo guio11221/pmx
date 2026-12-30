@@ -17,8 +17,8 @@ import { StatusLabel } from "@/components/Status.tsx";
 import { canDo } from "@/lib/access.ts";
 import { isActive } from "@/lib/appStatus.ts";
 import { count, megabytes, percent, plural, splitKey } from "@/lib/format.ts";
-import { placedRepos, releaseOf, siteOf, stateOf } from "@/lib/repos.ts";
-import { appPath, PROJECT_PAGES, databasePath, projectPath, serverPath, type ProjectPage as ProjectTab } from "@/lib/route.ts";
+import { siteOf } from "@/lib/repos.ts";
+import { appPath, PROJECT_PAGES, databasePath, projectPath, serverPath, type ProjectPage as ProjectTab, openPage } from "@/lib/route.ts";
 import { isInProject, placedApps, targetId, targetOf } from "@/lib/target.ts";
 import { recentHours, shareOf, uptimeText } from "@/lib/uptime.ts";
 import { useApi } from "@/lib/useApi.ts";
@@ -29,10 +29,12 @@ import { appLabels } from "@/pages/logs/appLabels.ts";
 import { LogExplorer } from "@/pages/logs/LogExplorer.tsx";
 import { Attention, findAttention } from "@/pages/overview/Attention.tsx";
 import { sortRows, toRows, type Sorting } from "@/pages/servers/processes.ts";
+import { repoOf, stateOfRows } from "@/pages/projects/groupProjects.ts";
 import { SyncNotices } from "@/pages/sync/SyncNotices.tsx";
 import { ProcessTable } from "@/pages/servers/ProcessTable.tsx";
 import { SelectionBar } from "@/pages/servers/SelectionBar.tsx";
 import { EnvTab } from "./EnvTab.tsx";
+import { ProjectFacts } from "./ProjectFacts.tsx";
 import { RemoveProjectDialog } from "./RemoveProjectDialog.tsx";
 
 const TABS: Record<ProjectTab, string> = { dashboard: "Painel", logs: "Logs", env: "Variáveis" };
@@ -56,7 +58,7 @@ export function ProjectPage({ machine, project, tab, log, targets, opened }: { m
 
   const own = issues.filter((i) => i.machineId === machine.id && isInProject(i.key, project));
   const rows = toRows(placedApps([machine]).filter(({ app }) => isInProject(app.key, project)), own);
-  if (!rows.length) return <Panel><Empty>Nenhum app do projeto {project} em {machine.name}. <a href="#/servers">Ver servidores</a></Empty></Panel>;
+  if (!rows.length) return <Panel><Empty>Nenhum app do projeto {project} em {machine.name}. <a href="/projects">Ver os projetos</a></Empty></Panel>;
 
   const off = rows.every(({ app }) => app.off);
   const running = rows.filter(({ app }) => app.status === "online");
@@ -70,10 +72,9 @@ export function ProjectPage({ machine, project, tab, log, targets, opened }: { m
   const hours = measured?.filter((a) => !chosen || targetId(a) === chosen).map((a) => a.hours);
   const errors = hours && sumErrors(hours);
   const dayErrors = measured && countErrors(lastHours(sumErrors(measured.map((a) => a.hours))));
-  const repo = machine.repos.find((r) => r.apps.some((key) => isInProject(key, project)));
-  const repos = placedRepos([machine]).filter(({ repo }) => repo.apps.some((key) => isInProject(key, project)));
-  // Em dia, basta uma palavra ao lado do título. O resto vira um aviso.
-  const synced = repos.length > 0 && repos.every((placed) => placed.repo.checkedAt !== undefined && stateOf(placed.repo, releaseOf(placed)) === "synced");
+  const placed = repoOf(machine, project);
+  const repo = placed?.repo;
+  const state = stateOfRows(rows);
   const shown = sortRows(rows, sorting);
   const selected = shown.filter((row) => marked.has(row.id));
   const select = (ids: string[], on: boolean) => setMarked((old) => new Set(on ? [...old, ...ids] : [...old].filter((id) => !ids.includes(id))));
@@ -81,14 +82,14 @@ export function ProjectPage({ machine, project, tab, log, targets, opened }: { m
   const wholeServer = canDo(machine, "full");
   const head = (
     <>
-      <PageHead trail={[{ label: machine.name, href: serverPath(machine.id) }]} title={project} state={<StatusLabel kind={off ? "off" : attention.length ? "bad" : running.length === rows.length ? "ok" : "off"}>{off ? "desligado" : attention.length ? "precisa de atenção" : running.length === rows.length ? "tudo rodando" : `${running.length} de ${rows.length} rodando`}</StatusLabel>} note={`${plural(rows.length, "app", "apps")}${synced ? ` · em dia com o ${siteOf(repos[0]!.repo)}` : ""}`}>
+      <PageHead trail={[{ label: "Projetos", href: "/projects" }]} title={project} state={<StatusLabel kind={state.kind}>{state.label}</StatusLabel>} note={<>{plural(rows.length, "app", "apps")} no servidor <a href={serverPath(machine.id)}>{machine.name}</a></>}>
         {operates && running.length < rows.length && <button type="button" disabled={off} onClick={() => start(rows)}><Icon name="start" />Iniciar os parados</button>}
         {operates && running.length > 0 && <button type="button" onClick={() => restart(rows.filter((r) => isActive(r.app)))}><Icon name="restart" />Reiniciar</button>}
         {operates && running.length > 0 && <button type="button" onClick={() => stop(rows)}><Icon name="stop" />Parar</button>}
         {(repo || wholeServer) && <Menu label={`Ações de ${project}`} items={[
           repo && { label: `Sincronizar com o ${siteOf(repo)}`, icon: "sync" as const, onSelect: () => openSync({ machine, repo }) },
           repo && machine.terminal?.projects && { label: "Trocar de ramo", icon: "restart" as const, onSelect: () => openSync({ machine, repo }, true) },
-          ...machine.databases.filter((db) => db.apps.some((key) => isInProject(key, project))).map((db) => ({ label: `Banco ${db.name}`, icon: "database" as const, onSelect: () => { location.hash = databasePath(machine.id, db.id); } })),
+          ...machine.databases.filter((db) => db.apps.some((key) => isInProject(key, project))).map((db) => ({ label: `Banco ${db.name}`, icon: "database" as const, onSelect: () => { openPage(databasePath(machine.id, db.id)); } })),
           wholeServer && { label: "Remover o projeto", icon: "trash" as const, danger: true, disabled: off, onSelect: () => setRemoving(true) },
         ]} />}
       </PageHead>
@@ -107,13 +108,14 @@ export function ProjectPage({ machine, project, tab, log, targets, opened }: { m
       <SyncNotices place={{ machineId: machine.id, project }} />
       <div className="stats">
         <Stat label="Apps rodando" value={count(running.length)} note={`de ${count(rows.length)}`} />
-        <Stat label="CPU" value={percent(sum(running.map((r) => r.app.cpuPercent)))} />
-        <Stat label="Memória" value={megabytes(sum(running.map((r) => r.app.memoryBytes)))} />
+        <Stat label="CPU" value={percent(state.cpu)} />
+        <Stat label="Memória" value={megabytes(state.memory)} />
         {requests.length > 0 && <Stat label="Pedidos por minuto" value={count(sum(requests))} />}
-        <Stat label="Erros em 24 horas" value={dayErrors === undefined ? "–" : count(dayErrors)} bad={Boolean(dayErrors)} href="#/issues" />
+        <Stat label="Erros em 24 horas" value={dayErrors === undefined ? "–" : count(dayErrors)} bad={Boolean(dayErrors)} href="/issues" />
       </div>
       {attention.length > 0 && <Panel title="Precisa de atenção" flush><Attention items={attention} /></Panel>}
       <Panel title="Apps" flush><ProcessTable rows={shown} sorting={sorting} onSort={setSorting} selected={new Set(selected.map((r) => r.id))} onSelect={select} opened={opened} /></Panel>
+      <Panel title="Sobre o projeto"><ProjectFacts machine={machine} project={project} rows={rows} placed={placed} /></Panel>
       <Panel title="Consumo" tools={
         <div className="panel-tools">
           {rows.length > 1 && <select aria-label="App" value={chosen} onChange={(e) => setPicked(e.target.value)}><option value="">Todos somados</option>{[...labels].map(([id, { name }]) => <option key={id} value={id}>{name}</option>)}</select>}

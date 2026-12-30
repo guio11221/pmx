@@ -30,7 +30,7 @@ input, select { min-height: 32px; padding: 4px 11px; border: 1px solid var(--rul
 input::placeholder { color: var(--ink-2); }
 input[type="checkbox"] { min-height: 0; width: 16px; height: 16px; margin: 0; accent-color: var(--action); }
 
-.segmented { display: inline-flex; align-self: flex-start; max-width: 100%; overflow-x: auto; padding: 2px; border-radius: var(--radius-small); background: var(--raised); }
+.segmented { display: inline-flex; align-self: flex-start; max-width: 100%; overflow-x: auto; scrollbar-width: none; padding: 2px; border-radius: var(--radius-small); background: var(--raised); }
 .segmented button { min-height: 28px; padding: 3px 11px; border: 0; border-radius: 5px; background: none; color: var(--ink-2); font-weight: 400; }
 .segmented button:hover { color: var(--ink); }
 .segmented [aria-pressed="true"] { background: var(--panel); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgb(10 14 20 / 0.14); }

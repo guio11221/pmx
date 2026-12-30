@@ -14,7 +14,7 @@ import { BackupsTab } from "./BackupsTab.tsx";
 
 const TABS = { backups: "Backups", connections: "Conexões", slow: "Consultas lentas", tables: "Tabelas" };
 type Tab = keyof typeof TABS;
-const LIST = [{ label: "Bancos de dados", href: "#/databases" }];
+const LIST = [{ label: "Bancos de dados", href: "/databases" }];
 const STATES: Record<string, string> = { active: "rodando", idle: "parada", "idle in transaction": "transação aberta", "idle in transaction (aborted)": "transação com erro" };
 
 /** Um banco: como está agora, os backups, quem está ligado nele e o que pesa. */
@@ -27,7 +27,7 @@ export function DatabasePage({ machineId, id }: { machineId: string; id: string 
     return (
       <>
         <PageHead trail={LIST} title={db?.name ?? "Banco"} />
-        <Panel><Empty>{reason ? <><p>{reason.text}</p>{reason.command && <p><code>{reason.command}</code></p>}</> : <>Este banco não está mais na lista. <a href="#/databases">Ver os bancos</a></>}</Empty></Panel>
+        <Panel><Empty>{reason ? <><p>{reason.text}</p>{reason.command && <p><code>{reason.command}</code></p>}</> : <>Este banco não está mais na lista. <a href="/databases">Ver os bancos</a></>}</Empty></Panel>
       </>
     );
   }

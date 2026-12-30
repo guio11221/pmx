@@ -1,7 +1,7 @@
 import type { FileList } from "@pmx/link.ts";
 import { mapPathOf, mayHaveMap, originalPlace, type Place } from "@/lib/codePlaces.ts";
 import { readWhole, splitPath, whyNoFiles } from "@/lib/files.ts";
-import { filesPath } from "@/lib/route.ts";
+import { filesPath, openPage } from "@/lib/route.ts";
 import type { LogTarget } from "@web/api.ts";
 import { LOCKED, usePanel } from "./PanelContext.ts";
 
@@ -36,12 +36,12 @@ export function useCodePlaces({ machineId, key }: LogTarget): CodePlaces | undef
   };
   const open = async (place: Place) => {
     try {
-      location.hash = hrefOf((await sourceOf(place)) ?? place);
+      openPage(hrefOf((await sourceOf(place)) ?? place));
     } catch (e) {
       // Quem desistiu da senha não quer ser perguntado de novo na outra tela.
       if ((e as Error).message === LOCKED) return fail(LOCKED);
       // Sem mapa, o que foi citado é o que há para abrir.
-      location.hash = hrefOf(place);
+      openPage(hrefOf(place));
     }
   };
   return { cwd, hrefOf, open };

@@ -25,7 +25,7 @@ export function findAttention(machines: MachineInfo[], issues: IssueInfo[]): Att
   // O mesmo app pode estar em dois servidores, e o nome dele sozinho não diz qual é.
   const placeOf = (id: string) => (machines.length > 1 ? ` em ${machines.find((m) => m.id === id)?.name ?? "outro servidor"}` : "");
   const servers = machines.filter((m) => !m.online).map((m) => ({
-    icon: "servers" as const, href: "#/servers", title: m.name, note: m.lastSeenAt ? `Sem notícia ${ago(m.lastSeenAt)}` : "Nunca se conectou", state: "desconectado",
+    icon: "servers" as const, href: "/servers", title: m.name, note: m.lastSeenAt ? `Sem notícia ${ago(m.lastSeenAt)}` : "Nunca se conectou", state: "desconectado",
   }));
   const apps = placedApps(machines).filter(({ app }) => statusOf(app).kind === "bad").map(({ machine, app }) => ({
     icon: "apps" as const, href: appPath(machine.id, app.key), title: `${shortKey(app.key)}${placeOf(machine.id)}`, note: app.error ?? machine.name, state: statusOf(app).label,

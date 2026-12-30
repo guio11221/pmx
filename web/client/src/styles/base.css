@@ -2,7 +2,7 @@
 /* A página não pula para o lado quando a barra de rolagem aparece. */
 html { scrollbar-gutter: stable; scrollbar-width: thin; scrollbar-color: var(--rule-strong) transparent; background: var(--page); }
 /* O que ganha o foco não fica atrás das barras do topo. */
-html:has(.topbar) { scroll-padding-top: calc(var(--bar) * 2 + 12px); }
+html:has(.topbar) { scroll-padding-top: calc(var(--bar) + 88px); }
 html:has(.entry) { scrollbar-gutter: auto; }
 body { margin: 0; background: var(--page); color: var(--ink); font: 14px/1.5 var(--sans); }
 h1, h2, h3, h4, p, dl, dd, ul, ol, figure, pre { margin: 0; padding: 0; }

@@ -18,7 +18,7 @@ export function Pending(): ReactNode {
     <Flyout label={label} className="icon-button bell" button={<><Icon name="alerts" />{items.length > 0 && <span>{items.length > 9 ? "9+" : items.length}</span>}</>}>
       <header><h2>Precisa de atenção</h2>{items.length > 0 && <span className="badge">{items.length}</span>}</header>
       <Attention items={items.slice(0, MAX_PENDING)} icons />
-      <a className="flyout-foot" href="#/overview">{items.length > MAX_PENDING ? `Ver os ${items.length} na Visão geral` : "Abrir a Visão geral"}</a>
+      {items.length > MAX_PENDING && <a className="flyout-foot" href="/">Ver os {items.length} na Visão geral</a>}
     </Flyout>
   );
 }
@@ -31,11 +31,7 @@ export function UserMenu({ onSignOut }: { onSignOut: () => void }): ReactNode {
     <Flyout label={`Conta de ${user.name}`} className="user-button" button={<>{avatar}<b>{user.name}</b><Icon name="chevron" /></>}>
       <header className="flyout-user">{avatar}<p><b>{user.name}</b><small>{user.email}</small></p></header>
       <div className="flyout-row"><span className="muted">Tema</span><Segmented label="Tema" options={THEMES} value={theme} onChange={setTheme} /></div>
-      <nav className="flyout-links" aria-label="Sua conta">
-        <a href="#/account"><Icon name="user" />Conta e senha</a>
-        {user.owner && <a href="#/team"><Icon name="users" />Equipe</a>}
-        <button type="button" data-closes onClick={onSignOut}><Icon name="exit" />Sair</button>
-      </nav>
+      <div className="flyout-links"><button type="button" data-closes onClick={onSignOut}><Icon name="exit" />Sair</button></div>
     </Flyout>
   );
 }

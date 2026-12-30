@@ -16,7 +16,7 @@ export function DatabasesPage(): ReactNode {
     <>
       <PageHead title="Bancos de dados" note="Os PostgreSQL que os seus apps usam, achados nos .env" />
       {machines.map((machine) => <Panel key={machine.id} title={machines.length > 1 ? machine.name : undefined} flush><List machine={machine} /></Panel>)}
-      {!machines.length && <Panel><Empty>Conecte um servidor para ver os bancos dele. <a href="#/servers">Ver como</a></Empty></Panel>}
+      {!machines.length && <Panel><Empty>Conecte um servidor para ver os bancos dele. <a href="/servers">Ver como</a></Empty></Panel>}
     </>
   );
 }

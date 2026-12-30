@@ -2,7 +2,7 @@ import { Fragment, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Dialog } from "@/components/Dialog.tsx";
 import { Icon } from "@/components/Icon.tsx";
 import { statusOf } from "@/lib/appStatus.ts";
-import { appPath, databasePath, projectPath, serverPath } from "@/lib/route.ts";
+import { appPath, databasePath, pagePath, projectPath, serverPath, openPage } from "@/lib/route.ts";
 import { splitKey } from "@/lib/format.ts";
 import { placedApps } from "@/lib/target.ts";
 import { usePanel } from "@/live/PanelContext.ts";
@@ -31,15 +31,14 @@ export function CommandPalette({ onClose }: { onClose: () => void }): ReactNode 
     ...machines.flatMap((m) => [...new Set(m.apps.map((a) => splitKey(a.key).project))].map((project) => ({ group: "Projetos", href: projectPath(m.id, project), label: project, note: m.name, mark: <Icon name="apps" /> }))),
     ...machines.map(({ id, name }) => ({ group: "Servidores", href: serverPath(id), label: name, note: "", mark: <Icon name="servers" /> })),
     ...machines.flatMap((m) => m.databases.map((db) => ({ group: "Bancos de dados", href: databasePath(m.id, db.id), label: db.name, note: m.name, mark: <Icon name="database" /> }))),
-    ...menuFor(panel).flatMap(({ items }) => items).map(({ page, icon, label }) => ({ group: "Telas", href: `#/${page}`, label, note: "", mark: <Icon name={icon} /> })),
-    { group: "Telas", href: "#/account", label: "Sua conta", note: "", mark: <Icon name="user" /> },
+    ...menuFor(panel).flatMap(({ items }) => items).map(({ page, icon, label }) => ({ group: "Telas", href: pagePath(page), label, note: "", mark: <Icon name={icon} /> })),
   ];
   const words = plain(text).split(/\s+/).filter(Boolean);
   const choices = all.filter(({ group, label, note }) => words.every((w) => plain(`${label} ${group} ${note}`).includes(w)));
   const active = Math.min(position, choices.length - 1);
   const go = (choice: Choice | undefined) => {
     if (!choice) return;
-    location.hash = choice.href;
+    openPage(choice.href);
     onClose();
   };
   const onKeyDown = (event: KeyboardEvent) => {
