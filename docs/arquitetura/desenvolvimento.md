@@ -61,6 +61,19 @@ npm test
 
 Mudou uma mensagem entre o agente e o painel? Aumente `LINK_PROTOCOL`, em `src/shared/link.ts`.
 
+## Mexer no aplicativo
+
+O [aplicativo](../guia/aplicativo.md) fica em `desktop` e tem as próprias dependências. Nessa pasta, `npm start` o abre, e `npm run typecheck` e `npm test` conferem o código. O Electron roda o TypeScript direto, sem compilar.
+
+| Arquivo de `desktop` | O que tem |
+| --- | --- |
+| `src/main.ts` | O início, e a troca entre as janelas |
+| `src/PanelWindow.ts` | A janela do painel, e o que a página dele não pode fazer |
+| `src/ConnectWindow.ts` e `connect` | A janela que pergunta o endereço |
+| `src/links.ts` | Quais links abrem dentro, fora ou em lugar nenhum |
+
+A janela do painel não tem `preload`: a página vem de um servidor, e uma ponte daria a ele acesso ao computador de quem usa o aplicativo.
+
 ## Criar um comando
 
 1. Crie uma classe em `src/cli/commands` que implemente `Command`.
