@@ -1,38 +1,16 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { LANGUAGE_PACK } from "../src/shared/editorBase.ts";
-import { downloadFile } from "../src/system/installArchive.ts";
 import { DATA_FOLDER, NAME } from "./names.ts";
-import { unzip } from "./unzip.ts";
 
 const LANGUAGE = "pt-br";
-const FOLDER = "pmx-language-pt-br";
+/** A pasta da tradução, entre as extensões que vêm na IDE. */
+export const LANGUAGE_FOLDER = "pmx-language-pt-br";
 
-interface PackManifest {
+export interface PackManifest {
   version: string;
   engines: { vscode: string };
   contributes: { localizations: Array<{ translations: Array<{ id: string; path: string }> }> };
-}
-
-/** Põe a tradução oficial dentro da base. Ela é de uma versão mais nova: um texto que só exista na nossa aparece em inglês. */
-export async function addLanguage(resources: string): Promise<void> {
-  const target = path.join(resources, "extensions", FOLDER);
-  if (fs.existsSync(target)) return;
-  const archive = path.join(resources, `${FOLDER}.zip`);
-  const work = `${target}.tmp`;
-  fs.rmSync(work, { recursive: true, force: true });
-  try {
-    await downloadFile(LANGUAGE_PACK, archive);
-    unzip(fs.readFileSync(archive), "extension", work);
-    const manifest = path.join(work, "package.json");
-    const pack = JSON.parse(fs.readFileSync(manifest, "utf8")) as PackManifest;
-    fs.writeFileSync(manifest, JSON.stringify({ ...pack, engines: { vscode: "*" } }, null, 2));
-    fs.renameSync(work, target);
-  } finally {
-    fs.rmSync(archive, { force: true });
-    fs.rmSync(work, { recursive: true, force: true });
-  }
 }
 
 /** Onde a IDE guarda as configurações de quem usa. */
@@ -43,7 +21,7 @@ export function userFolder(): string {
 
 /** Diz à IDE onde está a tradução. Sem isto ela só a acharia depois de abrir uma vez em inglês. */
 export function registerLanguage(resources: string, folder = userFolder()): void {
-  const pack = path.join(resources, "extensions", FOLDER);
+  const pack = path.join(resources, "extensions", LANGUAGE_FOLDER);
   const { version, contributes } = JSON.parse(fs.readFileSync(path.join(pack, "package.json"), "utf8")) as PackManifest;
   const translations = Object.fromEntries(contributes.localizations[0]!.translations.map((t) => [t.id, path.join(pack, t.path)]));
   const file = path.join(folder, "languagepacks.json");

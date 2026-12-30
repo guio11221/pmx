@@ -46,3 +46,15 @@ export interface IdeBridge {
   /** Abre no navegador a página do projeto, de onde sai um link novo. */
   openInPanel: (recent: IdeRecent) => void;
 }
+
+/** As versões publicadas da IDE. */
+export const IDE_RELEASES = "https://github.com/guio11221/pmx/releases";
+/** Diz qual é a versão mais nova e onde ela está. */
+export const IDE_FEED = "pmx-ide.json";
+
+/** O instalador de cada sistema. O nome não muda com a versão, para o endereço da mais nova ser sempre o mesmo. */
+export function ideDownload(system: string): string | undefined {
+  if (system === "win32-x64") return "PMX-IDE-windows-x64.exe";
+  if (system === "linux-x64") return "PMX-IDE-linux-x64.deb";
+  return undefined;
+}

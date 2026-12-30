@@ -4,6 +4,7 @@ import type { TERMINAL_LOCKED } from "../../../web/shared/api.ts";
 import { AppsView } from "./AppsView.ts";
 import { authorityOf, isUnsafe, parseLink, toUriPath } from "./link.ts";
 import { PanelAccess, Refused, type SavedAccess } from "./PanelAccess.ts";
+import { Updater } from "./Updater.ts";
 
 /** A extensão vai para dentro da IDE sem o resto do projeto, então repete o texto, e o tipo confere se ele mudou. */
 const LOCKED: typeof TERMINAL_LOCKED = "Confirme sua senha para mexer neste servidor.";
@@ -15,7 +16,7 @@ const ACCESS_ENDED = 4401;
 const ENDED = "O acesso a este servidor terminou. Clique em Abrir na IDE, no painel, para voltar.";
 
 export function activate(context: vscode.ExtensionContext): void {
-  const { version } = context.extension.packageJSON as { version: string };
+  const { version, pmxFeed } = context.extension.packageJSON as { version: string; pmxFeed?: string };
   const agent = `PMX IDE/${version} (${process.platform === "win32" ? "Windows" : "Linux"})`;
   const accesses = new Accesses(context, agent);
   // Cada janela tem um servidor só, e é o VS Code quem diz qual, ao pedir o caminho até ele.
@@ -37,6 +38,15 @@ export function activate(context: vscode.ExtensionContext): void {
       },
     }),
   );
+  if (pmxFeed) followUpdates(context, pmxFeed);
+}
+
+/** Só a IDE instalada se atualiza. A que vem de "npm start" usa o que está na pasta do projeto. */
+function followUpdates(context: vscode.ExtensionContext, feed: string): void {
+  const updater = new Updater(context, feed);
+  context.subscriptions.push(updater, vscode.commands.registerCommand("pmx.update", () => updater.checkNow()));
+  void vscode.commands.executeCommand("setContext", "pmx.isInstalled", true);
+  updater.start();
 }
 
 /** Os acessos guardados, um por servidor. */

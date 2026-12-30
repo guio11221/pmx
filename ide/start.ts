@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { chooseLanguage, registerLanguage } from "./language.ts";
+import { chooseLanguage, registerLanguage } from "./extension/src/language.ts";
 import { prepareApp } from "./prepareApp.ts";
 
 // Abre a PMX IDE. A primeira vez baixa a base, e cada abertura leva a extensão como está agora.

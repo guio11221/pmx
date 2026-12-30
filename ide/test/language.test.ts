@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { test, type TestContext } from "node:test";
 import { crc32, deflateRawSync } from "node:zlib";
-import { chooseLanguage, registerLanguage } from "../language.ts";
+import { chooseLanguage, registerLanguage } from "../extension/src/language.ts";
 import { unzip } from "../unzip.ts";
 
 function temp(t: TestContext): string {

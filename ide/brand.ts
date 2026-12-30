@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { Data, NtExecutable, NtExecutableResource, Resource } from "resedit";
-import { DATA_FOLDER, EXTENSION, NAME, PROGRAM } from "./names.ts";
+import { DATA_FOLDER, EXTENSION, NAME, PROGRAM } from "./extension/src/names.ts";
 
 /** Aumente quando algo daqui ou de "brand" mudar, para as bases já prontas serem vestidas de novo. */
 const BRAND = 1;

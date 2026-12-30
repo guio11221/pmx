@@ -18,7 +18,8 @@
   ],
   "activationEvents": [
     "onUri",
-    "onResolveRemoteAuthority:pmx"
+    "onResolveRemoteAuthority:pmx",
+    "onStartupFinished"
   ],
   "capabilities": {
     "untrustedWorkspaces": {
@@ -82,6 +83,11 @@
         "title": "Abrir o painel no navegador",
         "category": "PMX",
         "icon": "$(globe)"
+      },
+      {
+        "command": "pmx.update",
+        "title": "Procurar versão nova da IDE",
+        "category": "PMX"
       }
     ],
     "menus": {
@@ -149,8 +155,15 @@
         {
           "command": "pmx.panel",
           "when": "remoteName == pmx"
+        },
+        {
+          "command": "pmx.update",
+          "when": "pmx.isInstalled"
         }
       ]
+    },
+    "configurationDefaults": {
+      "workbench.welcomePage.extraAnnouncements": false
     }
   }
 }
