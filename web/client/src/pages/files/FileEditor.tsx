@@ -110,15 +110,12 @@ export function FileEditor({ machine, path, root, revision, active, tabs, status
   });
   const first = useRef(revision);
   useEffect(() => { if (revision !== first.current) refresh(); }, [revision]);
-  // Uma queda da conexão não é motivo para ler de novo: ao voltar, isso poderia pedir a senha sem a pessoa ter feito nada.
-  const hasGit = useRef(false);
-  hasGit.current ||= machine.terminal?.ide === true;
   useEffect(() => {
-    if (!hasGit.current) return;
+    if (!machine.terminal?.ide) return;
     let stale = false;
     askFile<GitOriginal>(machine.id, { type: "git-original", path }).then(({ content }) => { if (!stale) setCommitted(content === undefined ? undefined : toEditor(content)); }, () => undefined);
     return () => { stale = true; };
-  }, [askFile, machine.id, hasGit.current, path, revision]);
+  }, [askFile, machine.id, machine.terminal?.ide, path, revision]);
   // Depois de um commit não há mais o que comparar.
   useEffect(() => { if (committed === undefined || committed === saved) setComparing((mode) => (mode === "commit" ? undefined : mode)); }, [committed]);
   useEffect(() => { if (jump?.diff) setComparing("commit"); }, [jump]);

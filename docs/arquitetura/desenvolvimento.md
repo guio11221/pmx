@@ -92,10 +92,6 @@ O painel e as IDEs seguem sempre a versão marcada como mais recente. Se um dia 
 
 Para montar o instalador deste computador, em `ide/.dist`, use `npm run dist`. O do Linux precisa do `dpkg-deb`, então só sai em um Ubuntu ou Debian. O primeiro endereço de `node dist.ts http://localhost:8000` troca o lugar de onde a IDE baixa as versões, para testar uma atualização sem publicar.
 
-### A IDE anterior
-
-A pasta `desktop` tem a primeira IDE, feita à mão, que ainda abre com `npm start` mas não tem instalador. A página dela está em `web/client/src/ide`. As duas usam os mesmos links, e fica com eles a última que foi iniciada.
-
 ## Criar um comando
 
 1. Crie uma classe em `src/cli/commands` que implemente `Command`.
