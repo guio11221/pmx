@@ -79,6 +79,17 @@
         "icon": "$(output)"
       },
       {
+        "command": "pmx.site",
+        "title": "Abrir no navegador",
+        "category": "PMX",
+        "icon": "$(link-external)"
+      },
+      {
+        "command": "pmx.connectionLog",
+        "title": "Ver o registro da conexão",
+        "category": "PMX"
+      },
+      {
         "command": "pmx.panel",
         "title": "Abrir o painel no navegador",
         "category": "PMX",
@@ -106,18 +117,23 @@
         },
         {
           "command": "pmx.restart",
-          "when": "viewItem == app-active",
+          "when": "viewItem =~ /^app-active/",
           "group": "inline@1"
         },
         {
           "command": "pmx.stop",
-          "when": "viewItem == app-active",
+          "when": "viewItem =~ /^app-active/",
           "group": "inline@2"
+        },
+        {
+          "command": "pmx.site",
+          "when": "viewItem == app-active-site",
+          "group": "1_logs@2"
         },
         {
           "command": "pmx.logs",
           "when": "viewItem =~ /^app-/",
-          "group": "1_logs"
+          "group": "1_logs@1"
         },
         {
           "command": "pmx.start",
@@ -126,12 +142,12 @@
         },
         {
           "command": "pmx.restart",
-          "when": "viewItem == app-active",
+          "when": "viewItem =~ /^app-active/",
           "group": "2_acoes@1"
         },
         {
           "command": "pmx.stop",
-          "when": "viewItem == app-active",
+          "when": "viewItem =~ /^app-active/",
           "group": "2_acoes@2"
         }
       ],
@@ -150,6 +166,10 @@
         },
         {
           "command": "pmx.logs",
+          "when": "false"
+        },
+        {
+          "command": "pmx.site",
           "when": "false"
         },
         {

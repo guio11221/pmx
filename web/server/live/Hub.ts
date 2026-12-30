@@ -4,7 +4,7 @@ import type { WebSocket } from "ws";
 import { CLOSE_CODES, HEARTBEAT_MS, LINK_PROTOCOL, type AgentMessage, type DatabaseRequest, type FileRequest, type LinkAction, type LinkApp, type LinkDatabase, type LinkEditor, type LinkIssue, type LinkManage, type LinkProject, type LinkRepo, type LinkSetup, type LinkSystem, type LinkTerminal, type PanelMessage, type ProjectRequest } from "../../../src/shared/link.ts";
 import type { AppEvent, AppSettings } from "../../../src/shared/protocol.ts";
 import type { Level } from "../../shared/access.ts";
-import { MAX_LOGS, TERMINAL_LOCKED, type LiveMessage, type LogTarget, type MachineInfo, type OverLimit, type PageMessage, type PanelApp, type ReleaseInfo } from "../../shared/api.ts";
+import { MAX_LOGS, SERVER_OFFLINE, TERMINAL_LOCKED, type LiveMessage, type LogTarget, type MachineInfo, type OverLimit, type PageMessage, type PanelApp, type ReleaseInfo } from "../../shared/api.ts";
 import { hashSecret } from "../auth/secrets.ts";
 import type { OpenSession, Sessions } from "../auth/Sessions.ts";
 import { accessOf, can, NOT_ALLOWED, visible } from "../auth/Viewer.ts";
@@ -208,7 +208,8 @@ export class Hub {
 
   private async askEditor(session: OpenSession, machineId: string, message: (id: string) => PanelMessage): Promise<Result> {
     const agent = this.wholeServer({ session }, machineId);
-    if (!agent) return failed(can(session.viewer, "full", machineId) ? "O servidor está desconectado do painel." : NOT_ALLOWED);
+    // Antes da primeira notícia, não se sabe o que o PMX de lá sabe fazer.
+    if (!agent?.repos) return failed(can(session.viewer, "full", machineId) ? SERVER_OFFLINE : NOT_ALLOWED);
     if (!agent.terminal?.editor) return failed("O PMX deste servidor é de uma versão anterior. Na pasta dele, rode npm run build e pmx link --restart. Os apps não param.");
     // O agente confere de novo: é ele quem manda no que pode acontecer lá.
     if (!agent.terminal.enabled) return failed("O acesso não foi liberado neste servidor. Rode nele: pmx link --terminal");

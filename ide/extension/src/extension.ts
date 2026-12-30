@@ -1,15 +1,12 @@
 import * as vscode from "vscode";
-import type { LinkEditor } from "../../../src/shared/link.ts";
-import type { TERMINAL_LOCKED } from "../../../web/shared/api.ts";
 import { AppsView } from "./AppsView.ts";
 import { authorityOf, isUnsafe, parseLink, toUriPath } from "./link.ts";
+import { log } from "./log.ts";
 import { PanelAccess, Refused, type SavedAccess } from "./PanelAccess.ts";
 import { Updater } from "./Updater.ts";
+import { waitServer } from "./waitServer.ts";
 
-/** A extensão vai para dentro da IDE sem o resto do projeto, então repete o texto, e o tipo confere se ele mudou. */
-const LOCKED: typeof TERMINAL_LOCKED = "Confirme sua senha para mexer neste servidor.";
 const TRUSTED = "trusted-panels";
-const ASK_AGAIN_MS = 1000;
 const MAX_WAITING = 4 * 1024 * 1024;
 /** O código com que o painel fecha a conexão de quem saiu. */
 const ACCESS_ENDED = 4401;
@@ -22,14 +19,18 @@ export function activate(context: vscode.ExtensionContext): void {
   // Cada janela tem um servidor só, e é o VS Code quem diz qual, ao pedir o caminho até ele.
   let apps: AppsView | undefined;
   const showApps = (authority: string) => {
-    apps ??= new AppsView(() => accesses.get(authority));
+    apps ??= new AppsView(() => accesses.get(authority), authority);
     apps.connect();
+    // A base sabe levar uma porta do servidor até este computador, mas só mostra a aba se a extensão pedir.
+    void vscode.commands.executeCommand("setContext", "forwardedPortsViewEnabled", true);
   };
   context.subscriptions.push(
     { dispose: () => apps?.dispose() },
+    log,
+    vscode.commands.registerCommand("pmx.connectionLog", () => log.show()),
     // Um link novo trouxe outro acesso.
     context.secrets.onDidChange(() => apps?.connect()),
-    vscode.window.registerUriHandler({ handleUri: (uri) => openLink(uri, context, accesses).catch((e: Error) => void vscode.window.showErrorMessage(e.message)) }),
+    vscode.window.registerUriHandler({ handleUri: (uri) => openLink(uri, context, accesses).catch((e: Error) => tellFailure(e)) }),
     vscode.workspace.registerRemoteAuthorityResolver("pmx", {
       resolve: async (authority, { resolveAttempt }) => {
         const resolved = await resolve(authority, resolveAttempt, accesses);
@@ -39,6 +40,12 @@ export function activate(context: vscode.ExtensionContext): void {
     }),
   );
   if (pmxFeed) followUpdates(context, pmxFeed);
+}
+
+async function tellFailure(e: Error): Promise<void> {
+  log.error(e.message);
+  const answer = await vscode.window.showErrorMessage(e.message, "Ver o registro");
+  if (answer) log.show();
 }
 
 /** Só a IDE instalada se atualiza. A que vem de "npm start" usa o que está na pasta do projeto. */
@@ -75,17 +82,20 @@ class Accesses {
 async function openLink(uri: vscode.Uri, context: vscode.ExtensionContext, accesses: Accesses): Promise<void> {
   const link = parseLink(uri.path, uri.query);
   if (!link) throw new Error("Este link não é de um painel do PMX.");
+  log.info(`Chegou um link de ${link.panel}.`);
   const trusted = context.globalState.get<string[]>(TRUSTED, []);
   if (!trusted.includes(link.panel)) {
-    if (!(await askTrust(link.panel))) return;
+    if (!(await askTrust(link.panel))) return log.info("A conexão não foi aceita.");
     await context.globalState.update(TRUSTED, [...trusted, link.panel]);
   }
   const { access, folder } = await PanelAccess.open(link.panel, link.code, accesses.agent);
   const authority = authorityOf(link.panel, access.saved.machineId);
+  log.info(`O painel deu acesso a ${access.saved.machineName}.`);
   await accesses.replace(authority, access);
   const target = vscode.Uri.from({ scheme: "vscode-remote", authority, path: toUriPath(folder) });
   // Uma janela vazia vira a do projeto. Com o projeto já aberto, o VS Code só vai até a janela dele.
   const isEmpty = !vscode.workspace.workspaceFolders?.length && !vscode.window.tabGroups.all.some(({ tabs }) => tabs.some(({ isDirty }) => isDirty));
+  log.info(`Abrindo ${folder} ${isEmpty ? "nesta janela" : "em outra janela"}.`);
   await vscode.commands.executeCommand("vscode.openFolder", target, isEmpty ? { forceReuseWindow: true } : { forceNewWindow: true });
 }
 
@@ -99,33 +109,33 @@ async function askTrust(panel: string): Promise<boolean> {
 /** O VS Code pergunta aqui como chegar ao servidor de uma janela. */
 async function resolve(authority: string, attempt: number, accesses: Accesses): Promise<vscode.ManagedResolvedAuthority> {
   const access = await accesses.get(authority);
-  if (!access) throw vscode.RemoteAuthorityResolverError.NotAvailable(ENDED);
+  log.info(`Procurando o servidor desta janela, tentativa ${attempt}.`);
+  if (!access) {
+    log.error("Não há um acesso guardado para ele.");
+    throw vscode.RemoteAuthorityResolverError.NotAvailable(ENDED);
+  }
   vscode.workspace.registerResourceLabelFormatter({
     scheme: "vscode-remote",
     authority,
     formatting: { label: "${path}", separator: "/", tildify: false, normalizeDriveLetter: true, workspaceSuffix: access.saved.machineName },
   });
   try {
-    const { token } = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: `Conectando a ${access.saved.machineName}` }, (progress) => waitServer(access, progress));
+    const { token } = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: `Conectando a ${access.saved.machineName}` }, (progress) =>
+      waitServer(access, {
+        report: (message) => {
+          log.info(message);
+          progress.report({ message });
+        },
+        unlock: () => askPassword(access),
+      }),
+    );
+    log.info(`${access.saved.machineName} está pronto.`);
     return new vscode.ManagedResolvedAuthority(async () => connect((await accesses.get(authority)) ?? access), token);
   } catch (e) {
+    log.error((e as Error).message);
     if (e instanceof Refused) throw vscode.RemoteAuthorityResolverError.NotAvailable(e.status === 401 ? ENDED : e.message);
     // Na volta de uma queda, o VS Code tenta de novo sozinho.
     throw attempt > 1 ? vscode.RemoteAuthorityResolverError.TemporarilyNotAvailable((e as Error).message) : vscode.RemoteAuthorityResolverError.NotAvailable((e as Error).message);
-  }
-}
-
-async function waitServer(access: PanelAccess, progress: vscode.Progress<{ message: string }>): Promise<LinkEditor & { state: "ready" }> {
-  while (true) {
-    try {
-      const server = await access.server();
-      if (server.state === "ready") return server;
-      progress.report({ message: `preparando o servidor, só na primeira vez (${server.percent}%)` });
-      await new Promise((done) => setTimeout(done, ASK_AGAIN_MS));
-    } catch (e) {
-      if (!(e instanceof Refused) || e.message !== LOCKED) throw e;
-      await askPassword(access);
-    }
   }
 }
 
@@ -157,15 +167,18 @@ async function tellEnded(panel: string): Promise<void> {
 
 /** Uma conexão com o servidor, como o VS Code a espera. */
 async function connect(access: PanelAccess): Promise<vscode.ManagedMessagePassing> {
-  const socket = await access.tunnel().catch((e) => {
+  const socket = await access.tunnel().catch((e: Error) => {
+    log.error(`Uma conexão não abriu: ${e.message}`);
     if (e instanceof Refused && e.status === 401) void tellEnded(access.saved.panel);
     throw e;
   });
+  log.info("Uma conexão abriu.");
   // Um link novo trouxe o acesso de volta: o aviso antigo não vale mais.
   if (isTelling) void vscode.commands.executeCommand("notifications.clearAll");
   const [message, closed, ended] = [new vscode.EventEmitter<Uint8Array>(), new vscode.EventEmitter<Error | undefined>(), new vscode.EventEmitter<void>()];
   socket.addEventListener("message", ({ data }) => message.fire(new Uint8Array(data as ArrayBuffer)));
-  socket.addEventListener("close", ({ code }) => {
+  socket.addEventListener("close", ({ code, reason }) => {
+    log.info(`Uma conexão se fechou (${[code, reason].filter(Boolean).join(", ")}).`);
     if (code === ACCESS_ENDED) void tellEnded(access.saved.panel);
     ended.fire();
     closed.fire(undefined);

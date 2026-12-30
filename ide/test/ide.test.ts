@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import type { LinkEditor } from "../../src/shared/link.ts";
+import { SERVER_OFFLINE, TERMINAL_LOCKED } from "../../web/shared/api.ts";
 import { ideLink } from "../../web/shared/ide.ts";
 import { authorityOf, isUnsafe, parseLink, toUriPath } from "../extension/src/link.ts";
+import { Refused } from "../extension/src/PanelAccess.ts";
+import { waitServer } from "../extension/src/waitServer.ts";
 import { brandProduct } from "../brand.ts";
 
 const CODE = "a".repeat(43);
@@ -38,4 +42,36 @@ test("base: ganha o nosso nome e o acesso da extensão, sem perder o resto nem s
   const branded = brandProduct({ nameShort: "VSCodium", updateUrl: "https://x", commit: "abc", extensionEnabledApiProposals: { outra: ["x"] } });
   assert.deepEqual([branded.nameShort, branded.urlProtocol, branded.commit, "updateUrl" in branded], ["PMX IDE", "pmx", "abc", false]);
   assert.deepEqual(branded.extensionEnabledApiProposals, { outra: ["x"], "pmx.ide": ["resolvers"] });
+});
+
+test("espera: um servidor que está voltando não deixa a janela sem o projeto", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  const ready = { state: "ready", token: "t" } as LinkEditor;
+  /** Cada passo é uma resposta do painel. A última se repete. */
+  const run = async (...answers: Array<LinkEditor | Error>) => {
+    const said: string[] = [];
+    let unlocked = 0;
+    let result: unknown;
+    const server = async () => {
+      const answer = answers.length > 1 ? answers.shift()! : answers[0]!;
+      if (answer instanceof Error) throw answer;
+      return answer;
+    };
+    waitServer({ server }, { report: (message) => said.push(message), unlock: async () => void unlocked++ }).then((r) => (result = r), (e: Error) => (result = e.message));
+    let seconds = 0;
+    for (; result === undefined && seconds < 200; seconds++) {
+      for (let i = 0; i < 20; i++) await Promise.resolve();
+      if (result === undefined) t.mock.timers.tick(1000);
+    }
+    return { result, said, unlocked, seconds };
+  };
+  const offline = new Refused(409, SERVER_OFFLINE);
+  const back = await run(offline, offline, new Error("Sem resposta."), { state: "installing", percent: 5 } as LinkEditor, new Refused(403, TERMINAL_LOCKED), ready);
+  assert.equal(back.result, ready);
+  assert.equal(back.unlocked, 1);
+  assert.deepEqual(back.said, [`${SERVER_OFFLINE} Tentando de novo…`, "Sem resposta. Tentando de novo…", "preparando o servidor, só na primeira vez (5%)"]);
+  const gone = await run(offline);
+  assert.equal(gone.result, SERVER_OFFLINE);
+  assert.ok(gone.seconds >= 60 && gone.seconds < 65, `desistiu em ${gone.seconds} s`);
+  assert.equal((await run(new Refused(401, "terminou"))).seconds, 1, "sem acesso, não adianta esperar");
 });
