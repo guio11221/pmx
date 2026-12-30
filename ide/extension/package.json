@@ -20,7 +20,8 @@
     "onUri",
     "onResolveRemoteAuthority:pmx",
     "onStartupFinished",
-    "onWebviewPanel:pmx.app"
+    "onWebviewPanel:pmx.app",
+    "onWebviewPanel:pmx.home"
   ],
   "capabilities": {
     "untrustedWorkspaces": {
@@ -80,10 +81,22 @@
       {
         "view": "pmx.apps",
         "when": "remoteName != pmx",
-        "contents": "Aqui aparecem os apps do servidor.\n\nPara abrir um projeto, clique em Abrir na IDE, no painel web do PMX."
+        "contents": "Aqui aparecem os apps do servidor.\n\n[Ver os projetos recentes](command:pmx.home)\n\nPara abrir outro, clique em Abrir na IDE, no painel web do PMX."
       }
     ],
     "commands": [
+      {
+        "command": "pmx.home",
+        "title": "Página inicial",
+        "category": "PMX",
+        "icon": "$(home)"
+      },
+      {
+        "command": "pmx.switchProject",
+        "title": "Trocar de projeto",
+        "category": "PMX",
+        "icon": "$(arrow-swap)"
+      },
       {
         "command": "pmx.app",
         "title": "Abrir a página do app",
@@ -191,6 +204,11 @@
     ],
     "menus": {
       "view/title": [
+        {
+          "command": "pmx.switchProject",
+          "when": "view == pmx.project",
+          "group": "navigation"
+        },
         {
           "command": "pmx.panel",
           "when": "view == pmx.apps && remoteName == pmx",
@@ -301,6 +319,10 @@
       ],
       "commandPalette": [
         {
+          "command": "pmx.switchProject",
+          "when": "remoteName == pmx"
+        },
+        {
           "command": "pmx.app",
           "when": "false"
         },
@@ -371,7 +393,27 @@
       ]
     },
     "configurationDefaults": {
-      "workbench.welcomePage.extraAnnouncements": false
-    }
+      "workbench.welcomePage.extraAnnouncements": false,
+      "workbench.colorTheme": "PMX Escuro",
+      "workbench.preferredDarkColorTheme": "PMX Escuro",
+      "workbench.preferredLightColorTheme": "PMX Claro",
+      "workbench.startupEditor": "none",
+      "workbench.secondarySideBar.defaultVisibility": "hidden",
+      "workbench.welcomePage.experimentalOnboarding": false
+    },
+    "themes": [
+      {
+        "id": "PMX Escuro",
+        "label": "PMX Escuro",
+        "uiTheme": "vs-dark",
+        "path": "./themes/dark.json"
+      },
+      {
+        "id": "PMX Claro",
+        "label": "PMX Claro",
+        "uiTheme": "vs",
+        "path": "./themes/light.json"
+      }
+    ]
   }
 }

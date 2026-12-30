@@ -1,6 +1,7 @@
 import type { MachineInfo, IssueInfo, PanelApp } from "../../../web/shared/api.ts";
 import { nameOf, projectOf } from "./apps.ts";
 import { describeIssue } from "./issues.ts";
+import { button, escape, type Section } from "./page.ts";
 import { EVENTS, isActive, statusOf, type Kind } from "./shared/appStatus.ts";
 import { ago, clock, count, dayName, duration, megabytes, percent } from "./shared/format.ts";
 import { nodeMetrics, ownMetrics, type MetricItem } from "./shared/metrics.ts";
@@ -15,21 +16,12 @@ export interface AppScene {
   problem?: string;
 }
 
-/** Uma parte da página. Só as que mudaram são trocadas na tela, para não perder o foco nem a seleção. */
-export interface Section {
-  id: string;
-  html: string;
-}
-
 const MAX_EVENTS = 10;
 const MAX_ISSUES = 5;
 /** Os gráficos começam nesta altura, para uma variação pequena não parecer grande. */
 const MIN_PERCENT = 10;
 const MB = 1024 * 1024;
 const HEALTH = { starting: "iniciando", healthy: "respondendo", unhealthy: "sem resposta" };
-
-/** O que vem do servidor, como o nome de um erro, pode ter qualquer coisa. */
-export const escape = (text: unknown): string => String(text).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 /** A página de um app: o que ele está fazendo, o que deu errado e o que dá para fazer. */
 export function appSections({ key, machine, issues, busy, problem }: AppScene): Section[] {
@@ -57,7 +49,6 @@ export function appSections({ key, machine, issues, busy, problem }: AppScene): 
 }
 
 const panel = (title: string, html: string): string => `<h2>${title}</h2>${html}`;
-const button = (act: string, label: string, value = "", more = ""): string => `<button type="button" data-act="${act}" data-value="${escape(value)}"${more}>${escape(label)}</button>`;
 const stateDot = (kind: Kind, label: string): string => `<span class="state" data-kind="${kind}">${escape(label)}</span>`;
 
 function head(key: string, machine: MachineInfo | undefined, app: PanelApp | undefined, busy: string | undefined): string {

@@ -33,6 +33,8 @@ export class Live {
   private readonly pending = new Map<string, (answer: Answer) => void>();
   private socket: WebSocket | undefined;
   private machineId = "";
+  /** Todos os servidores que a pessoa vê no painel, e não só o desta janela. */
+  machines: MachineInfo[] = [];
   private logs: string[] = [];
   /** Logs lidos uma vez, sem acompanhar. */
   private readonly reading = new Map<string, (lines: LinkLogLine[]) => void>();
@@ -108,8 +110,13 @@ export class Live {
   }
 
   private receive(message: LiveMessage): void {
-    if (message.type === "machines") this.changed(message.machines.find(({ id }) => id === this.machineId));
-    else if (message.type === "machine" && message.machine.id === this.machineId) this.changed(message.machine);
+    if (message.type === "machines") {
+      this.machines = message.machines;
+      this.changed(message.machines.find(({ id }) => id === this.machineId));
+    } else if (message.type === "machine") {
+      this.machines = this.machines.map((machine) => (machine.id === message.machine.id ? message.machine : machine));
+      if (message.machine.id === this.machineId) this.changed(message.machine);
+    }
     else if (message.type === "log" && message.machineId === this.machineId) {
       if (this.logs.includes(message.key)) this.news.log(message.key, message.lines, message.reset);
       if (message.reset) this.reading.get(message.key)?.(message.lines);

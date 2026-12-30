@@ -70,12 +70,18 @@ A [IDE](../guia/ide.md) fica em `ide` e tem as próprias dependências. Nessa pa
 | `ide/prepareApp.ts` | A ordem do que é feito com a base |
 | `ide/brand.ts` e `ide/brand` | O nome e os ícones. Se mudar algo, aumente o `BRAND` |
 | `ide/languagePack.ts` | Pôr a tradução na base |
+| `ide/theme.ts` | Os temas claro e escuro. As cores vêm de `web/client/src/styles/tokens.css`, então mudam junto com o painel |
 | `ide/extension/src/extension.ts` | Receber o link e dizer ao VS Code como chegar ao servidor |
 | `ide/extension/src/waitServer.ts` | Esperar o servidor ficar pronto, ou voltar ao painel |
 | `ide/extension/src/workbench.ts` | Ligar tudo o que a janela mostra sobre o servidor |
 | `ide/extension/src/Server.ts` | O servidor da janela, como o painel o vê agora. As telas leem dele |
 | `ide/extension/src/views` | As listas da aba do PMX |
-| `ide/extension/src/AppPages.ts`, `appPage.ts` e `media` | A página de um app. A extensão a desenha, e a página só troca o que mudou |
+| `ide/extension/src/AppPages.ts` e `appPage.ts` | A página de um app |
+| `ide/extension/src/HomePage.ts`, `homeSections.ts` e `recent.ts` | A página inicial, com os projetos recentes |
+| `ide/extension/src/webview.ts`, `page.ts` e `media` | O que as duas páginas têm em comum. A extensão as desenha, e a página só troca o que mudou |
+| `ide/extension/src/StatusBar.ts` | A barra de baixo |
+| `ide/extension/src/ProjectSwitch.ts` e `projects.ts` | Trocar de projeto |
+| `ide/extension/src/Accesses.ts` | Os acessos guardados, um por servidor |
 | `ide/extension/src/AppControls.ts` | Iniciar, parar, reiniciar e abrir o log e o site de um app |
 | `ide/extension/src/RepoSync.ts` | Sincronizar e voltar de versão |
 | `ide/extension/src/CrashNotices.ts` | Os avisos de queda |

@@ -4,6 +4,7 @@ import { AppPages } from "./AppPages.ts";
 import { CrashNotices } from "./CrashNotices.ts";
 import { RepoSync } from "./RepoSync.ts";
 import type { Server } from "./Server.ts";
+import { StatusBar } from "./StatusBar.ts";
 import { AppsView } from "./views/AppsView.ts";
 import { DatabasesView } from "./views/DatabasesView.ts";
 import { IssuesView } from "./views/IssuesView.ts";
@@ -33,6 +34,7 @@ export function openWorkbench(server: Server, extension: vscode.Uri): vscode.Dis
     new ServerView(server),
     new AppPages(server, controls, issues, extension),
     new CrashNotices(server, controls),
+    new StatusBar(server),
     vscode.commands.registerCommand("pmx.panel", async () => {
       const panel = await server.panelUrl();
       if (panel) await vscode.env.openExternal(vscode.Uri.parse(panel));

@@ -1,11 +1,14 @@
 import * as vscode from "vscode";
+import { Accesses } from "./Accesses.ts";
+import { HomePage } from "./HomePage.ts";
 import { authorityOf, isUnsafe, parseLink, toUriPath } from "./link.ts";
 import { log } from "./log.ts";
-import { openWorkbench } from "./workbench.ts";
-import { PanelAccess, Refused, type SavedAccess } from "./PanelAccess.ts";
+import { PanelAccess, Refused } from "./PanelAccess.ts";
+import { switchProject } from "./ProjectSwitch.ts";
 import { Server } from "./Server.ts";
 import { Updater } from "./Updater.ts";
 import { waitServer } from "./waitServer.ts";
+import { openWorkbench } from "./workbench.ts";
 
 const TRUSTED = "trusted-panels";
 const MAX_WAITING = 4 * 1024 * 1024;
@@ -31,8 +34,11 @@ export function activate(context: vscode.ExtensionContext): void {
     // A base sabe levar uma porta do servidor até este computador, mas só mostra a aba se a extensão pedir.
     void vscode.commands.executeCommand("setContext", "forwardedPortsViewEnabled", true);
   };
+  const home = new HomePage(accesses, context.extensionUri, version);
   context.subscriptions.push(
     log,
+    home,
+    vscode.commands.registerCommand("pmx.switchProject", () => server && switchProject(server, accesses).catch((e: Error) => tellFailure(e))),
     vscode.commands.registerCommand("pmx.connectionLog", () => log.show()),
     // Um link novo trouxe outro acesso.
     context.secrets.onDidChange(() => server?.connect()),
@@ -46,6 +52,7 @@ export function activate(context: vscode.ExtensionContext): void {
     }),
   );
   if (pmxFeed) followUpdates(context, pmxFeed);
+  home.showIfEmpty();
 }
 
 async function tellFailure(e: Error): Promise<void> {
@@ -60,29 +67,6 @@ function followUpdates(context: vscode.ExtensionContext, feed: string): void {
   context.subscriptions.push(updater, vscode.commands.registerCommand("pmx.update", () => updater.checkNow()));
   void vscode.commands.executeCommand("setContext", "pmx.isInstalled", true);
   updater.start();
-}
-
-/** Os acessos guardados, um por servidor. */
-class Accesses {
-  private readonly context: vscode.ExtensionContext;
-  readonly agent: string;
-
-  constructor(context: vscode.ExtensionContext, agent: string) {
-    this.context = context;
-    this.agent = agent;
-  }
-
-  async get(authority: string): Promise<PanelAccess | undefined> {
-    const saved = await this.context.secrets.get(authority);
-    return saved ? new PanelAccess(JSON.parse(saved) as SavedAccess, this.agent) : undefined;
-  }
-
-  /** O novo toma o lugar do antigo, que sai do painel. Uma janela já aberta volta com o novo. */
-  async replace(authority: string, access: PanelAccess): Promise<void> {
-    const previous = await this.get(authority);
-    await this.context.secrets.store(authority, JSON.stringify(access.saved));
-    await previous?.close();
-  }
 }
 
 async function openLink(uri: vscode.Uri, context: vscode.ExtensionContext, accesses: Accesses): Promise<void> {

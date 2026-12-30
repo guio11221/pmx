@@ -1,4 +1,4 @@
-// A página de um app. Quem a desenha é a extensão, em src/appPage.ts: aqui só se troca o que mudou e se avisa dos cliques.
+// As páginas da IDE, como a de um app. Quem as desenha é a extensão: aqui só se troca o que mudou e se avisa dos cliques.
 const vscode = acquireVsCodeApi();
 vscode.setState(state);
 const main = document.querySelector("main");
