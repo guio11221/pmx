@@ -12,6 +12,8 @@ declare module "fastify" {
 }
 
 const PUBLIC_ROUTES = new Set(["/api/session", "/api/setup", "/api/login", "/api/logout", "/api/enter", "/api/invite", "/api/invite/accept", "/api/ide/enter"]);
+/** WebSockets de quem já entrou. */
+const SOCKETS = new Set(["/live", "/ide/tunnel"]);
 const LOCAL_HOSTS = ["localhost", "127.0.0.1"];
 
 /** O que vale para todo pedido: cabeçalhos de proteção, origem, login e a chave da tela. */
@@ -31,10 +33,10 @@ export function protect(app: FastifyInstance, sessions: Sessions, keys: PageKeys
     // Depois de sair, o botão de voltar não pode trazer dados guardados pelo navegador.
     if (route.startsWith("/api/")) reply.header("Cache-Control", "no-store");
     // O cookie vai junto mesmo quando outro site faz o pedido, então confere quem está pedindo.
-    if ((request.method !== "GET" && request.method !== "HEAD") || route === "/live") {
+    if ((request.method !== "GET" && request.method !== "HEAD") || SOCKETS.has(route)) {
       if (!isOwnOrigin(request.headers.origin, config)) throw new HttpError(403, "Pedido recusado: não veio da página do painel.");
     }
-    if (route !== "/live" && (!route.startsWith("/api/") || PUBLIC_ROUTES.has(route))) return;
+    if (!SOCKETS.has(route) && (!route.startsWith("/api/") || PUBLIC_ROUTES.has(route))) return;
     request.session = await sessions.find(request);
     if (!request.session) throw new HttpError(401, "Entre na sua conta.");
     const key = pageKeyOf(request, route);
@@ -47,7 +49,7 @@ export function protect(app: FastifyInstance, sessions: Sessions, keys: PageKeys
 
 /** Um WebSocket do navegador não leva cabeçalhos próprios, então a chave vai como o segundo protocolo. */
 function pageKeyOf({ headers }: FastifyRequest, route: string): string | undefined {
-  if (route === "/live") return headers["sec-websocket-protocol"]?.split(",")[1]?.trim() || undefined;
+  if (SOCKETS.has(route)) return headers["sec-websocket-protocol"]?.split(",")[1]?.trim() || undefined;
   const key = headers["x-pmx-key"];
   return typeof key === "string" && key ? key : undefined;
 }

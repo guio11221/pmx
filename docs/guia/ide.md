@@ -48,6 +48,29 @@ O editor é o do painel, com as [mesmas teclas](painel-web.md#arquivos). A tecla
 - **Depois de 30 minutos sem uso**, ela pede a sua senha, como o painel.
 - **Se o acesso terminar**, clique em **Abrir na IDE** outra vez. A mesma janela volta, com o que faltava salvar.
 
+## Protótipo com a base do VS Code
+
+A próxima versão da IDE usa a base do VS Code, com o mesmo visual e os mesmos recursos: terminal, Git, depurador, temas e extensões. Ela já abre pelo mesmo botão, mas ainda é um teste, sem instalador.
+
+Na pasta do PMX, no seu computador:
+
+```powershell
+npm --prefix ide ci
+npm --prefix ide start
+```
+
+A primeira vez baixa cerca de 220 MB. Os links do painel abrem a última das duas IDEs que você iniciou. Para voltar à outra, inicie-a de novo.
+
+O ícone do PMX, na barra da esquerda, abre a aba com os apps do servidor, com o projeto da janela primeiro. Clique em um app para ver o log ao vivo, no painel **Saída**. Os botões ao lado dele iniciam, param e reiniciam, e o que você fizer entra no histórico do painel. O número sobre o ícone conta os apps com problema.
+
+- **No servidor**, o PMX precisa ser desta versão, com `pmx link --terminal`. Ao abrir o primeiro projeto, ele baixa a parte dele, de cerca de 80 MB, então o servidor precisa chegar ao GitHub.
+- **Nenhuma porta é aberta.** A conexão passa pelo painel, e a parte do servidor só escuta dentro dele. Ela desliga depois de 15 minutos sem nenhuma IDE ligada.
+- **Ela começa em português.** A tradução é a da Microsoft, e alguns textos ainda não têm uma, então aparecem em inglês. Para mudar a língua, aperte `F1` e escolha **Configurar Idioma de Exibição**.
+- **As extensões** vêm da [Open VSX](https://open-vsx.org), e não da loja da Microsoft. Algumas, como o Pylance, não existem lá.
+- **O acesso dura até 12 horas**, mesmo se você fechar a janela, e fica no cofre de senhas do sistema. Para encerrá-lo antes, use **Minha conta**, no painel.
+- **Com a janela aberta**, a senha não é pedida de novo por falta de uso.
+- **Se o PMX do servidor reiniciar a conexão**, com `pmx link --restart`, os terminais abertos na IDE se fecham.
+
 ## Segurança
 
 - **O link vale uma vez, por um minuto.** Ele leva um código, e não a sua senha.

@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import type { LinkEditor } from "../../../src/shared/link.ts";
 import { TERMINAL_LOCKED } from "../../shared/api.ts";
 import { ideLink, type IdeAccess } from "../../shared/ide.ts";
 import { AttemptLimiter } from "../auth/AttemptLimiter.ts";
@@ -41,13 +42,27 @@ export function ideRoutes(app: FastifyInstance, db: Database, { sessions, keys }
     if (!isDeviceKey(deviceKey)) throw new HttpError(400, "A IDE não criou a chave de acesso.");
     const target = codes.take(code);
     const opener = target && (await sessions.get(target.sessionId));
-    if (!target || !opener || !can(opener.viewer, "full", target.machineId)) {
+    const machine = target && (await db.machine.findUnique({ where: { id: target.machineId } }));
+    if (!target || !opener || !machine || !can(opener.viewer, "full", target.machineId)) {
       limiter.count(request.ip);
       throw new HttpError(401, OLD_LINK);
     }
     const id = await sessions.open(request, reply, opener.user.id, false, deviceKey);
     hub.terminals.unlock(id);
     request.log.info({ user: opener.user.id, machineId: target.machineId }, "IDE conectada");
-    return { user: toInfo(opener.user), key: keys.open(id), machineId: target.machineId, folder: target.folder };
+    return { user: toInfo(opener.user), key: keys.open(id), machineId: target.machineId, machineName: machine.name, folder: target.folder };
   });
+
+  /** A IDE pergunta até o servidor dela estar pronto. */
+  app.post<{ Body: { machineId: string } }>("/api/ide/server", body({ machineId: { type: "string", format: "uuid" } }), async ({ session, body: { machineId } }): Promise<LinkEditor> => {
+    if (!can(session!.viewer, "full", machineId)) throw new HttpError(403, NOT_ALLOWED);
+    if (!hub.terminals.useSession(session!.id)) throw new HttpError(403, TERMINAL_LOCKED);
+    return hub.startEditor(session!, machineId);
+  });
+
+  app.get<{ Querystring: { machineId: string } }>(
+    "/ide/tunnel",
+    { websocket: true, schema: { querystring: { type: "object", required: ["machineId"], properties: { machineId: { type: "string", format: "uuid" } } } } },
+    (socket, { session, query }) => hub.addTunnel(socket, session!, query.machineId),
+  );
 }

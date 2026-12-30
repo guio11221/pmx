@@ -1,0 +1,21 @@
+{
+  "name": "pmx-ide-vscode",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Protótipo da PMX IDE sobre o VSCodium, ligada ao servidor pelo painel",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "start": "node start.ts",
+    "typecheck": "tsc",
+    "test": "node --test \"test/**/*.test.ts\""
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/vscode": "^1.100.0",
+    "resedit": "^3.1.1",
+    "typescript": "^7.1.2"
+  }
+}

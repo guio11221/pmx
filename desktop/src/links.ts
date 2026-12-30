@@ -9,13 +9,12 @@ export interface OpenLink {
   code: string;
 }
 
-/** Lê `pmx://abrir?painel=…&codigo=…`. Qualquer site pode chamar a IDE com um link, então nada nele é de confiança. */
+/** Lê `pmx://pmx.ide/abrir?painel=…&codigo=…`. Qualquer site pode chamar a IDE com um link, então nada nele é de confiança. */
 export function parseLink(text: string): OpenLink | undefined {
   if (!URL.canParse(text)) return;
   const { protocol, host, pathname, searchParams } = new URL(text);
   const [panel, code] = [searchParams.get("painel") ?? "", searchParams.get("codigo") ?? ""];
-  // Alguns navegadores acrescentam uma barra depois do nome.
-  if (protocol !== `${SCHEME}:` || host !== "abrir" || !["", "/"].includes(pathname) || !/^[\w-]{20,200}$/.test(code) || !URL.canParse(panel)) return;
+  if (protocol !== `${SCHEME}:` || host !== "pmx.ide" || pathname !== "/abrir" || !/^[\w-]{20,200}$/.test(code) || !URL.canParse(panel)) return;
   const url = new URL(panel);
   if ((url.protocol !== "https:" && url.protocol !== "http:") || url.username || url.password) return;
   return { panel: url.origin, code };

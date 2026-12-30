@@ -16,18 +16,17 @@ function temporary(t: TestContext): string {
   return folder;
 }
 
-test("link: lê o que o painel gera, mesmo com a barra que alguns navegadores põem", () => {
+test("link: lê o que o painel gera, também entre os argumentos do programa", () => {
   const link = ideLink("https://pmx.exemplo.com", CODE);
   assert.deepEqual(parseLink(link), { panel: "https://pmx.exemplo.com", code: CODE });
-  assert.deepEqual(parseLink(link.replace("abrir?", "abrir/?")), { panel: "https://pmx.exemplo.com", code: CODE });
   assert.equal(linkIn(["C:\\electron.exe", "--flag", link]), link);
   assert.equal(linkIn(["C:\\electron.exe", "D:\\pmx"]), undefined);
 });
 
 test("link: recusa o que não aponta para um painel", () => {
   const wrong = [
-    "pmx://abrir", `pmx://apagar?painel=https://a.com&codigo=${CODE}`, `pmx://abrir?painel=file:///C:/&codigo=${CODE}`, `pmx://abrir?painel=https://ana:x@a.com&codigo=${CODE}`,
-    "pmx://abrir?painel=https://a.com&codigo=curto", `pmx://abrir?painel=https://a.com&codigo=${CODE}%0A`, `https://abrir?painel=https://a.com&codigo=${CODE}`, "nada",
+    "pmx://pmx.ide/abrir", `pmx://pmx.ide/apagar?painel=https://a.com&codigo=${CODE}`, `pmx://outro/abrir?painel=https://a.com&codigo=${CODE}`, `pmx://pmx.ide/abrir?painel=file:///C:/&codigo=${CODE}`, `pmx://pmx.ide/abrir?painel=https://ana:x@a.com&codigo=${CODE}`,
+    "pmx://pmx.ide/abrir?painel=https://a.com&codigo=curto", `pmx://pmx.ide/abrir?painel=https://a.com&codigo=${CODE}%0A`, `https://pmx.ide/abrir?painel=https://a.com&codigo=${CODE}`, "nada",
   ];
   for (const link of wrong) assert.equal(parseLink(link), undefined, link);
 });

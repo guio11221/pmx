@@ -44,7 +44,7 @@ describe("abrir na IDE", { skip }, () => {
     const { status, body } = await link();
     assert.equal(status, 200);
     const url = new URL(body.link);
-    assert.deepEqual([url.protocol, url.host, url.searchParams.get("painel")], ["pmx:", "abrir", panel.url]);
+    assert.deepEqual([url.protocol, url.host, url.pathname, url.searchParams.get("painel")], ["pmx:", "pmx.ide", "/abrir", panel.url]);
     assert.equal((await link(cookie, { machineId: randomUUID(), folder: "/" })).status, 403);
     assert.equal((await link(cookie, { machineId: "x", folder: "/" })).status, 400);
     assert.equal((await panel.request("POST", "/api/ide/link", { body: { machineId, folder: "/" } })).status, 401);

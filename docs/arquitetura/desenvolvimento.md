@@ -76,6 +76,24 @@ A [IDE](../guia/ide.md) fica em `desktop` e tem as próprias dependências. Ness
 
 A página vem com a IDE e não fala com a rede. O cookie e a chave ficam no processo principal, então um arquivo aberto não chega a eles.
 
+### O protótipo com a base do VS Code
+
+Fica em `ide`. O `npm start` baixa o [VSCodium](https://vscodium.com), que é o código aberto do VS Code já montado, confere a soma, põe nele o nosso nome, os ícones, a tradução e a nossa extensão, e o abre. Depois de mudar a extensão, basta fechar a IDE e rodar de novo.
+
+| Arquivo | O que tem |
+| --- | --- |
+| `ide/prepareApp.ts` | A ordem do que é feito com a base |
+| `ide/brand.ts` e `ide/brand` | O nome e os ícones. Se mudar algo, aumente o `BRAND` |
+| `ide/language.ts` | Pôr a tradução na base e começar em português |
+| `ide/extension/src/extension.ts` | Receber o link e dizer ao VS Code como chegar ao servidor |
+| `ide/extension/src/AppsView.ts` | A aba com os apps e os logs |
+| `ide/extension/src/Live.ts` | A conexão de onde vêm a situação e os logs, a mesma da página do painel |
+| `src/shared/editorBase.ts` | A versão da base e a soma de cada arquivo |
+| `src/agent/editor/EditorServer.ts` | No servidor, baixar e ligar a parte dele |
+| `web/server/live/Tunnels.ts` | No painel, juntar as duas metades de cada conexão |
+
+Para trocar a versão da base, mude o número e todas as somas em `editorBase.ts`: o programa e a parte do servidor só conversam se forem da mesma. O encaixe com o servidor é uma parte do VS Code que ainda pode mudar, então confira o caminho inteiro depois da troca.
+
 ## Criar um comando
 
 1. Crie uma classe em `src/cli/commands` que implemente `Command`.

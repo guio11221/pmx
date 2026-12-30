@@ -8,11 +8,12 @@ export interface IdeAccess {
   user: UserInfo;
   key: string;
   machineId: string;
+  machineName: string;
   folder: string;
 }
 
-/** O endereço que chama a IDE instalada. */
-export const ideLink = (panel: string, code: string): string => `pmx://abrir?${new URLSearchParams({ painel: panel, codigo: code })}`;
+/** O endereço que chama a IDE instalada. O VS Code entrega o link à extensão que está no lugar do site: "pmx.ide". */
+export const ideLink = (panel: string, code: string): string => `pmx://pmx.ide/abrir?${new URLSearchParams({ painel: panel, codigo: code })}`;
 
 /** Um projeto que já foi aberto neste computador. */
 export interface IdeRecent {
