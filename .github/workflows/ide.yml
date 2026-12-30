@@ -35,6 +35,8 @@ jobs:
             ide/.dist/PMX-IDE-*.exe
             ide/.dist/PMX-IDE-*.deb
             ide/.dist/*-x64.json
+          # A pasta ".dist" conta como oculta.
+          include-hidden-files: true
           if-no-files-found: error
 
   draft:
