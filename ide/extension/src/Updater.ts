@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import * as vscode from "vscode";
-import { cleanInstallers, downloadInstaller, isNewer, readRelease, type Release } from "./updates.ts";
+import { cleanInstallers, downloadInstaller, isNewer, readRelease, type Release, updateMode } from "./updates.ts";
 
 /** Logo ao abrir, para alcançar também quem fecha a IDE em seguida, mas sem disputar com a abertura da janela. */
 const FIRST_MS = 5_000;
@@ -113,4 +113,7 @@ export class Updater implements vscode.Disposable {
   }
 }
 
-const mode = (): string => vscode.workspace.getConfiguration("update").get("mode", "default");
+function mode(): string {
+  const config = vscode.workspace.getConfiguration("update");
+  return updateMode(config.get<string>("mode"), config.inspect<string>("mode"));
+}
