@@ -1,19 +1,13 @@
 import { Menu } from "electron";
 
-interface Actions {
-  switchPanel: () => void;
-  reload: () => void;
-  quit: () => void;
-}
-
-/** O menu aparece com Alt. Ele substitui o do Electron, em que Ctrl W fecharia a janela e Ctrl R recarregaria no meio do terminal. */
-export function buildMenu({ switchPanel, reload, quit }: Actions): Menu {
+/** O menu aparece com Alt. Ele substitui o do Electron, em que Ctrl W fecharia a janela e Ctrl R recarregaria sem querer. */
+export function buildMenu({ reload, quit }: { reload: () => void; quit: () => void }): Menu {
   return Menu.buildFromTemplate([
     {
-      label: "Painel",
+      label: "Janela",
       submenu: [
-        { label: "Trocar de painel…", click: switchPanel },
         { label: "Recarregar", accelerator: "F5", click: reload },
+        { role: "close", label: "Fechar", accelerator: "Alt+F4" },
         { type: "separator" },
         { label: "Sair", click: quit },
       ],

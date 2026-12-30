@@ -61,18 +61,20 @@ npm test
 
 Mudou uma mensagem entre o agente e o painel? Aumente `LINK_PROTOCOL`, em `src/shared/link.ts`.
 
-## Mexer no aplicativo
+## Mexer na IDE
 
-O [aplicativo](../guia/aplicativo.md) fica em `desktop` e tem as próprias dependências. Nessa pasta, `npm start` o abre, e `npm run typecheck` e `npm test` conferem o código. O Electron roda o TypeScript direto, sem compilar.
+A [IDE](../guia/ide.md) fica em `desktop` e tem as próprias dependências. Nessa pasta, `npm start` monta a página e abre a IDE, e `npm run typecheck` e `npm test` conferem o código. O Electron roda o TypeScript direto, sem compilar.
 
-| Arquivo de `desktop` | O que tem |
+| Arquivo | O que tem |
 | --- | --- |
-| `src/main.ts` | O início, e a troca entre as janelas |
-| `src/PanelWindow.ts` | A janela do painel, e o que a página dele não pode fazer |
-| `src/ConnectWindow.ts` e `connect` | A janela que pergunta o endereço |
-| `src/links.ts` | Quais links abrem dentro, fora ou em lugar nenhum |
+| `desktop/src/main.ts` | O início, os links `pmx://` e qual janela abre |
+| `desktop/src/PanelConnection.ts` | A conversa com o painel: trocar o código, reconectar e encerrar o acesso |
+| `desktop/src/IdeWindow.ts` | Uma janela, e o que a página dela não pode fazer |
+| `web/client/src/ide` | A página da janela, que usa a árvore e o editor do painel |
+| `web/shared/ide.ts` | O formato do link, e o que a página pode pedir ao programa |
+| `web/server/routes/ide.ts` | No painel, criar o link e trocar o código pelo acesso |
 
-A janela do painel não tem `preload`: a página vem de um servidor, e uma ponte daria a ele acesso ao computador de quem usa o aplicativo.
+A página vem com a IDE e não fala com a rede. O cookie e a chave ficam no processo principal, então um arquivo aberto não chega a eles.
 
 ## Criar um comando
 

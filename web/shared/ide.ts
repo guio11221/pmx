@@ -1,0 +1,47 @@
+import type { FileRequest } from "../../src/shared/link.ts";
+import type { MachineInfo, UserInfo } from "./api.ts";
+
+/** O contrato entre o painel, a IDE instalada e a página que vem dentro dela. */
+
+/** O que o painel devolve ao trocar o código do link por um acesso. O cookie vem no cabeçalho, como em qualquer login. */
+export interface IdeAccess {
+  user: UserInfo;
+  key: string;
+  machineId: string;
+  folder: string;
+}
+
+/** O endereço que chama a IDE instalada. */
+export const ideLink = (panel: string, code: string): string => `pmx://abrir?${new URLSearchParams({ painel: panel, codigo: code })}`;
+
+/** Um projeto que já foi aberto neste computador. */
+export interface IdeRecent {
+  panel: string;
+  machineId: string;
+  machineName: string;
+  folder: string;
+}
+
+/** O que a janela da IDE mostra. */
+export type IdeState =
+  | { kind: "start"; recent: IdeRecent[]; problem?: string }
+  | {
+      kind: "project";
+      panel: string;
+      user: UserInfo;
+      machine: MachineInfo;
+      folder: string;
+      /** "ended": o acesso acabou, e só um link novo o traz de volta. */
+      connection: "on" | "retrying" | "ended";
+    };
+
+/** O que a janela pode pedir ao programa. Nada além disto passa. */
+export interface IdeBridge {
+  state: () => Promise<IdeState>;
+  onState: (listener: (state: IdeState) => void) => void;
+  files: (request: FileRequest) => Promise<{ errors: string[]; output?: string }>;
+  /** Devolve o que deu errado, se deu. */
+  unlock: (fields: { password: string; code?: string }) => Promise<string | undefined>;
+  /** Abre no navegador a página do projeto, de onde sai um link novo. */
+  openInPanel: (recent: IdeRecent) => void;
+}
