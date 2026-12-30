@@ -15,6 +15,16 @@ export interface PreparedApp {
   resources: string;
 }
 
+/**
+ * O VS Code guarda o que leu das extensões que vêm com ele, e só lê de novo se mudar a data da pasta delas ou a da
+ * base. No Linux, atualizar o pacote não muda a data da pasta: sem uma data nova na base, a primeira abertura
+ * mostraria a versão anterior, com um erro pedindo para recarregar.
+ */
+export function renewDate(resources: string, now = new Date()): void {
+  const file = path.join(resources, "product.json");
+  fs.writeFileSync(file, JSON.stringify({ ...(JSON.parse(fs.readFileSync(file, "utf8")) as object), date: now.toISOString() }, null, 2));
+}
+
 /** Baixa a base, se preciso, e põe nela a marca, a tradução, os temas e a extensão do PMX. `feed`: onde ela procura uma versão nova. */
 export async function prepareApp(onProgress: (percent: number) => void, feed?: string): Promise<PreparedApp> {
   const system = `${process.platform}-${process.arch}`;
@@ -32,6 +42,7 @@ export async function prepareApp(onProgress: (percent: number) => void, feed?: s
     addThemes(target);
     const manifest = path.join(target, "package.json");
     fs.writeFileSync(manifest, JSON.stringify({ ...(JSON.parse(fs.readFileSync(manifest, "utf8")) as object), version: VERSION, pmxFeed: feed }, null, 2));
+    renewDate(resources);
     return { program, resources };
   } catch (e) {
     if (["EBUSY", "EPERM", "EACCES"].includes((e as NodeJS.ErrnoException).code ?? "")) throw new Error("Feche a PMX IDE e tente de novo: há uma parte dela para atualizar.");

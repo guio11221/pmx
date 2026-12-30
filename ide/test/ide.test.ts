@@ -1,4 +1,7 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { test } from "node:test";
 import type { LinkEditor } from "../../src/shared/link.ts";
 import { SERVER_OFFLINE, TERMINAL_LOCKED } from "../../web/shared/api.ts";
@@ -7,6 +10,7 @@ import { authorityOf, isUnsafe, parseLink, toUriPath } from "../extension/src/li
 import { Refused } from "../extension/src/PanelAccess.ts";
 import { waitServer } from "../extension/src/waitServer.ts";
 import { brandProduct } from "../brand.ts";
+import { renewDate } from "../prepareApp.ts";
 
 const CODE = "a".repeat(43);
 
@@ -42,6 +46,15 @@ test("base: ganha o nosso nome e o acesso da extensão, sem perder o resto nem s
   const branded = brandProduct({ nameShort: "VSCodium", updateUrl: "https://x", commit: "abc", extensionEnabledApiProposals: { outra: ["x"] } });
   assert.deepEqual([branded.nameShort, branded.urlProtocol, branded.commit, "updateUrl" in branded], ["PMX IDE", "pmx", "abc", false]);
   assert.deepEqual(branded.extensionEnabledApiProposals, { outra: ["x"], "pmx.ide": ["resolvers"] });
+});
+
+test("base: cada montagem tem a própria data, sem mexer no que liga a IDE ao servidor", (t) => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "pmx-ide-"));
+  t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
+  const file = path.join(folder, "product.json");
+  fs.writeFileSync(file, JSON.stringify({ version: "1", commit: "abc", date: "2026-10-22T17:23:22Z" }));
+  renewDate(folder, new Date(0));
+  assert.deepEqual(JSON.parse(fs.readFileSync(file, "utf8")), { version: "1", commit: "abc", date: "1970-01-01T00:00:00.000Z" });
 });
 
 test("espera: um servidor que está voltando não deixa a janela sem o projeto", async (t) => {

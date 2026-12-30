@@ -1,6 +1,6 @@
 {
   "name": "pmx-ide",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": true,
   "description": "PMX IDE, sobre o VSCodium, ligada ao servidor pelo painel",
   "author": "PMX",
