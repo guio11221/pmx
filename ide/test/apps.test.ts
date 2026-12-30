@@ -2,23 +2,11 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { AppEvent } from "../../src/shared/protocol.ts";
 import type { MachineInfo, PanelApp } from "../../web/shared/api.ts";
-import { crashPlace, describeApp, formatLog, groupApps, newProblems, statusOf } from "../extension/src/apps.ts";
-import { Live } from "../extension/src/Live.ts";
+import { crashPlace, describeApp, formatLog, groupApps, newProblems } from "../extension/src/apps.ts";
+import { Live, type Request } from "../extension/src/Live.ts";
 import { Refused, type PanelAccess } from "../extension/src/PanelAccess.ts";
 
 const app = (key: string, more: Partial<PanelApp> = {}): PanelApp => ({ id: 1, key, status: "online", ports: [], cpuPercent: 0, memoryBytes: 0, restarts: 0, peakMemoryBytes: 0, processes: [], samples: [], ...more });
-
-test("situação: a mesma que o painel mostra", async () => {
-  // O caminho em uma variável deixa a página fora da checagem de tipos daqui.
-  const page = "../../web/client/src/lib/appStatus.ts";
-  const { statusOf: ofPanel } = (await import(page)) as { statusOf: typeof statusOf };
-  for (const off of [false, true])
-    for (const status of ["online", "restarting", "stopped", "finished", "errored"] as const)
-      for (const health of [undefined, "starting", "healthy", "unhealthy"] as const) {
-        const one = app("a/b", { off, status, ...(health && { health }) });
-        assert.deepEqual(statusOf(one), ofPanel(one), JSON.stringify({ off, status, health }));
-      }
-});
 
 test("apps: ficam por projeto, com o da janela primeiro", () => {
   const machine = { apps: [app("a/web"), app("loja/api"), app("a/api")], projects: [{ name: "a", folder: "C:\\srv\\a" }, { name: "loja", folder: "C:\\srv\\loja" }] };
@@ -79,7 +67,7 @@ class FakeSocket extends EventTarget {
 test("ao vivo: pede o log de novo quando o servidor volta, e só mostra o dele", async (t) => {
   const socket = new FakeSocket();
   const seen: string[] = [];
-  const live = new Live(async () => ({ saved: { machineId: "m1" }, live: async () => socket }) as unknown as PanelAccess, { machine: () => {}, connection: () => {}, log: (key, [line]) => seen.push(`${key} ${line!.text}`) });
+  const live = new Live(async () => ({ saved: { machineId: "m1" }, live: async () => socket }) as unknown as PanelAccess, { machine: () => {}, connection: () => {}, issues: () => {}, log: (key, [line]) => seen.push(`${key} ${line!.text}`) });
   t.after(() => live.close());
   await live.connect();
   const machine = (online: boolean) => ({ id: "m1", online }) as MachineInfo;
@@ -94,7 +82,7 @@ test("ao vivo: pede o log de novo quando o servidor volta, e só mostra o dele",
 test("ao vivo: lê um log uma vez, sem mostrar, e desiste se a conexão não responde", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const socket = new FakeSocket();
-  const live = new Live(async () => ({ saved: { machineId: "m1" }, live: async () => socket }) as unknown as PanelAccess, { machine: () => {}, connection: () => {}, log: () => assert.fail("ninguém abriu este log") });
+  const live = new Live(async () => ({ saved: { machineId: "m1" }, live: async () => socket }) as unknown as PanelAccess, { machine: () => {}, connection: () => {}, issues: () => {}, log: () => assert.fail("ninguém abriu este log") });
   t.after(() => live.close());
   await live.connect();
   socket.say({ type: "machine", machine: { id: "m1", online: true } });
@@ -118,13 +106,19 @@ test("ao vivo: uma ação sem resposta não fica esperando, e o acesso encerrado
     if (++tries > 1) throw new Refused(401, "terminou");
     return { saved: { machineId: "m1" }, live: async () => socket } as unknown as PanelAccess;
   };
-  const live = new Live(access, { machine: () => {}, log: () => {}, connection: (state) => state === "ended" && ended() });
+  const live = new Live(access, { machine: () => {}, log: () => {}, issues: () => {}, connection: (state) => state === "ended" && ended() });
   t.after(() => live.close());
-  assert.deepEqual(await live.act("stop", ["a/b"]), ["Sem conexão com o painel."]);
+  const stop = { type: "action", method: "stop", keys: ["a/b"] } satisfies Request;
+  assert.deepEqual(await live.ask(stop), { errors: ["Sem conexão com o painel."] });
   await live.connect();
-  const answer = live.act("stop", ["a/b"]);
+  const good = live.ask(stop);
+  const { id, ...sent } = socket.sent.at(-1)!;
+  assert.deepEqual(sent, { ...stop, machineId: "m1" });
+  socket.say({ type: "result", id, errors: [], output: "feito" });
+  assert.equal((await good).output, "feito");
+  const answer = live.ask(stop);
   socket.dispatchEvent(Object.assign(new Event("close"), { code: 4401 }));
-  assert.match((await answer)[0]!, /caiu antes da resposta/);
+  assert.match((await answer).errors[0]!, /caiu antes da resposta/);
   await end;
   assert.equal(tries, 2);
 });

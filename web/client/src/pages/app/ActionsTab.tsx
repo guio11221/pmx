@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { AppCommands } from "@/components/AppCommands.tsx";
-import { shortMs } from "@/components/MetricGrid.tsx";
+import { shortMs } from "@/lib/metrics.ts";
 import { Panel } from "@/components/Panel.tsx";
 import { Table } from "@/components/Table.tsx";
 import { canDo } from "@/lib/access.ts";

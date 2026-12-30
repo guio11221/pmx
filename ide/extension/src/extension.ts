@@ -1,8 +1,9 @@
 import * as vscode from "vscode";
-import { AppsView } from "./AppsView.ts";
 import { authorityOf, isUnsafe, parseLink, toUriPath } from "./link.ts";
 import { log } from "./log.ts";
+import { openWorkbench } from "./workbench.ts";
 import { PanelAccess, Refused, type SavedAccess } from "./PanelAccess.ts";
+import { Server } from "./Server.ts";
 import { Updater } from "./Updater.ts";
 import { waitServer } from "./waitServer.ts";
 
@@ -17,24 +18,29 @@ export function activate(context: vscode.ExtensionContext): void {
   const agent = `PMX IDE/${version} (${process.platform === "win32" ? "Windows" : "Linux"})`;
   const accesses = new Accesses(context, agent);
   // Cada janela tem um servidor só, e é o VS Code quem diz qual, ao pedir o caminho até ele.
-  let apps: AppsView | undefined;
-  const showApps = (authority: string) => {
-    apps ??= new AppsView(() => accesses.get(authority), authority);
-    apps.connect();
+  let server: Server | undefined;
+  const showServer = (authority: string) => {
+    const access = () => accesses.get(authority);
+    const unlock = async () => {
+      const own = await access();
+      if (!own) throw new Error(ENDED);
+      await askPassword(own);
+    };
+    if (!server) context.subscriptions.push(...openWorkbench((server = new Server({ access, unlock, authority })), context.extensionUri));
+    server.connect();
     // A base sabe levar uma porta do servidor até este computador, mas só mostra a aba se a extensão pedir.
     void vscode.commands.executeCommand("setContext", "forwardedPortsViewEnabled", true);
   };
   context.subscriptions.push(
-    { dispose: () => apps?.dispose() },
     log,
     vscode.commands.registerCommand("pmx.connectionLog", () => log.show()),
     // Um link novo trouxe outro acesso.
-    context.secrets.onDidChange(() => apps?.connect()),
+    context.secrets.onDidChange(() => server?.connect()),
     vscode.window.registerUriHandler({ handleUri: (uri) => openLink(uri, context, accesses).catch((e: Error) => tellFailure(e)) }),
     vscode.workspace.registerRemoteAuthorityResolver("pmx", {
       resolve: async (authority, { resolveAttempt }) => {
         const resolved = await resolve(authority, resolveAttempt, accesses);
-        showApps(authority);
+        showServer(authority);
         return resolved;
       },
     }),

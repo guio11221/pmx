@@ -4,7 +4,7 @@ import { Plot } from "@/charts/Plot.tsx";
 import { AppActions } from "@/components/AppActions.tsx";
 import { Icon } from "@/components/Icon.tsx";
 import { Menu } from "@/components/Menu.tsx";
-import { shortMs } from "@/components/MetricGrid.tsx";
+import { shortMs } from "@/lib/metrics.ts";
 import { Status } from "@/components/Status.tsx";
 import { ago, count, duration, megabytes, percent, splitKey } from "@/lib/format.ts";
 import { describeLimit } from "@/lib/limits.ts";

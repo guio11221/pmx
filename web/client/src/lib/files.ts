@@ -1,6 +1,9 @@
 import { FILE_PART_BYTES, type FileEntry, type FileRequest } from "@pmx/link.ts";
 import type { MachineInfo } from "@web/api.ts";
 import { canDo, NO_SERVER_ACCESS } from "./access.ts";
+import { bytes } from "./format.ts";
+
+export { bytes };
 
 /** Faz um pedido à máquina. Se faltar confirmar a senha, ela é pedida, e o pedido segue depois. */
 export type AskFile = <T = void>(machineId: string, request: FileRequest) => Promise<T>;
@@ -45,13 +48,6 @@ export function sortEntries(entries: FileEntry[], by: SortBy = "name", down = fa
   const byName = (a: FileEntry, b: FileEntry) => a.name.localeCompare(b.name, "pt-BR", { numeric: true, sensitivity: "base" });
   const compare = (a: FileEntry, b: FileEntry) => (by === "name" ? byName(a, b) : by === "bytes" && a.kind === "folder" ? 0 : a[by] - b[by]);
   return [...entries].sort((a, b) => ORDER[a.kind] - ORDER[b.kind] || compare(a, b) * (down ? -1 : 1) || byName(a, b));
-}
-
-export function bytes(value: number): string {
-  if (value < 1024) return `${value} B`;
-  const units = ["KB", "MB", "GB", "TB"];
-  const step = Math.min(units.length, Math.floor(Math.log2(value) / 10));
-  return `${(value / 1024 ** step).toLocaleString("pt-BR", { maximumFractionDigits: value / 1024 ** step < 10 ? 1 : 0 })} ${units[step - 1]}`;
 }
 
 /** Onde os apps da máquina rodam, sem repetir, com o nome de cada projeto. */
