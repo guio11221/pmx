@@ -89,6 +89,12 @@ export class PanelAccess {
     return socket;
   }
 
+  /** Falso só se o painel disser que o acesso terminou. Sem resposta, ele pode estar apenas fora do ar. */
+  async isOpen(): Promise<boolean> {
+    const session = await this.request<SessionInfo>("GET", "/api/session").catch(() => undefined);
+    return !session || session.challenge !== undefined;
+  }
+
   async close(): Promise<void> {
     await this.request("POST", "/api/logout", {}).catch(() => {});
   }

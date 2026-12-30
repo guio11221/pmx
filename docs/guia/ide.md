@@ -4,7 +4,7 @@
 
 A PMX IDE é um programa do seu computador, para Windows e Linux, que edita os arquivos de um projeto direto no servidor. Você a abre pelo [painel web](painel-web.md), que continua no navegador: ela já chega conectada, sem SSH e sem digitar endereço.
 
-Ela usa a base aberta do VS Code, com o mesmo visual e os mesmos recursos: terminal, Git, depurador, temas e extensões.
+Ela usa a base aberta do VS Code, com os mesmos recursos: terminal, Git, depurador, temas e extensões. As cores são as do painel.
 
 ## Instalar
 
@@ -46,6 +46,20 @@ O PMX do servidor precisa ser desta versão, com `pmx link --terminal`. Ao abrir
 Cada projeto abre em uma janela. Clicar de novo no mesmo projeto volta à janela dele.
 
 O botão pede as mesmas coisas que os [arquivos no painel](painel-web.md#arquivos): `pmx link --terminal` no servidor e acesso completo na equipe.
+
+### Voltar a um projeto
+
+Sem projeto aberto, a IDE começa em uma página com os **projetos recentes**. Clique em um para abri-lo, sem passar pelo painel. Se o acesso àquele servidor já terminou, o clique leva ao projeto no painel, para você clicar em **Abrir na IDE** de novo.
+
+Para voltar a essa página, aperte `F1` e escolha **PMX: Página inicial**. Para a IDE começar de outro jeito, mude `workbench.startupEditor` nas configurações.
+
+### Trocar de projeto
+
+Clique no nome do projeto, na barra de baixo, e escolha outro. A lista traz os projetos de todos os servidores do painel que você pode abrir na IDE. Ele toma o lugar do atual. Para manter os dois, use o botão de outra janela ao lado dele.
+
+## A barra de baixo
+
+Ao lado do nome do servidor ficam o projeto, quantos apps estão rodando, os erros em aberto e os commits novos. Os dois últimos só aparecem se houver algum. O item dos apps fica vermelho se um deles tiver problema. Cada item leva à lista dele, e o dos commits começa a sincronizar.
 
 ## A aba do PMX
 
@@ -98,6 +112,7 @@ As portas em uso ficam na aba **Portas**, ao lado do terminal. Nela você també
 ## Bom saber
 
 - **Ela começa em português.** A tradução é a da Microsoft, e alguns textos ainda não têm uma, então aparecem em inglês. Para mudar a língua, aperte `F1` e escolha **Configurar Idioma de Exibição**.
+- **Para mudar as cores**, use **Aparência** na página inicial: claro, escuro ou igual ao sistema. Um tema que você já tinha escolhido continua valendo.
 - **As extensões** vêm da [Open VSX](https://open-vsx.org), e não da loja da Microsoft. Algumas, como o Pylance, não existem lá.
 - **Se a conexão cair**, a IDE tenta de novo sozinha, e os terminais continuam abertos no servidor.
 - **Se o PMX do servidor reiniciar a conexão**, com `pmx link --restart`, os terminais abertos na IDE se fecham.

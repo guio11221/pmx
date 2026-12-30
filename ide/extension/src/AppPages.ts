@@ -1,17 +1,13 @@
-import { randomBytes } from "node:crypto";
 import * as vscode from "vscode";
 import type { AppControls } from "./AppControls.ts";
 import { BUSY } from "./AppControls.ts";
 import { appSections } from "./appPage.ts";
+import type { Click } from "./page.ts";
 import type { Server } from "./Server.ts";
 import type { IssuesView } from "./views/IssuesView.ts";
+import { iconOf, mediaOf, webviewHtml, webviewOptions } from "./webview.ts";
 
 const TYPE = "pmx.app";
-
-interface Click {
-  act: string;
-  value: string;
-}
 
 /** A página de cada app, em uma aba do editor. */
 export class AppPages implements vscode.Disposable, vscode.WebviewPanelSerializer {
@@ -26,7 +22,7 @@ export class AppPages implements vscode.Disposable, vscode.WebviewPanelSerialize
     this.server = server;
     this.controls = controls;
     this.issues = issues;
-    this.media = vscode.Uri.joinPath(extension, "media");
+    this.media = mediaOf(extension);
     const refresh = () => this.open.forEach((panel, key) => this.draw(panel, key));
     this.owned = [
       server.onDidChange(refresh),
@@ -39,14 +35,14 @@ export class AppPages implements vscode.Disposable, vscode.WebviewPanelSerialize
   show(key: string): void {
     const open = this.open.get(key);
     if (open) return open.reveal();
-    this.fill(vscode.window.createWebviewPanel(TYPE, key, vscode.ViewColumn.Active, this.options()), key);
+    this.fill(vscode.window.createWebviewPanel(TYPE, key, vscode.ViewColumn.Active, webviewOptions(this.media)), key);
   }
 
   /** A janela reabriu com a página nela. */
   async deserializeWebviewPanel(panel: vscode.WebviewPanel, state: unknown): Promise<void> {
     const key = (state as { key?: unknown } | undefined)?.key;
     if (typeof key !== "string" || this.open.has(key)) return panel.dispose();
-    panel.webview.options = this.options();
+    panel.webview.options = webviewOptions(this.media);
     this.fill(panel, key);
   }
 
@@ -54,17 +50,13 @@ export class AppPages implements vscode.Disposable, vscode.WebviewPanelSerialize
     for (const each of [...this.owned, ...this.open.values()]) each.dispose();
   }
 
-  private options(): vscode.WebviewOptions {
-    return { enableScripts: true, localResourceRoots: [this.media] };
-  }
-
   private fill(panel: vscode.WebviewPanel, key: string): void {
     this.open.set(key, panel);
-    panel.iconPath = vscode.Uri.joinPath(this.media, "pmx.svg");
+    panel.iconPath = iconOf(this.media);
     panel.onDidDispose(() => this.open.delete(key));
     panel.onDidChangeViewState(() => this.draw(panel, key));
     panel.webview.onDidReceiveMessage((click: Click) => void this.act(panel, key, click).catch((e: Error) => vscode.window.showErrorMessage(e.message)));
-    panel.webview.html = this.shell(panel.webview, key);
+    panel.webview.html = webviewHtml(panel.webview, this.media, { key });
   }
 
   private draw(panel: vscode.WebviewPanel, key: string): void {
@@ -95,24 +87,5 @@ export class AppPages implements vscode.Disposable, vscode.WebviewPanelSerialize
     const { errors, output } = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: `${key}: ${name}` }, () => this.server.ask({ type: "run", key, run: { type: "action", name } }));
     if (errors.length) throw new Error(errors.join("\n"));
     void vscode.window.showInformationMessage(`${name}: ${output || "pronto"}`);
-  }
-
-  private shell(webview: vscode.Webview, key: string): string {
-    const nonce = randomBytes(16).toString("base64");
-    const file = (name: string) => webview.asWebviewUri(vscode.Uri.joinPath(this.media, name)).toString();
-    const state = JSON.stringify({ key }).replaceAll("<", "\\u003c");
-    return `<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-<meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${webview.cspSource}; script-src 'nonce-${nonce}'">
-<link rel="stylesheet" href="${file("app.css")}">
-</head>
-<body>
-<main></main>
-<script nonce="${nonce}">const state = ${state};</script>
-<script nonce="${nonce}" src="${file("app.js")}"></script>
-</body>
-</html>`;
   }
 }
