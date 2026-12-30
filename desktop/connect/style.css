@@ -1,0 +1,23 @@
+/* As cores do painel, de web/client/src/styles/tokens.css. */
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#ffffff, #141c25);
+  --well: light-dark(#f5f7fa, #19232e);
+  --rule: light-dark(#b9c4d0, #44525f);
+  --ink: light-dark(#16202b, #eef3f7);
+  --ink-2: light-dark(#53616f, #9fb0c0);
+  --action: light-dark(#0b70bd, #0a78c8);
+  --bad: light-dark(#c41f4b, #ff7391);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 14px/1.45 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; user-select: none; }
+form { display: flex; flex-direction: column; height: 100vh; padding: 32px 40px; }
+h1 { margin: 16px 0 20px; font-size: 22px; font-weight: 600; line-height: 1.2; }
+label { margin-bottom: 6px; font-weight: 600; }
+input { height: 40px; padding: 0 12px; border: 1px solid var(--rule); border-radius: 6px; background: var(--well); color: inherit; font: inherit; }
+input[aria-invalid] { border-color: var(--bad); }
+:focus-visible { outline: 2px solid var(--action); outline-offset: 1px; }
+p { flex: 1; margin: 8px 0; color: var(--ink-2); overflow-wrap: anywhere; }
+.bad { color: var(--bad); }
+button { flex: none; height: 40px; border: 0; border-radius: 6px; background: var(--action); color: #fff; font: inherit; font-weight: 600; }
+button:disabled { opacity: 0.65; }
