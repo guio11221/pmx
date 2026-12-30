@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { MachineInfo } from "../../web/shared/api.ts";
 import { Accesses } from "../extension/src/Accesses.ts";
-import { homeSections } from "../extension/src/homeSections.ts";
+import { homeSections, isWelcome } from "../extension/src/homeSections.ts";
 import { authorityOf } from "../extension/src/link.ts";
 import { PanelAccess } from "../extension/src/PanelAccess.ts";
 import { fromUriPath, projectChoices } from "../extension/src/projects.ts";
@@ -41,6 +41,15 @@ test("página inicial: o nome de uma pasta não vira parte da página", () => {
   assert.ok(!html.includes("<img"));
   assert.match(html, /data-value="dark" aria-pressed="true"/);
   assert.match(homeSections({ version: "1", panels: [], look: "other", recent: [] })[2]!.html, /Nenhum ainda/);
+});
+
+test("página inicial: toma o lugar do Bem-vindo da base, e de mais nada", () => {
+  const welcome = { input: undefined, isPreview: true };
+  assert.equal(isWelcome([welcome]), true);
+  assert.equal(isWelcome([]), false);
+  assert.equal(isWelcome([{ input: { uri: "arquivo" }, isPreview: true }]), false);
+  assert.equal(isWelcome([{ ...welcome, isPreview: false }]), false);
+  assert.equal(isWelcome([welcome, welcome]), false);
 });
 
 test("acessos: o antigo continua se ainda abre o servidor, e é da mesma pessoa", async (t) => {
