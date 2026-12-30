@@ -4,7 +4,7 @@ import { after, before, describe, test } from "node:test";
 import { WebSocket } from "ws";
 import { LINK_PROTOCOL, type PanelMessage } from "../../src/shared/link.ts";
 import { until } from "../../test/e2e/Sandbox.ts";
-import { TERMINAL_LOCKED, type NewToken } from "../shared/api.ts";
+import { SERVER_OFFLINE, TERMINAL_LOCKED, type NewToken } from "../shared/api.ts";
 import { skip, TestPanel } from "./TestPanel.ts";
 
 describe("conexão da PMX IDE com o servidor dela", { skip }, () => {
@@ -39,7 +39,6 @@ describe("conexão da PMX IDE com o servidor dela", { skip }, () => {
     });
     agent.on("open", () => agent.send(JSON.stringify({ type: "hello", protocol: LINK_PROTOCOL, token, hostname: "srv", version: "1" })));
     await until("a máquina entrar", () => asked.some(({ type }) => type === "welcome"));
-    agent.send(JSON.stringify({ type: "state", now: Date.now(), daemon: true, apps: [], events: [], terminal: { enabled: true, user: "ana", editor: true } }));
   });
   after(async () => {
     agent.close();
@@ -68,6 +67,10 @@ describe("conexão da PMX IDE com o servidor dela", { skip }, () => {
     assert.equal(early.closed, 4403);
     assert.ok(!asked.some(({ type }) => type.startsWith("editor-")), "a máquina nem soube");
     await unlock();
+    const silent = await start(machineId);
+    assert.deepEqual([silent.status, silent.body.message], [409, SERVER_OFFLINE], "a máquina entrou, e ainda não disse o que sabe fazer");
+    agent.send(JSON.stringify({ type: "state", now: Date.now(), daemon: true, apps: [], events: [], terminal: { enabled: true, user: "ana", editor: true } }));
+    await until("a máquina se apresentar", async () => (await start(machineId)).status === 200);
     assert.deepEqual((await start(machineId)).body, { state: "ready", token: "t" });
     assert.equal((await start("00000000-0000-4000-8000-000000000000")).status, 409);
   });

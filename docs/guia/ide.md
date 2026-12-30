@@ -51,6 +51,16 @@ O botão pede as mesmas coisas que os [arquivos no painel](painel-web.md#arquivo
 
 O ícone do PMX, na barra da esquerda, abre a aba com os apps do servidor, com o projeto da janela primeiro. Clique em um app para ver o log ao vivo, no painel **Saída**. Os botões ao lado dele iniciam, param e reiniciam, e o que você fizer entra no histórico do painel. O número sobre o ícone conta os apps com problema.
 
+**Do erro ao código.** No log, segure `Ctrl` e clique em um arquivo com linha, como `src/pedido.js:5`, para abri-lo nesse ponto. Se ele foi compilado e o mapa está ao lado, abre o original.
+
+**Quando um app cai**, para de responder ou não inicia, a IDE avisa com o motivo. O aviso leva ao log e, se o erro cita o código do projeto, à linha dele. Aparecem só os apps do projeto da janela, e o mesmo aviso não se repete por 5 minutos. Parar um app de propósito não avisa.
+
+## Abrir o app no seu navegador
+
+Clique com o botão direito em um app que usa uma porta e escolha **Abrir no navegador**. A IDE traz a porta do servidor até o seu computador pela mesma conexão, então o app não precisa estar aberto na internet. Se a porta já estiver em uso aqui, ela escolhe outra.
+
+As portas em uso ficam na aba **Portas**, ao lado do terminal. Nela você também pode trazer uma que não é de um app do PMX.
+
 ## Bom saber
 
 - **Ela começa em português.** A tradução é a da Microsoft, e alguns textos ainda não têm uma, então aparecem em inglês. Para mudar a língua, aperte `F1` e escolha **Configurar Idioma de Exibição**.
@@ -71,8 +81,12 @@ O ícone do PMX, na barra da esquerda, abre a aba com os apps do servidor, com o
 
 ## Nada abriu
 
+Para ver em que etapa a conexão parou, aperte `F1` e escolha **PMX: Ver o registro da conexão**. Ele não guarda senhas nem o código do link.
+
 - **O navegador não perguntou nada**: a IDE não está instalada. No painel, clique em **Baixar a IDE**.
 - **O link já foi usado ou venceu**: clique em **Abrir na IDE** de novo.
+- **O servidor está desconectado do painel**: a IDE espera por ele por um minuto. Depois disso, confira no servidor com `pmx link`.
+- **No Linux, apareceu um aviso sobre chaveiro**: o sistema não tem onde guardar senhas. Instale o `gnome-keyring` ou escolha **Usar criptografia mais fraca**.
 - **O painel é de uma versão anterior**: [atualize-o](painel-web.md#atualizar).
 
 ## Remover

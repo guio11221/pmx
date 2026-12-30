@@ -3,6 +3,7 @@ import type { LiveMessage, MachineInfo, PageMessage } from "../../../web/shared/
 import { Refused, type PanelAccess } from "./PanelAccess.ts";
 
 const RETRY_MS = 3000;
+const READ_MS = 5000;
 /** O código com que o painel fecha a conexão de quem saiu. */
 const ACCESS_ENDED = 4401;
 
@@ -23,6 +24,8 @@ export class Live {
   private socket: WebSocket | undefined;
   private machineId = "";
   private logs: string[] = [];
+  /** Logs lidos uma vez, sem acompanhar. */
+  private readonly reading = new Map<string, (lines: LinkLogLine[]) => void>();
   private isOnline = false;
   private isConnecting = false;
   private isClosed = false;
@@ -62,6 +65,23 @@ export class Live {
     this.askLogs();
   }
 
+  /** As últimas linhas de um log. Vazio se ele não chega a tempo. */
+  read(key: string): Promise<LinkLogLine[]> {
+    return new Promise((resolve) => {
+      const done = (lines: LinkLogLine[]) => {
+        clearTimeout(timer);
+        if (this.reading.get(key) !== done) return;
+        this.reading.delete(key);
+        if (!this.logs.includes(key)) this.askLogs();
+        resolve(lines);
+      };
+      const timer = setTimeout(() => done([]), READ_MS);
+      this.reading.get(key)?.([]);
+      this.reading.set(key, done);
+      this.askLogs();
+    });
+  }
+
   /** Devolve o que deu errado, se deu. */
   act(method: LinkAction, keys: string[]): Promise<string[]> {
     const id = crypto.randomUUID();
@@ -81,7 +101,10 @@ export class Live {
   private receive(message: LiveMessage): void {
     if (message.type === "machines") this.changed(message.machines.find(({ id }) => id === this.machineId));
     else if (message.type === "machine" && message.machine.id === this.machineId) this.changed(message.machine);
-    else if (message.type === "log" && message.machineId === this.machineId && this.logs.includes(message.key)) this.news.log(message.key, message.lines, message.reset);
+    else if (message.type === "log" && message.machineId === this.machineId) {
+      if (this.logs.includes(message.key)) this.news.log(message.key, message.lines, message.reset);
+      if (message.reset) this.reading.get(message.key)?.(message.lines);
+    }
     else if (message.type === "result") {
       this.pending.get(message.id)?.(message.errors);
       this.pending.delete(message.id);
@@ -97,7 +120,7 @@ export class Live {
   }
 
   private askLogs(): void {
-    if (this.isOnline) this.send({ type: "logs", targets: this.logs.map((key) => ({ machineId: this.machineId, key })) });
+    if (this.isOnline) this.send({ type: "logs", targets: [...new Set([...this.logs, ...this.reading.keys()])].map((key) => ({ machineId: this.machineId, key })) });
   }
 
   private send(message: PageMessage): void {

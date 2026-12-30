@@ -71,7 +71,10 @@ A [IDE](../guia/ide.md) fica em `ide` e tem as próprias dependências. Nessa pa
 | `ide/brand.ts` e `ide/brand` | O nome e os ícones. Se mudar algo, aumente o `BRAND` |
 | `ide/languagePack.ts` | Pôr a tradução na base |
 | `ide/extension/src/extension.ts` | Receber o link e dizer ao VS Code como chegar ao servidor |
-| `ide/extension/src/AppsView.ts` | A aba com os apps e os logs |
+| `ide/extension/src/waitServer.ts` | Esperar o servidor ficar pronto, ou voltar ao painel |
+| `ide/extension/src/AppsView.ts` | A aba com os apps e os logs, e os avisos de queda |
+| `ide/extension/src/CodeLinks.ts` | Levar de um log à linha do código |
+| `ide/extension/src/codePlaces.ts` | Achar arquivos com linha em um texto. O painel usa este mesmo arquivo |
 | `ide/extension/src/Live.ts` | A conexão de onde vêm a situação e os logs, a mesma da página do painel |
 | `ide/extension/src/Updater.ts` | Procurar, baixar e instalar uma versão nova |
 | `ide/dist.ts`, `ide/windows` e `ide/linux` | Montar os instaladores |

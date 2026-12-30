@@ -319,6 +319,8 @@ export interface ApiError {
 
 /** A resposta de quem precisa confirmar a senha antes de usar o terminal ou os arquivos. */
 export const TERMINAL_LOCKED = "Confirme sua senha para mexer neste servidor.";
+/** A resposta à IDE enquanto o servidor não está ligado ao painel. Ela espera por ele. */
+export const SERVER_OFFLINE = "O servidor está desconectado do painel.";
 
 /** Da página para o servidor, em /live. */
 export type PageMessage =
