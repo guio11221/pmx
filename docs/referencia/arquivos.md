@@ -16,6 +16,7 @@ Fica em `%USERPROFILE%\.pmx`, ou em `~/.pmx` no Linux:
 ├── log-limits.json  quanto guardar dos logs, se você mudou
 ├── link.json        endereço e token do painel web
 ├── agent.log        log da conexão com o painel web
+├── editor/          a parte da PMX IDE que roda no servidor
 └── logs/
     └── loja/
         ├── api-out.log

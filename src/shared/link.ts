@@ -265,6 +265,8 @@ export interface LinkTerminal {
   logs?: boolean;
   /** Também move e duplica arquivos e mostra o que mudou no Git. Ausente em um PMX antigo. */
   ide?: boolean;
+  /** Também roda o servidor da PMX IDE. Ausente em um PMX antigo. */
+  editor?: boolean;
 }
 
 /** Um projeto cadastrado e a pasta dele. */
@@ -577,6 +579,9 @@ export interface FileBackup {
   bytes: number;
 }
 
+/** O servidor da PMX IDE em uma máquina. O `token` abre as conexões com ele. */
+export type LinkEditor = { state: "installing"; percent: number } | { state: "ready"; token: string };
+
 export const MAX_TERMINAL_COLS = 500;
 export const MAX_TERMINAL_ROWS = 300;
 /** Quanto pode ir em uma mensagem só. Um texto colado maior vai em partes. */
@@ -615,6 +620,10 @@ export type PanelMessage =
   | { type: "database"; id: string; request: DatabaseRequest }
   /** Só para uma máquina que enviou `terminal.files`. */
   | { type: "files"; id: string; request: FileRequest }
+  /** Estes dois, só para uma máquina que enviou `terminal.editor`. O primeiro responde com um LinkEditor. */
+  | { type: "editor-start"; id: string }
+  /** Uma conexão da IDE espera no painel. A máquina a busca em /agent/tunnel, com o segredo na primeira mensagem. */
+  | { type: "editor-tunnel"; id: string; secret: string }
   /** Só para uma máquina que enviou `terminal`. `owner`: quem abriu, para só ele voltar a este terminal. */
   | { type: "terminal-open"; id: string; terminal: string; owner: string; cols: number; rows: number; cwd?: string }
   | { type: "terminal-attach"; id: string; terminal: string; owner: string }

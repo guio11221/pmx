@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=PMX IDE
+Comment=Edita os projetos dos seus servidores
+GenericName=Editor de código
+Exec=/usr/bin/pmx-ide %F
+Icon=pmx-ide
+Type=Application
+StartupNotify=false
+StartupWMClass=PMX IDE
+Categories=Development;IDE;

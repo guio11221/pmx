@@ -46,8 +46,6 @@ const VIEWS: Array<{ view: View; icon: IconName; label: string; keys?: string }>
   { view: "files", icon: "copy", label: "Arquivos", keys: "Ctrl Shift E" }, { view: "search", icon: "search", label: "Buscar em todos os arquivos", keys: "Ctrl Shift F" },
   { view: "git", icon: "git", label: "Mudanças no Git", keys: "Ctrl Shift G" }, { view: "apps", icon: "apps", label: "Apps e scripts" },
 ];
-/** A IDE instalada mostra um projeto só, e ainda não tem o Git nem os apps. */
-const IDE_VIEWS = VIEWS.filter(({ view }) => view === "files" || view === "search");
 /** Vazio: a lateral está escondida. */
 const isView = (value: unknown): value is View | "" => value === "" || VIEWS.some(({ view }) => view === value);
 const isAddresses = (value: unknown): value is Record<string, string> => typeof value === "object" && value !== null && !Array.isArray(value) && Object.values(value).every((v) => typeof v === "string");
@@ -73,16 +71,13 @@ interface Props {
   folder: string;
   file?: string;
   at?: string;
-  /** Na IDE instalada: sem o que leva a outras telas do painel. */
-  standalone?: boolean;
 }
 
 /** Um projeto aberto para trabalhar: os arquivos, a busca, o Git e os apps de um lado, e o código do outro. */
-export function Workspace({ machine, folder, file, at, standalone = false }: Props): ReactNode {
+export function Workspace({ machine, folder, file, at }: Props): ReactNode {
   const { askFile: ask, confirm, notify, fail, openTerminal, inspect } = usePanel();
   const { restart } = useAppControls();
   const { openIde, view: ideView } = useOpenIde();
-  const views = standalone ? IDE_VIEWS : VIEWS;
   const hasIde = machine.terminal?.ide === true;
   // Uma pasta já vista aparece na hora, e é conferida em seguida.
   const [lists, setLists] = useState<Record<string, FileList>>({});
@@ -97,8 +92,7 @@ export function Workspace({ machine, folder, file, at, standalone = false }: Pro
   const [dropping, setDropping] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
   /** O projeto ocupa a janela toda, sem o menu e a barra do painel. */
-  const [wantsFull, setFull] = useSaved("pmx-ide-full", true, isFlag);
-  const full = wantsFull || standalone;
+  const [full, setFull] = useSaved("pmx-ide-full", true, isFlag);
   /** O endereço SSH de cada servidor, visto deste computador. */
   const [addresses, setAddresses] = useSaved<Record<string, string>>("pmx-editor-address", {}, isAddresses);
   const [outside, setOutside] = useSaved<EditorId>("pmx-editor", "vscode", isEditor);
@@ -129,8 +123,7 @@ export function Workspace({ machine, folder, file, at, standalone = false }: Pro
   }, [ask]) as typeof ask;
 
   // Em uma tela estreita só cabe uma coisa, e "files" é o que está aberto.
-  const wanted = wide ? wideView : thinView || "files";
-  const view = wanted === "" || views.some((v) => v.view === wanted) ? wanted : "files";
+  const view = wide ? wideView : thinView || "files";
   const setView = (next: View | "") => {
     if (next === "search") setSearched(true);
     if (wide) setWideView(next);
@@ -185,10 +178,10 @@ export function Workspace({ machine, folder, file, at, standalone = false }: Pro
   /** Só vale a resposta do último pedido, e do projeto que está aberto. */
   const gitTurn = useRef(0);
   const loadGit = useCallback(() => {
-    if (!hasIde || !root || standalone) return;
+    if (!hasIde || !root) return;
     const turn = ++gitTurn.current;
     askFile<GitStatus>(machine.id, { type: "git-status", path: root }).then((status) => { if (turn === gitTurn.current) setGit({ root, status }); }, (e: Error) => { if (turn === gitTurn.current) setGit((old) => ({ root, status: old?.root === root ? old.status : undefined, problem: e.message })); });
-  }, [askFile, hasIde, machine.id, root, standalone]);
+  }, [askFile, hasIde, machine.id, root]);
   useEffect(loadGit, [loadGit]);
   const status = git?.root === root ? git.status : undefined;
   // O caminho do Git pode ter um atalho no meio, então vale o que ele respondeu.
@@ -198,14 +191,6 @@ export function Workspace({ machine, folder, file, at, standalone = false }: Pro
     loadGit();
     touch();
   };
-  // Na IDE, a área de trabalho continua aberta com o servidor desconectado. Quando ele volta, o que falhou é lido de novo.
-  // Só então: ler sem precisar poderia pedir a senha sem a pessoa ter feito nada.
-  const wasOnline = useRef(machine.online);
-  const onBack = useEffectEvent(() => { if (Object.keys(problems).length) reload(); });
-  useEffect(() => {
-    if (machine.online && !wasOnline.current) onBack();
-    wasOnline.current = machine.online;
-  }, [machine.online]);
   const changedIn = (target: string) => { load(target); loadGit(); };
   // Quem volta para a página pode ter mexido nos arquivos pelo terminal ou em outro editor.
   const onReturn = useEffectEvent(() => { if (usedAt.current && Date.now() - usedAt.current < QUIET_MS) { loadGit(); touch(); } });
@@ -393,7 +378,7 @@ export function Workspace({ machine, folder, file, at, standalone = false }: Pro
 
   const openCommands = () => {
     const editor = active.current?.current;
-    const apps = standalone ? [] : appsUnder(machine, root);
+    const apps = appsUnder(machine, root);
     const choices: Array<Choice | false | undefined> = [
       { label: "Abrir arquivo", detail: "Ctrl P", icon: "file", onPick: () => setPicking("here") },
       { label: "Buscar em todos os arquivos", detail: "Ctrl Shift F", icon: "search", onPick: () => setView("search") },
@@ -407,20 +392,20 @@ export function Workspace({ machine, folder, file, at, standalone = false }: Pro
       editor?.inGit && { label: "Comparar com o último commit", icon: "compare", onPick: editor.compare },
       editor?.inGit && { label: "Próxima mudança", detail: "Alt F5", icon: "down", onPick: () => editor.goToChange(1) },
       editor?.inGit && { label: "Mudança anterior", detail: "Shift Alt F5", icon: "up", onPick: () => editor.goToChange(-1) },
-      !standalone && { label: "Mudanças no Git e commit", detail: "Ctrl Shift G", icon: "git", onPick: () => setView("git") },
-      !standalone && { label: "Apps e scripts", icon: "apps", onPick: () => setView("apps") },
+      { label: "Mudanças no Git e commit", detail: "Ctrl Shift G", icon: "git", onPick: () => setView("git") },
+      { label: "Apps e scripts", icon: "apps", onPick: () => setView("apps") },
       ...apps.filter(({ app }) => !app.off && isActive(app)).map((placed): Choice => ({ label: `Reiniciar ${splitKey(placed.app.key).name}`, icon: "restart", onPick: () => restart([placed]) })),
       ...apps.map(({ app }): Choice => ({ label: `Ver os logs de ${splitKey(app.key).name}`, icon: "logs", onPick: () => inspect({ machineId: machine.id, key: app.key }, "logs") })),
-      !standalone && { label: "Abrir terminal na raiz do projeto", icon: "terminal", onPick: () => openTerminal(machine.id, { folder: root }) },
-      !standalone && wide && { label: "Abrir na IDE", icon: "open-out", onPick: () => openIde({ machineId: machine.id, folder: root }) },
-      !standalone && wide && { label: `Abrir o projeto no ${outsideName}`, icon: "open-out", onPick: () => openOutside({ path: root }) },
-      !standalone && wide && path !== undefined && { label: `Abrir este arquivo no ${outsideName}`, icon: "open-out", onPick: openHere },
+      { label: "Abrir terminal na raiz do projeto", icon: "terminal", onPick: () => openTerminal(machine.id, { folder: root }) },
+      wide && { label: "Abrir na IDE", icon: "open-out", onPick: () => openIde({ machineId: machine.id, folder: root }) },
+      wide && { label: `Abrir o projeto no ${outsideName}`, icon: "open-out", onPick: () => openOutside({ path: root }) },
+      wide && path !== undefined && { label: `Abrir este arquivo no ${outsideName}`, icon: "open-out", onPick: openHere },
       { label: "Novo arquivo", icon: "plus", onPick: () => setNaming({ type: "file", folder: here }) },
       { label: "Nova pasta", icon: "folder", onPick: () => setNaming({ type: "folder", folder: here }) },
       path !== undefined && wide && { label: "Abrir outro arquivo ao lado", icon: "split", onPick: () => setPicking("aside") },
       path !== undefined && { label: "Fechar o arquivo", detail: "Alt W", icon: "close", onPick: () => void close(path) },
       path !== undefined && { label: "Copiar o caminho do arquivo", icon: "copy", onPick: () => copyPath(path) },
-      !standalone && wide && { label: full ? "Mostrar o menu do painel" : "Ocupar a janela toda", icon: "expand", onPick: () => setFull(!full) },
+      wide && { label: full ? "Mostrar o menu do painel" : "Ocupar a janela toda", icon: "expand", onPick: () => setFull(!full) },
       wide && { label: "Mostrar ou esconder a lateral", detail: "Ctrl B", icon: "sidebar", onPick: () => setView(view ? "" : "files") },
     ];
     setChoosing({ title: "Comandos", placeholder: "O que você quer fazer?", empty: "Nenhum comando com esse nome.", choices: choices.filter((c): c is Choice => Boolean(c)) });
@@ -434,7 +419,7 @@ export function Workspace({ machine, folder, file, at, standalone = false }: Pro
     const keys = `${ctrl ? "ctrl " : ""}${event.shiftKey ? "shift " : ""}${event.altKey ? "alt " : ""}${/^F\d+$/.test(event.key) ? event.key : event.code.replace(/^Key/, "")}`.toLowerCase();
     const actions: Record<string, (() => unknown) | false | undefined> = {
       "ctrl p": () => setPicking("here"), "ctrl shift p": openCommands, "f1": openCommands,
-      "ctrl shift f": () => setView("search"), "ctrl shift g": !standalone && (() => setView("git")), "ctrl shift e": () => setView("files"), "ctrl b": wide && (() => setView(view ? "" : "files")),
+      "ctrl shift f": () => setView("search"), "ctrl shift g": () => setView("git"), "ctrl shift e": () => setView("files"), "ctrl b": wide && (() => setView(view ? "" : "files")),
       "ctrl alt s": () => void saveAll(), "alt w": path !== undefined && (() => void close(path)),
       "ctrl shift o": editor && pickSymbol, "f12": editor && (() => withWord(define)), "shift f12": editor && (() => withWord(references)),
       "shift alt f": editor?.canFormat && editor.format, "alt f5": editor && (() => editor.goToChange(1)), "shift alt f5": editor && (() => editor.goToChange(-1)),
@@ -461,7 +446,7 @@ export function Workspace({ machine, folder, file, at, standalone = false }: Pro
       kind === "folder" && { label: "Novo arquivo aqui", icon: "plus", onSelect: () => setNaming({ type: "file", folder: target }) },
       kind === "folder" && { label: "Nova pasta aqui", icon: "folder", onSelect: () => setNaming({ type: "folder", folder: target }) },
       kind === "file" && { label: "Baixar", icon: "download", disabled: moving !== undefined, onSelect: () => void download(target) },
-      !standalone && kind === "folder" && { label: "Abrir terminal aqui", icon: "terminal", onSelect: () => openTerminal(machine.id, { folder: target }) },
+      kind === "folder" && { label: "Abrir terminal aqui", icon: "terminal", onSelect: () => openTerminal(machine.id, { folder: target }) },
       { label: "Copiar o caminho", icon: "copy", onSelect: () => copyPath(target) },
       kind === "file" && hasIde && { label: "Duplicar", icon: "copy", onSelect: () => setNaming({ type: "copy", folder, name }) },
       { label: "Renomear", icon: "file", onSelect: () => setNaming({ type: "rename", folder, name }) },
@@ -485,16 +470,16 @@ export function Workspace({ machine, folder, file, at, standalone = false }: Pro
     </div>
   );
   const name = (root && splitPath(root).name) || root || "Arquivos";
-  const starts = [
+  const starts: Start[] = [
     { icon: "file", label: "Abrir arquivo", keys: "Ctrl P", onSelect: () => setPicking("here") },
     { icon: "search", label: "Buscar em todos os arquivos", keys: "Ctrl Shift F", onSelect: () => setView("search") },
     { icon: "menu", label: "Ver todos os comandos", keys: "Ctrl Shift P", onSelect: openCommands },
     { icon: "file-new", label: "Novo arquivo", onSelect: () => setNaming({ type: "file", folder: here }) },
-    !standalone && { icon: "terminal", label: "Abrir terminal aqui", onSelect: () => openTerminal(machine.id, { folder: root }) },
-    !standalone && { icon: "open-out", label: "Abrir na IDE", onSelect: () => openIde({ machineId: machine.id, folder: root }) },
-    !standalone && { icon: "open-out", label: `Abrir no ${outsideName}`, onSelect: () => openOutside({ path: root }) },
+    { icon: "terminal", label: "Abrir terminal aqui", onSelect: () => openTerminal(machine.id, { folder: root }) },
+    { icon: "open-out", label: "Abrir na IDE", onSelect: () => openIde({ machineId: machine.id, folder: root }) },
+    { icon: "open-out", label: `Abrir no ${outsideName}`, onSelect: () => openOutside({ path: root }) },
     { icon: "logs", label: "Ver a pasta como lista", onSelect: () => setListing(true) },
-  ].filter((start): start is Start => Boolean(start));
+  ];
   const shared = { machine, root, revision, active, onDraft: redraw, onDefinition: (word: string) => void define(word) };
   const inUse = beside && onAside ? beside : path;
   const editorOf = (target: string, head: ReactNode) => <FileView key={target} {...shared} path={target} tabs={head} status={target === inUse ? statusPlace : null} jump={jump?.path === target ? jump : undefined} onSaved={() => changedIn(splitPath(target).folder)} onDownload={() => void download(target)} />;
@@ -504,31 +489,31 @@ export function Workspace({ machine, folder, file, at, standalone = false }: Pro
       <header className="files-head">
         <h1 className="sr-only">Arquivos em {machine.name}</h1>
         <div className="head-project">
-          {wide && full && !standalone && <a className="icon-button" href="/servers" aria-label="Voltar ao painel" title="Voltar ao painel"><LogoMark /></a>}
-          {standalone ? <b title={root}>{name}</b> : <Menu label="Abrir outro projeto" icon="folder" text={name} items={[
+          {wide && full && <a className="icon-button" href="/servers" aria-label="Voltar ao painel" title="Voltar ao painel"><LogoMark /></a>}
+          <Menu label="Abrir outro projeto" icon="folder" text={name} items={[
             ...projectsIn(machine).filter((p) => p.root !== project).map((p) => ({ label: splitPath(p.root).name, icon: "folder" as const, onSelect: () => { openPage(filesPath(machine.id, p.root)); } })),
             { label: "Ver todos os projetos", icon: "servers", onSelect: () => { openPage(filesPath(machine.id)); } },
-          ]} />}
+          ]} />
         </div>
         <button type="button" className="head-search" disabled={!here} aria-label="Abrir arquivo" title="Abrir arquivo (Ctrl P)" onClick={() => setPicking("here")}><Icon name="search" /><span>Abrir arquivo em {name}</span><kbd>Ctrl P</kbd></button>
         <div className="head-tools">
           {wide && <button type="button" className="icon-button" aria-label="Lateral" title="Lateral (Ctrl B)" aria-pressed={hasSide} onClick={() => setView(view ? "" : "files")}><Icon name="sidebar" /></button>}
-          {!standalone && wide && <button type="button" className="ide-button" disabled={!here} title="Abrir este projeto na PMX IDE, neste computador" onClick={() => openIde({ machineId: machine.id, folder: root })}>Abrir na IDE</button>}
-          {!standalone && <button type="button" className="icon-button" disabled={!here} aria-label="Abrir terminal nesta pasta" title="Abrir terminal nesta pasta" onClick={() => openTerminal(machine.id, { folder: here })}><Icon name="terminal" /></button>}
-          {!standalone && wide && here && <Menu label={`Abrir no ${outsideName}`} icon="open-out" items={[
+          {wide && <button type="button" className="ide-button" disabled={!here} title="Abrir este projeto na PMX IDE, neste computador" onClick={() => openIde({ machineId: machine.id, folder: root })}>Abrir na IDE</button>}
+          <button type="button" className="icon-button" disabled={!here} aria-label="Abrir terminal nesta pasta" title="Abrir terminal nesta pasta" onClick={() => openTerminal(machine.id, { folder: here })}><Icon name="terminal" /></button>
+          {wide && here && <Menu label={`Abrir no ${outsideName}`} icon="open-out" items={[
             { label: `Abrir o projeto no ${outsideName}`, icon: "folder", onSelect: () => openOutside({ path: root }) },
             path !== undefined && { label: "Abrir este arquivo, na mesma linha", icon: "file", onSelect: openHere },
             { label: "Copiar o comando", icon: "copy", onSelect: copyCommand },
             { label: "Mudar o endereço ou o editor", icon: "settings", onSelect: () => setAsking({ path: root }) },
           ]} />}
           {!wide && <button type="button" className="icon-button" disabled={!here} aria-label="Comandos" title="Comandos" onClick={openCommands}><Icon name="menu" /></button>}
-          {!standalone && wide && <button type="button" className="icon-button" aria-label={full ? "Mostrar o menu do painel" : "Ocupar a janela toda"} title={full ? "Mostrar o menu do painel" : "Ocupar a janela toda"} aria-pressed={full} onClick={() => setFull(!full)}><Icon name="expand" /></button>}
+          {wide && <button type="button" className="icon-button" aria-label={full ? "Mostrar o menu do painel" : "Ocupar a janela toda"} title={full ? "Mostrar o menu do painel" : "Ocupar a janela toda"} aria-pressed={full} onClick={() => setFull(!full)}><Icon name="expand" /></button>}
         </div>
         <input ref={picker} type="file" multiple hidden onChange={({ target }) => { void upload([...target.files!]); target.value = ""; }} />
       </header>
       <div className="ide">
         <nav className="ide-rail" aria-label="Lateral">
-          {views.map((item) => (
+          {VIEWS.map((item) => (
             <button key={item.view} type="button" aria-pressed={view === item.view} aria-label={item.label} title={item.keys ? `${item.label} (${item.keys})` : item.label} disabled={!here} onClick={() => setView(view === item.view ? "" : item.view)}>
               <Icon name={item.icon} />{item.view === "git" && changes > 0 && <small aria-hidden="true">{changes > 99 ? "99+" : changes}</small>}
             </button>
@@ -574,7 +559,7 @@ export function Workspace({ machine, folder, file, at, standalone = false }: Pro
         ))}
       </div>
       <footer className="ide-status">
-        {standalone ? <span><Icon name="servers" />{machine.name}</span> : <a href={filesPath(machine.id)} title="Todos os projetos deste servidor"><Icon name="servers" />{machine.name}</a>}
+        <a href={filesPath(machine.id)} title="Todos os projetos deste servidor"><Icon name="servers" />{machine.name}</a>
         {status?.branch && <button type="button" title={`${status.branch}: ${changes ? plural(changes, "arquivo mudado", "arquivos mudados") : "nada mudou"}`} onClick={() => setView("git")}><Icon name="git" />{status.branch === "(detached)" ? "sem ramo" : status.branch}{changes > 0 && "*"}{status.behind > 0 && ` ↓${status.behind}`}{status.ahead > 0 && ` ↑${status.ahead}`}</button>}
         <span className="footer-gap" />
         <div ref={setStatusPlace} className="status-file" />

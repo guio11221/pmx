@@ -63,18 +63,34 @@ Mudou uma mensagem entre o agente e o painel? Aumente `LINK_PROTOCOL`, em `src/s
 
 ## Mexer na IDE
 
-A [IDE](../guia/ide.md) fica em `desktop` e tem as próprias dependências. Nessa pasta, `npm start` monta a página e abre a IDE, e `npm run typecheck` e `npm test` conferem o código. O Electron roda o TypeScript direto, sem compilar.
+A [IDE](../guia/ide.md) fica em `ide` e tem as próprias dependências. Nessa pasta, `npm run typecheck` e `npm test` conferem o código, e o `npm start` baixa o [VSCodium](https://vscodium.com), que é o código aberto do VS Code já montado, confere a soma, põe nele o nosso nome, os ícones, a tradução e a nossa extensão, e o abre. Depois de mudar a extensão, basta fechar a IDE e rodar de novo.
 
 | Arquivo | O que tem |
 | --- | --- |
-| `desktop/src/main.ts` | O início, os links `pmx://` e qual janela abre |
-| `desktop/src/PanelConnection.ts` | A conversa com o painel: trocar o código, reconectar e encerrar o acesso |
-| `desktop/src/IdeWindow.ts` | Uma janela, e o que a página dela não pode fazer |
-| `web/client/src/ide` | A página da janela, que usa a árvore e o editor do painel |
-| `web/shared/ide.ts` | O formato do link, e o que a página pode pedir ao programa |
-| `web/server/routes/ide.ts` | No painel, criar o link e trocar o código pelo acesso |
+| `ide/prepareApp.ts` | A ordem do que é feito com a base |
+| `ide/brand.ts` e `ide/brand` | O nome e os ícones. Se mudar algo, aumente o `BRAND` |
+| `ide/languagePack.ts` | Pôr a tradução na base |
+| `ide/extension/src/extension.ts` | Receber o link e dizer ao VS Code como chegar ao servidor |
+| `ide/extension/src/AppsView.ts` | A aba com os apps e os logs |
+| `ide/extension/src/Live.ts` | A conexão de onde vêm a situação e os logs, a mesma da página do painel |
+| `ide/extension/src/Updater.ts` | Procurar, baixar e instalar uma versão nova |
+| `ide/dist.ts`, `ide/windows` e `ide/linux` | Montar os instaladores |
+| `src/shared/editorBase.ts` | A versão da base e a soma de cada arquivo |
+| `src/agent/editor/EditorServer.ts` | No servidor, baixar e ligar a parte dele |
+| `web/server/live/Tunnels.ts` | No painel, juntar as duas metades de cada conexão |
 
-A página vem com a IDE e não fala com a rede. O cookie e a chave ficam no processo principal, então um arquivo aberto não chega a eles.
+Para trocar a versão da base, mude o número e todas as somas em `editorBase.ts`: o programa e a parte do servidor só conversam se forem da mesma. O encaixe com o servidor é uma parte do VS Code que ainda pode mudar, então confira o caminho inteiro depois da troca.
+
+### Lançar uma versão da IDE
+
+1. Aumente a versão, com `npm --prefix ide version 0.2.0 --no-git-tag-version`, e leve a mudança até a `master`.
+2. Crie e envie a etiqueta: `git tag ide-v0.2.0` e `git push origin ide-v0.2.0`.
+3. O GitHub monta os dois instaladores e cria um rascunho na [página de versões](https://github.com/guio11221/pmx/releases). Baixe, instale e confira.
+4. Publique o rascunho, marcado como a versão mais recente. O botão do painel e as IDEs instaladas passam a usá-la.
+
+O painel e as IDEs seguem sempre a versão marcada como mais recente. Se um dia o repositório tiver versões de outra coisa, elas não podem levar essa marca.
+
+Para montar o instalador deste computador, em `ide/.dist`, use `npm run dist`. O do Linux precisa do `dpkg-deb`, então só sai em um Ubuntu ou Debian. O primeiro endereço de `node dist.ts http://localhost:8000` troca o lugar de onde a IDE baixa as versões, para testar uma atualização sem publicar.
 
 ## Criar um comando
 

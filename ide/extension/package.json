@@ -1,0 +1,169 @@
+{
+  "name": "ide",
+  "publisher": "pmx",
+  "displayName": "PMX",
+  "description": "Liga a IDE a um projeto do painel do PMX",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/extension.ts",
+  "engines": {
+    "vscode": "^1.100.0"
+  },
+  "extensionKind": [
+    "ui"
+  ],
+  "enabledApiProposals": [
+    "resolvers"
+  ],
+  "activationEvents": [
+    "onUri",
+    "onResolveRemoteAuthority:pmx",
+    "onStartupFinished"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    },
+    "virtualWorkspaces": true
+  },
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "pmx",
+          "title": "PMX",
+          "icon": "media/pmx.svg"
+        }
+      ]
+    },
+    "views": {
+      "pmx": [
+        {
+          "id": "pmx.apps",
+          "name": "Apps",
+          "contextualTitle": "PMX"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "pmx.apps",
+        "when": "remoteName != pmx",
+        "contents": "Aqui aparecem os apps do servidor.\n\nPara abrir um projeto, clique em Abrir na IDE, no painel web do PMX."
+      }
+    ],
+    "commands": [
+      {
+        "command": "pmx.start",
+        "title": "Iniciar",
+        "category": "PMX",
+        "icon": "$(play)"
+      },
+      {
+        "command": "pmx.restart",
+        "title": "Reiniciar",
+        "category": "PMX",
+        "icon": "$(debug-restart)"
+      },
+      {
+        "command": "pmx.stop",
+        "title": "Parar",
+        "category": "PMX",
+        "icon": "$(debug-stop)"
+      },
+      {
+        "command": "pmx.logs",
+        "title": "Ver o log",
+        "category": "PMX",
+        "icon": "$(output)"
+      },
+      {
+        "command": "pmx.panel",
+        "title": "Abrir o painel no navegador",
+        "category": "PMX",
+        "icon": "$(globe)"
+      },
+      {
+        "command": "pmx.update",
+        "title": "Procurar versão nova da IDE",
+        "category": "PMX"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "pmx.panel",
+          "when": "view == pmx.apps && remoteName == pmx",
+          "group": "navigation"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "pmx.start",
+          "when": "viewItem == app-idle",
+          "group": "inline@1"
+        },
+        {
+          "command": "pmx.restart",
+          "when": "viewItem == app-active",
+          "group": "inline@1"
+        },
+        {
+          "command": "pmx.stop",
+          "when": "viewItem == app-active",
+          "group": "inline@2"
+        },
+        {
+          "command": "pmx.logs",
+          "when": "viewItem =~ /^app-/",
+          "group": "1_logs"
+        },
+        {
+          "command": "pmx.start",
+          "when": "viewItem == app-idle",
+          "group": "2_acoes@1"
+        },
+        {
+          "command": "pmx.restart",
+          "when": "viewItem == app-active",
+          "group": "2_acoes@1"
+        },
+        {
+          "command": "pmx.stop",
+          "when": "viewItem == app-active",
+          "group": "2_acoes@2"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "pmx.start",
+          "when": "false"
+        },
+        {
+          "command": "pmx.restart",
+          "when": "false"
+        },
+        {
+          "command": "pmx.stop",
+          "when": "false"
+        },
+        {
+          "command": "pmx.logs",
+          "when": "false"
+        },
+        {
+          "command": "pmx.panel",
+          "when": "remoteName == pmx"
+        },
+        {
+          "command": "pmx.update",
+          "when": "pmx.isInstalled"
+        }
+      ]
+    },
+    "configurationDefaults": {
+      "workbench.welcomePage.extraAnnouncements": false
+    }
+  }
+}
