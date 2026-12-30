@@ -9,12 +9,11 @@ import { Segmented } from "@/components/Segmented.tsx";
 import { Delta, Stat } from "@/components/Stat.tsx";
 import { StatusLabel } from "@/components/Status.tsx";
 import { count, duration, megabytes, percent, plural, shortKey } from "@/lib/format.ts";
-import { serverPath } from "@/lib/route.ts";
 import { useSaved } from "@/lib/saved.ts";
 import { shareOf, uptimeText } from "@/lib/uptime.ts";
 import { useApi } from "@/lib/useApi.ts";
 import { usePanel } from "@/live/PanelContext.ts";
-import { ServerMeters, ServerStatus } from "@/pages/servers/ServerStatus.tsx";
+import { BackupNotices } from "@/pages/databases/BackupNotices.tsx";
 import { SyncNotices } from "@/pages/sync/SyncNotices.tsx";
 import { Attention, findAttention } from "./Attention.tsx";
 import { appsHealth, cellsOf, daysToLoad, isBad, PERIODS, previousTotals, projectsHealth, slotsOf, totalTime, type AppHealth, type Period } from "./health.ts";
@@ -24,7 +23,7 @@ import { Ranking } from "./Ranking.tsx";
 const RECENT_EVENTS = 6;
 const isPeriod = (value: unknown): value is Period => typeof value === "string" && value in PERIODS;
 
-/** Como os projetos se saíram no período. O que acontece agora fica na tela inicial. */
+/** A tela inicial: o que precisa de atenção e como os projetos se saíram no período. */
 export function OverviewPage(): ReactNode {
   const { machines, issues, issuesVersion } = usePanel();
   const [period, setPeriod] = useSaved<Period>("pmx-overview-period", "day", isPeriod);
@@ -47,29 +46,20 @@ export function OverviewPage(): ReactNode {
         note={`${plural(projects.length, "projeto", "projetos")} e ${plural(apps.length, "app", "apps")} em ${plural(machines.length, "servidor", "servidores")}`}>
         <Segmented label="Período" options={PERIODS} value={period} onChange={setPeriod} />
       </PageHead>
+      <BackupNotices />
       <SyncNotices />
       <PeriodStats period={period} loaded={loaded} apps={apps} openIssues={issues.length} />
+      {attention.length > 0 && <Panel title="Precisa de atenção" amount={String(attention.length)} flush><Attention items={attention} icons /></Panel>}
       <Panel title="Saúde dos projetos" tools={<TrackLegend />} flush>
         {!loaded ? <Waiting problem={problem} /> : projects.length ? <ProjectHealthList projects={projects} startLabel={startLabel} /> : <Empty>Nenhum app ainda. Inicie um com <code>pmx start</code> em um servidor conectado.</Empty>}
       </Panel>
-      {attention.length > 0 && <Panel title="Precisa de atenção" flush><Attention items={attention} /></Panel>}
-      <Panel title="Servidores" tools={<a href="#/servers">Ver processos</a>} flush>
-        <ul className="server-list">
-          {machines.map((machine) => (
-            <li key={machine.id}>
-              <header><h3><a href={serverPath(machine.id)}>{machine.name}</a></h3><ServerStatus machine={machine} /></header>
-              <ServerMeters machine={machine} />
-            </li>
-          ))}
-        </ul>
-      </Panel>
       <div className="two">
-        <Panel title="Onde estão os erros" tools={<a href="#/issues">Ver problemas</a>}>
+        <Panel title="Onde estão os erros" tools={<a href="/issues">Ver problemas</a>}>
           {loaded ? <><ErrorColumns cells={cellsOf(slots, [], loaded.hours)} startLabel={startLabel} /><Ranking apps={apps} read={(a) => a.errors} format={(n) => plural(n, "erro", "erros")} bad /></> : <Waiting problem={problem} />}
         </Panel>
         {loaded ? <Consumers apps={apps} /> : <Panel title="Quem mais consome"><Waiting problem={problem} /></Panel>}
       </div>
-      <Panel title="Atividade recente" tools={<a href="#/events">Ver todos</a>} flush><EventTable limit={RECENT_EVENTS} /></Panel>
+      <Panel title="Atividade recente" tools={<a href="/events">Ver todos</a>} flush><EventTable limit={RECENT_EVENTS} /></Panel>
     </>
   );
 }
@@ -105,7 +95,7 @@ function PeriodStats({ period, loaded, apps, openIssues }: StatsProps): ReactNod
         <p className="stat-foot">{plural(apps.filter((a) => a.errors > 0).length, "app com erros", "apps com erros")}</p>
         {before && <Delta now={errors} before={before.errors} format={count} past={past} />}
       </Stat>
-      <Stat label="Problemas em aberto" value={count(openIssues)} bad={openIssues > 0} href="#/issues"><p className="stat-foot">{openIssues ? "Erros iguais contam como um" : "Nada para resolver"}</p></Stat>
+      <Stat label="Problemas em aberto" value={count(openIssues)} bad={openIssues > 0} href="/issues"><p className="stat-foot">{openIssues ? "Erros iguais contam como um" : "Nada para resolver"}</p></Stat>
     </div>
   );
 }

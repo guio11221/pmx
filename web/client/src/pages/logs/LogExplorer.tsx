@@ -129,6 +129,8 @@ export function LogExplorer({ log, targets, online }: { log: LogEntry[]; targets
     addEventListener("keydown", listener);
     return () => removeEventListener("keydown", listener);
   }, []);
+  const saveButton = <button type="button" className="icon-button" title="Baixar as linhas mostradas" aria-label="Baixar as linhas mostradas" disabled={!shown.length} onClick={() => save(shown)}><Icon name="download" /></button>;
+  const fullButton = <Toggle icon="expand" on={full} label={full ? "Sair da tela cheia (Esc)" : "Tela cheia"} onClick={() => setFull(!full)} />;
   const empty = !online ? "O log aparece quando o servidor se conectar." : filtering ? "Nenhuma linha com esses filtros." : "Nada no log ainda.";
 
   return (
@@ -140,22 +142,9 @@ export function LogExplorer({ log, targets, online }: { log: LogEntry[]; targets
             <Icon name="search" />
             <input ref={search} type="search" placeholder="Buscar, ou status:5xx, tempo:>500" aria-label="Buscar no log" title={SEARCH_HELP} autoComplete="off" spellCheck={false} value={query} onChange={(e) => setQuery(e.target.value)} />
           </label>}
-          {view !== "files" && <Segmented label="Nível" value={level} onChange={setLevel} options={{ all: "Tudo", warn: `Avisos e erros ${count(total("warn"))}`, error: `Erros ${count(total("error"))}` }} />}
-          <div className="toolbar-end">
-            {isLines && (
-              <span className="log-jump" role="group" aria-label="Erros">
-                <button type="button" className="icon-button" disabled={!errors.length || jumpedAt === 0} aria-label="Erro anterior" title="Erro anterior (E)" onClick={() => jump(-1)}><Icon name="up" /></button>
-                <span>{jumpedAt < 0 ? "Erros" : `${count(jumpedAt + 1)} de ${count(errors.length)}`}</span>
-                <button type="button" className="icon-button" disabled={jumpedAt < 0 || jumpedAt === errors.length - 1} aria-label="Próximo erro" title="Próximo erro (Shift E)" onClick={() => jump(1)}><Icon name="down" /></button>
-              </span>
-            )}
-            {view !== "files" && <SavedFilters query={query} level={level} onPick={(filter) => { setQuery(filter.query); setLevel(filter.level); }} />}
-            {isLines && <Toggle icon="copy" on={join} label="Juntar as linhas repetidas" onClick={() => setJoin(!join)} />}
-            {isLines && <Toggle icon={frozen ? "start" : "pause"} on={frozen !== undefined} label={frozen ? "Voltar ao vivo (P)" : "Pausar (P)"} onClick={() => pause(!frozen)} />}
-            {view === "plain" && <Toggle icon="wrap" on={wrap} label="Quebrar as linhas longas" onClick={() => setWrap(!wrap)} />}
-            {view !== "files" && <button type="button" className="icon-button" title="Baixar as linhas mostradas" aria-label="Baixar as linhas mostradas" disabled={!shown.length} onClick={() => save(shown)}><Icon name="download" /></button>}
-            <Toggle icon="expand" on={full} label={full ? "Sair da tela cheia (Esc)" : "Tela cheia"} onClick={() => setFull(!full)} />
-          </div>
+          {view !== "files" && <div className="log-levels"><Segmented label="Nível" value={level} onChange={setLevel} options={{ all: "Tudo", warn: `Avisos e erros ${count(total("warn"))}`, error: `Erros ${count(total("error"))}` }} /></div>}
+          {view !== "files" && <SavedFilters query={query} level={level} onPick={(filter) => { setQuery(filter.query); setLevel(filter.level); }} />}
+          {!isLines && <div className="toolbar-end">{view !== "files" && saveButton}{fullButton}</div>}
         </div>
         {labels.size > 0 && <AppChips labels={labels} picked={apps} records={matching} onPick={setPicked} />}
         {(only || range || hiding.length > 0) && (
@@ -165,22 +154,37 @@ export function LogExplorer({ log, targets, online }: { log: LogEntry[]; targets
             {hiding.map((s) => <Filter key={s} label="Escondendo" onRemove={() => setHidden(hidden.filter((h) => h !== s))}>{s}</Filter>)}
           </div>
         )}
-        {(view === "lines" || view === "patterns" || view === "routes") && <LogTimeline buckets={timeline(byLevel)} range={range} onPick={setRange} />}
+        {(view === "patterns" || view === "routes") && <LogTimeline buckets={timeline(byLevel)} range={range} onPick={setRange} />}
       </div>
       {view === "files" ? <LogFiles targets={inFiles} labels={labels} /> : view === "patterns" ? !sums.length ? <Panel><Empty>{empty}</Empty></Panel>
         : <PatternTable patterns={sums} labels={labels} hidden={hidden} onOpen={(p) => { setOnly(p.signature); if (labels.size) setPicked([targetId(p)]); setLevel("all"); setView("lines"); }} onHide={(signature, on) => setHidden(on ? [...hidden, signature] : hidden.filter((h) => h !== signature))} />
         : view === "routes" ? !summary.length ? <Panel><Empty>Nenhuma chamada HTTP nas linhas que estão aqui.</Empty></Panel>
         : <RouteTable routes={summary} hidden={hidden} onOpen={(signature) => { setOnly(signature); setLevel("all"); setView("lines"); }} onHide={(signature, on) => setHidden(on ? [...hidden, signature] : hidden.filter((h) => h !== signature))} />
         : (
-          <LogLines key={view} plain={view === "plain"} records={lines} labels={labels} terms={terms} empty={empty} filtering={filtering} paused={frozen !== undefined} news={frozen && newsSince(frozen, live)}
-            focus={focus} onFocused={() => setFocus(undefined)} onPause={pause} onAround={showAround}
-            onOnly={(r) => setOnly(r.signature)} onHide={(r) => { setHidden([...hidden, r.signature]); setOnly(""); }} />
+          <div className="log-window">
+            <header className="log-bar">
+              <span className="log-state" data-kind={!online ? "off" : frozen ? "wait" : "ok"}><i aria-hidden="true" />{!online ? "Desconectado" : frozen ? "Pausado" : "Ao vivo"}</span>
+              {online && <LogPulse records={live} />}
+              <span className="log-total">{shown.length === records.length ? plural(records.length, "linha", "linhas") : `${count(shown.length)} de ${plural(records.length, "linha", "linhas")}`}</span>
+              <div className="toolbar-end">
+                <span className="log-jump" role="group" aria-label="Erros">
+                  <button type="button" className="icon-button" disabled={!errors.length || jumpedAt === 0} aria-label="Erro anterior" title="Erro anterior (E)" onClick={() => jump(-1)}><Icon name="up" /></button>
+                  <span>{jumpedAt < 0 ? "Erros" : `${count(jumpedAt + 1)} de ${count(errors.length)}`}</span>
+                  <button type="button" className="icon-button" disabled={jumpedAt < 0 || jumpedAt === errors.length - 1} aria-label="Próximo erro" title="Próximo erro (Shift E)" onClick={() => jump(1)}><Icon name="down" /></button>
+                </span>
+                <Toggle icon={frozen ? "start" : "pause"} on={frozen !== undefined} label={frozen ? "Voltar ao vivo (P)" : "Pausar (P)"} onClick={() => pause(!frozen)} />
+                <Toggle icon="copy" on={join} label="Juntar as linhas repetidas" onClick={() => setJoin(!join)} />
+                {view === "plain" && <Toggle icon="wrap" on={wrap} label="Quebrar as linhas longas" onClick={() => setWrap(!wrap)} />}
+                {saveButton}
+                {fullButton}
+              </div>
+            </header>
+            <LogTimeline buckets={timeline(byLevel)} range={range} onPick={setRange} />
+            <LogLines key={view} plain={view === "plain"} records={lines} labels={labels} terms={terms} empty={empty} filtering={filtering} paused={frozen !== undefined} news={frozen && newsSince(frozen, live)}
+              focus={focus} onFocused={() => setFocus(undefined)} onPause={pause} onAround={showAround}
+              onOnly={(r) => setOnly(r.signature)} onHide={(r) => { setHidden([...hidden, r.signature]); setOnly(""); }} />
+          </div>
         )}
-      {view !== "files" && <p className="log-foot">
-        {isLines && <span className="status" data-kind={!online ? "off" : frozen ? "wait" : "ok"}><i aria-hidden="true" />{!online ? "Desconectado" : frozen ? "Pausado" : "Ao vivo"}</span>}
-        {online && <LogPulse records={live} />}
-        <span>{shown.length === records.length ? plural(records.length, "linha", "linhas") : `${count(shown.length)} de ${plural(records.length, "linha", "linhas")}`}</span>
-      </p>}
     </section>
   );
 }

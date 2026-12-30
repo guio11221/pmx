@@ -3,7 +3,7 @@ import { CodeText } from "@/components/CodeText.tsx";
 import { Highlight } from "@/components/Highlight.tsx";
 import { clock } from "@/lib/format.ts";
 import { LogDetail } from "./LogDetail.tsx";
-import { same, Times, type RowProps } from "./LogRow.tsx";
+import { LevelTag, same, Times, type RowProps } from "./LogRow.tsx";
 import type { LogRecord } from "./records.ts";
 
 /** Uma linha como no terminal: a hora, o app na cor dele, e o texto como o app escreveu. Um clique abre os detalhes. */
@@ -21,9 +21,9 @@ export const PlainLine = memo(function PlainLine({ record, app, terms, open, mar
     <>
       <div className="plain-line" data-id={id} data-level-name={level} data-event={event} data-open={open || undefined} data-marked={marked || undefined} onClick={onClick}>
         <time>{at === undefined ? "" : clock(at)}</time>
-        {app && <span className="plain-app" data-app={event ? undefined : app.tone} title={record.key}>{event ? "PMX" : app.text}</span>}
+        <LevelTag level={level} event={event} />
+        {app && <span className="plain-app" data-app={event ? undefined : app.tone} title={record.key}>{event ? "" : app.text}</span>}
         <pre>
-          {event && !app && "[PMX] "}
           {terms.length ? <Highlight text={first} terms={terms} /> : <Colored text={first} record={record} />}
           {group && <Times count={group.ids.length} />}
           {more.length > 0 && <span className="plain-more">{"\n"}{open && !terms.length ? <CodeText text={more.join("\n")} target={record} /> : <Highlight text={more.join("\n")} terms={terms} />}</span>}
@@ -38,7 +38,7 @@ export const PlainLine = memo(function PlainLine({ record, app, terms, open, mar
 function Colored({ text, record: { context, http } }: { text: string; record: LogRecord }): ReactNode {
   const parts: ReactNode[] = [];
   let done = 0;
-  const mark = (piece: string, props: { className: string; "data-class"?: number }) => {
+  const mark = (piece: string, props: { className: string; "data-class"?: number; "data-method"?: string }) => {
     const start = text.indexOf(piece, done);
     if (start < 0) return;
     parts.push(text.slice(done, start), <span key={start} {...props}>{piece}</span>);
@@ -46,7 +46,7 @@ function Colored({ text, record: { context, http } }: { text: string; record: Lo
   };
   if (context) mark(`[${context}]`, { className: "plain-context" });
   if (http) {
-    mark(http.method, { className: "plain-method" });
+    mark(http.method, { className: "log-method", "data-method": http.method });
     const path = text.indexOf(http.path, done);
     if (path >= 0 && http.status !== undefined) {
       parts.push(text.slice(done, (done = path + http.path.length)));

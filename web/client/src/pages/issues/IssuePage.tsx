@@ -18,7 +18,7 @@ export function IssuePage({ id }: { id: string }): ReactNode {
   if (!issue) return <Panel><Waiting problem={problem} /></Panel>;
   return (
     <>
-      <PageHead trail={[{ label: "Problemas", href: "#/issues" }]} title={issue.title} note={<><span className="tag" data-kind={issue.kind}>{KINDS[issue.kind]}</span>{VIEWS[issue.status].label}</>}>
+      <PageHead trail={[{ label: "Problemas", href: "/issues" }]} title={issue.title} note={<><span className="tag" data-kind={issue.kind}>{KINDS[issue.kind]}</span>{VIEWS[issue.status].label}</>}>
         <OpenCode text={issue.stack || issue.source || ""} target={issue} />
         {machines.some((m) => m.id === issue.machineId && canDo(m, "operate", issue.key)) && ACTIONS[issue.status].map(({ status, label }) => <button key={status} type="button" onClick={() => setStatus([issue.id], status).catch((e: Error) => fail(e.message))}>{label}</button>)}
       </PageHead>

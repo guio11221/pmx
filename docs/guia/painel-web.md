@@ -45,9 +45,9 @@ Os apps aparecem no painel na mesma hora. Gere um token para cada computador: do
 
 | Tela | O que mostra |
 | --- | --- |
-| **Processos** | A tela inicial, ao vivo. Um bloco por servidor, com CPU, memória e disco no topo e os apps dele embaixo, com os controles |
-| **Visão geral** | A saúde de cada projeto em 24 horas, 7 ou 30 dias: tempo no ar, quedas, erros e consumo. Também mostra o que precisa de atenção, os computadores e o que aconteceu por último |
-| **Apps** | As últimas 24 horas de todos os apps: um quadrado por hora, erros, CPU e memória |
+| **Visão geral** | A tela inicial. O que precisa de atenção e a saúde de cada projeto em 24 horas, 7 ou 30 dias: tempo no ar, quedas, erros e consumo |
+| **Projetos** | Um bloco por projeto, ao vivo: a situação, o servidor, a versão do código, os números e os apps, com os controles e as últimas 24 horas de cada um |
+| **Servidores** | Os computadores conectados: CPU, memória, disco e os projetos de cada um. É onde se conecta outro |
 | **Problemas** | Erros e quedas, com os iguais agrupados |
 | **Logs** | O log de todos os apps juntos, ao vivo ou nos arquivos |
 | **Eventos** | O que iniciou, parou, caiu ou travou, e o que cada pessoa fez pelo painel |
@@ -56,31 +56,32 @@ Os apps aparecem no painel na mesma hora. Gere um token para cada computador: do
 | **Terminal** | O [terminal](#terminal) dos servidores, em abas |
 | **Avisos** | O que avisar, para onde, e os limites de consumo |
 | **Equipe** | Quem mais entra no painel, e o que cada pessoa pode |
+| **Minha conta** | A senha, a verificação em duas etapas e onde a sua conta está aberta |
 
-Se o PMX de um servidor estiver desligado ou sem contato, os apps dele continuam no menu e em **Processos**, como **desligado**, e os botões de iniciar e parar ficam desativados. O painel não consegue abrir o PMX à distância: rode `pmx list` no servidor, e ele se reconecta sozinho.
+Cada tela aparece uma vez no menu e tem o próprio endereço, como `/projects` ou `/logs`. Dá para guardar nos favoritos, mandar para alguém da equipe e recarregar a página sem perder o lugar. Os endereços antigos, com `#`, continuam abrindo.
 
-Em **Processos**, se algo precisar de atenção, o aviso ao lado do título leva à **Visão geral**, onde ficam os números e a lista completa.
+Se o PMX de um servidor estiver desligado ou sem contato, os apps dele continuam em **Projetos**, como **desligado**, e os botões de iniciar e parar ficam desativados. O painel não consegue abrir o PMX à distância: rode `pmx list` no servidor, e ele se reconecta sozinho.
 
 A barra no alto de todas as telas tem a busca, o sino e a sua conta. O sino conta o que precisa de atenção: servidores desconectados, apps caídos ou acima do limite e problemas em aberto. Clique nele para ver a lista e abrir cada um.
 
-O menu também tem os servidores. Eles ficam fechados, e só o da tela atual abre sozinho. A seta abre os projetos de qualquer um, e um projeto com vários apps abre os apps. O ponto mostra a pior situação do que está dentro. O botão redondo na borda do menu, ou **Ctrl B**, deixa só os ícones. Assim, o nome aparece ao passar o mouse, e um clique no servidor abre os projetos dele ao lado. O **+** conecta outro servidor.
+O botão redondo na borda do menu, ou **Ctrl B**, deixa só os ícones. Assim, o nome aparece ao passar o mouse.
 
-- **Clique em um projeto** para ver os apps dele juntos: a situação, o que precisa de atenção, o consumo (somado ou de um app só, em 24 horas ou 7 dias), os erros e a disponibilidade. Os botões no topo iniciam, reiniciam ou param todos. A aba **Logs** mostra só o log dele. O mesmo projeto em dois servidores são dois projetos, cada um com a própria página e os próprios números.
+- **Clique em um projeto** para ver os apps dele juntos: a situação, o que precisa de atenção, de onde ele vem (servidor, pasta, portas, repositório, ramo e bancos), o consumo (somado ou de um app só, em 24 horas ou 7 dias), os erros e a disponibilidade. Os botões no topo iniciam, reiniciam ou param todos. A aba **Logs** mostra só o log dele. O mesmo projeto em dois servidores são dois projetos, cada um com a própria página e os próprios números.
 - **Clique em um app** para ver só ele, com abas para o painel, os problemas, os logs, as ações, os processos, as configurações e os eventos. O **Painel** mostra o consumo ao vivo ou de até 30 dias, os últimos 7 dias hora a hora e a [disponibilidade](#disponibilidade).
 
 Na **Visão geral**, os números são comparados com o período anterior quando ele foi medido o bastante. Em 30 dias não há comparação, porque o painel guarda só 30 dias de histórico.
 
-Para o histórico de um computador, clique no nome dele em **Processos** ou na **Visão geral**. A tela tem CPU, memória e disco de até 30 dias.
+Para o histórico de um computador, clique no nome dele em **Servidores**. A tela tem CPU, memória e disco de até 30 dias, e os apps que rodam nele.
 
 O campo de busca, no alto, ou `Ctrl K` leva direto a um app, projeto, servidor, banco ou tela.
 
-O painel segue o tema claro ou escuro do seu sistema. Para fixar um deles, clique no seu nome, no alto da tela, e escolha em **Tema**.
+O painel segue o tema claro ou escuro do seu sistema. Para fixar um deles, clique no seu nome, no alto da tela, e escolha em **Tema**. Vale só para este navegador, e **Sair** fica no mesmo lugar.
 
 Ao iniciar pelo painel, o app recebe as variáveis de ambiente do terminal que abriu o PMX.
 
 ## Criar um projeto
 
-**Novo projeto**, em **Processos**, leva um repositório do endereço até o app no ar, sem abrir o terminal:
+**Novo projeto**, em **Projetos**, leva um repositório do endereço até o app no ar, sem abrir o terminal:
 
 1. Cole o endereço do GitHub, ou de outro servidor Git. A pasta sugerida fica ao lado dos seus outros projetos.
 2. O servidor baixa o projeto. Se o Git pedir uma senha, você [responde na janela](#acesso-e-senhas).
@@ -88,7 +89,7 @@ Ao iniciar pelo painel, o app recebe as variáveis de ambiente do terminal que a
 4. O servidor instala as dependências, compila, cadastra e inicia, com cada comando à vista.
 
 - **Se uma etapa falhar**, corrija e tente de novo: o que já foi baixado e digitado continua lá. Só depois do build o projeto é cadastrado.
-- **Pode fechar a janela**: o servidor continua, e **Processos** mostra um aviso para voltar. Cada servidor cria um projeto por vez.
+- **Pode fechar a janela**: o servidor continua, e **Projetos** mostra um aviso para voltar. Cada servidor cria um projeto por vez.
 - **Com um `pmx.json` no repositório**, valem o nome e os apps dele.
 - **Chave SSH**: se o servidor já tem uma no GitHub, use o endereço que começa com `git@`.
 - **Sem Node.js**, as dependências não são instaladas sozinhas. Prepare-as pelo [terminal](#terminal). O mesmo vale para criar o banco e rodar as migrações.
@@ -101,11 +102,11 @@ Na página do projeto, **⋯ › Remover o projeto** para os apps e tira o proje
 
 ## Controlar os apps
 
-Na tela **Processos**:
+Na tela **Projetos**:
 
-- **Ache** pelo nome, porta, PID ou comando (atalho `/`) ou pela situação. Com um filtro, só aparecem os servidores que têm algum app nele.
+- **Ache** pelo nome, porta, PID ou comando (atalho `/`) ou pela situação. Com um filtro, só aparecem os projetos que têm algum app nele.
 - **Aja em um** pelos botões da linha. O **⋯** tem o resto: logs, processos, configurações, zerar os reinícios e limpar os logs.
-- **Aja em vários** pelo **⋯** do servidor. Na tela de um projeto, dá para marcar as linhas, ordenar as colunas e ver as outras medidas de cada app.
+- **Aja em vários** pelo **⋯** do projeto ou, para o computador inteiro, pelo do servidor, em **Servidores**. Na tela de um projeto, dá para marcar as linhas, ordenar as colunas e ver as outras medidas de cada app.
 - **Clique na linha** para abrir o app ao lado, sem sair da lista.
 
 O painel ao lado tem quatro abas:
@@ -296,7 +297,7 @@ As **consultas lentas** dependem do `pg_stat_statements`, que o PostgreSQL traz 
 Em **Backups**, ligue **Todo dia**, escolha o horário, no relógio do servidor, e quantas cópias guardar. Os apps continuam funcionando durante o backup. **Fazer backup agora** faz um na hora.
 
 - **Baixe cópias de vez em quando**: os backups ficam no próprio servidor, em `~/.pmx/databases`. Se o disco dele se perder, eles vão junto.
-- **Se falhar**, o PMX tenta mais duas vezes, com 10 minutos entre elas. Se não der, **Processos** mostra o motivo e chega um [aviso](#avisos).
+- **Se falhar**, o PMX tenta mais duas vezes, com 10 minutos entre elas. Se não der, a **Visão geral** mostra o motivo e chega um [aviso](#avisos).
 - **Se o PMX estiver desligado na hora**, o backup é feito quando ele voltar. O painel não precisa estar no ar.
 - **Só os automáticos antigos são apagados sozinhos**. Os que você fez ficam até você apagar.
 - O arquivo baixado é do formato do `pg_dump -Fc`, e o `pg_restore` abre em qualquer lugar.
@@ -313,7 +314,7 @@ Só volta o que está nesse banco. Usuários e senhas do PostgreSQL são do serv
 
 ## Sincronizar com o GitHub
 
-Se a pasta de um projeto for um clone do Git, o PMX a compara com o repositório a cada 5 minutos. Quando chegam commits novos, o projeto ganha um aviso no topo da tela **Processos**, na **Visão geral**, na tabela e no menu. O **×** fecha o aviso neste navegador, e ele volta se algo mudar. Em dia, não há aviso: isso aparece ao lado do nome, na página do projeto.
+Se a pasta de um projeto for um clone do Git, o PMX a compara com o repositório a cada 5 minutos. Quando chegam commits novos, o projeto ganha um aviso na **Visão geral** e na página dele, e um botão em **Projetos**. O **×** fecha o aviso neste navegador, e ele volta se algo mudar. Em dia, não há aviso: isso aparece ao lado do nome, na página do projeto.
 
 Clique em **Sincronizar** para ver os commits e escolher o que fazer. O servidor roda uma etapa de cada vez, e a janela mostra cada comando ao vivo:
 
@@ -378,7 +379,7 @@ Para ver só um projeto, abra a página dele e vá na aba **Logs**. Cada app tam
 
 Há cinco formas de ver, e a escolhida fica guardada:
 
-- **Corrido**: como no terminal. A hora e o app à esquerda, e o texto inteiro ao lado, com os erros em vermelho. O horário que o app escreve no começo da linha sai do texto, para não aparecer duas vezes.
+- **Corrido**: como no terminal. A hora, o nível e o app à esquerda, e o texto inteiro ao lado, com os erros em vermelho. O horário que o app escreve no começo da linha sai do texto, para não aparecer duas vezes.
 - **Detalhado**: uma linha para cada registro, com nível, status e duração em colunas.
 - **Resumo**: as mensagens que mais se repetem, com quantas vezes, o app e a última. As que só mudam nos números contam como uma. Clique em uma para ver as linhas dela, ou desmarque **Mostrar** para tirá-la da frente.
 - **Rotas**: chamadas, falhas, média e p95 de cada rota. O p95 é o tempo que 95 de cada 100 chamadas não passaram.
@@ -391,8 +392,8 @@ No **Detalhado**, o painel entende o que cada linha diz. Ele reconhece NestJS, J
 - **Busca**: várias palavras valem juntas, `-palavra` exclui e `"entre aspas"` busca o trecho exato.
 - **Botões no canto**: erro anterior e próximo, filtros salvos, juntar as linhas repetidas e seguidas em uma só (com `×12` ao lado), pausar, quebrar as linhas longas, baixar o que está na tela e tela cheia.
 - **Filtros salvos**: guardam a busca e o nível, só neste navegador.
-- **Ritmo**, embaixo: quantas linhas chegam por segundo e o último minuto em colunas, com os erros em vermelho.
-- **Colunas do tempo**, no Detalhado, no Resumo e em Rotas: clique em uma para ver só aquele trecho.
+- **Ritmo**, no alto da janela do log: quantas linhas chegam por segundo e o último minuto em colunas, com os erros em vermelho.
+- **Colunas do tempo**, em todas as formas menos o Histórico: clique em uma para ver só aquele trecho.
 - **Clique em uma linha**, no Corrido ou no Detalhado, para ver o texto inteiro e a pilha, copiar, mostrar só linhas como ela ou escondê-las. Serve para tirar da frente uma rota que se repete o tempo todo. O filtro fica visível no topo, e um clique o desfaz.
 - **Linhas antigas, sem horário**: foram escritas antes de o PMX começar a acompanhar o log, e o app não escreve a hora. Ficam no começo.
 - **Rolar para cima** pausa. **Voltar ao vivo** vai para o final, e o botão conta as linhas e os erros que chegaram enquanto isso.
@@ -531,7 +532,7 @@ Dez erros do mesmo endereço em 15 minutos bloqueiam novas tentativas dele. Cinq
 
 O login termina em 12 horas ou ao fechar o navegador. Com **Manter conectado**, dura 30 dias, mas uma semana sem uso o encerra. Alguns navegadores guardam o login ao fechar se estiverem configurados para reabrir as abas.
 
-Em **Sua conta**, **Onde sua conta está aberta** mostra cada navegador, com o IP e o último uso, e permite sair de um ou de todos os outros. Trocar a senha também tira os outros.
+Em **Minha conta**, **Onde sua conta está aberta** mostra cada navegador, com o IP e o último uso, e permite sair de um ou de todos os outros. Trocar a senha também tira os outros.
 
 ### A chave de cada tela
 
@@ -571,7 +572,7 @@ Mudar o acesso ou remover a pessoa vale na hora, também nas telas que ela já t
 
 ### Verificação em duas etapas
 
-Com ela, entrar pede também um código de 6 dígitos do celular. Ligue em **Sua conta**: confirme a senha, leia o QR Code com o Google Authenticator, o Microsoft Authenticator ou outro parecido e digite o código que aparecer.
+Com ela, entrar pede também um código de 6 dígitos do celular. Ligue em **Minha conta**: confirme a senha, leia o QR Code com o Google Authenticator, o Microsoft Authenticator ou outro parecido e digite o código que aparecer.
 
 Guarde os 8 códigos de recuperação que aparecem no fim. Sem o celular, cada um deles entra uma vez, em **Estou sem o celular**.
 

@@ -19,7 +19,7 @@ const theme = (name: string, [background, foreground, accent, selection]: [strin
 };
 
 export const THEMES = {
-  pmx: theme("PMX", ["#0b1118", "#d7e0e8", "#20cfa0", "#24506f"], "1c2530 ff7391 20cfa0 f5a64a 4fb8ff c79bff 4fd6e0 d7e0e8 6d8093 ff9db1 6eecc9 ffc67d 8ad0ff dcc2ff 8ce9f0 ffffff"),
+  pmx: theme("PMX", ["#0a0f14", "#d9e2ea", "#2ee6a8", "#1f4a63"], "1c2530 ff7391 20cfa0 f5a64a 4fb8ff c79bff 4fd6e0 d7e0e8 6d8093 ff9db1 6eecc9 ffc67d 8ad0ff dcc2ff 8ce9f0 ffffff"),
   tokyo: theme("Tokyo Night", ["#1a1b26", "#c0caf5", "#7aa2f7", "#33467c"], "15161e f7768e 9ece6a e0af68 7aa2f7 bb9af7 7dcfff a9b1d6 565f89 ff899d b0dd7d f0c07c 92b4ff cbb0ff 98dcff c0caf5"),
   dracula: theme("Dracula", ["#282a36", "#f8f8f2", "#bd93f9", "#44475a"], "21222c ff5555 50fa7b f1fa8c bd93f9 ff79c6 8be9fd f8f8f2 6272a4 ff6e6e 69ff94 ffffa5 d6acff ff92df a4ffff ffffff"),
   catppuccin: theme("Catppuccin", ["#1e1e2e", "#cdd6f4", "#cba6f7", "#45475a"], "45475a f38ba8 a6e3a1 f9e2af 89b4fa f5c2e7 94e2d5 bac2de 6c7086 f7a5bc b9ecb5 fbeac5 a6c7fb f8d3ee adeade ffffff"),
@@ -56,7 +56,7 @@ export interface TerminalLook {
   cursor: CursorShape;
   blink: boolean;
 }
-export const USUAL_LOOK: TerminalLook = { theme: "pmx", font: "", fontSize: 13, spacing: "usual", cursor: "bar", blink: true };
+export const USUAL_LOOK: TerminalLook = { theme: "pmx", font: "", fontSize: 14, spacing: "usual", cursor: "block", blink: true };
 
 const has = <T extends object>(options: T, id: unknown): id is keyof T => typeof id === "string" && Object.hasOwn(options, id);
 

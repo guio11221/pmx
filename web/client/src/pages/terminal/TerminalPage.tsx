@@ -89,7 +89,7 @@ export function TerminalPage({ center, onHide }: Props): ReactNode {
   };
 
   return (
-    <div className="term-page" ref={page} style={chrome}>
+    <div className="term-page" data-look={look.theme} ref={page} style={chrome}>
       <header className="term-bar">
         <h1 className="sr-only">Terminal</h1>
         <div className="term-tabs">
@@ -127,7 +127,7 @@ export function TerminalPage({ center, onHide }: Props): ReactNode {
             </>
           )}
           <button type="button" className="icon-button" aria-label="Aparência" title="Tema, letra e cursor" aria-pressed={dressing} onClick={() => setDressing(!dressing)}><Icon name="palette" /></button>
-          {onHide && <a className="icon-button" href="#/terminal" aria-label="Abrir em uma tela só para ele" title="Abrir em uma tela só para ele"><Icon name="expand" /></a>}
+          {onHide && <a className="icon-button" href="/terminal" aria-label="Abrir em uma tela só para ele" title="Abrir em uma tela só para ele"><Icon name="expand" /></a>}
           {onHide && <button type="button" className="icon-button" aria-label="Esconder o terminal" title="Esconder. O que está rodando continua." onClick={onHide}><Icon name="chevron" /></button>}
           {!onHide && <button type="button" className="icon-button" aria-label={full ? "Sair da tela cheia" : "Tela cheia"} title={full ? "Sair da tela cheia" : "Tela cheia"} onClick={() => void (full ? document.exitFullscreen() : page.current!.requestFullscreen())}><Icon name="expand" /></button>}
         </div>
@@ -242,21 +242,23 @@ function ServerPicker({ center }: { center: TerminalCenter }): ReactNode {
   const sorted = machines.toSorted((a, b) => Number(whyNot(a) !== undefined) - Number(whyNot(b) !== undefined));
   return (
     <div className="term-body term-picker">
-      <h2><b aria-hidden="true">❯</b> {machines.length ? "Em qual servidor?" : "Nenhum servidor conectado"}</h2>
-      {!machines.length && <p>Conecte um servidor para abrir um terminal nele. <a href="#/servers">Ver como</a></p>}
+      <p className="term-line"><b aria-hidden="true">pmx</b><i aria-hidden="true">❯</i><span>terminal --abrir</span></p>
+      <h2>{machines.length ? "Em qual servidor?" : "Nenhum servidor conectado"}</h2>
+      {!machines.length && <p>Conecte um servidor para abrir um terminal nele. <a href="/servers">Ver como</a></p>}
       <ul>
         {sorted.map((machine) => {
           const reason = whyNot(machine);
-          if (reason) return <li key={machine.id}><div><b>{machine.name}</b><p>{reason}</p></div></li>;
+          if (reason) return <li key={machine.id}><div><i aria-hidden="true">×</i><p>{reason}</p><b>{machine.name}</b></div></li>;
           return (
             <li key={machine.id}>
               <button type="button" aria-label={`Abrir terminal em ${machine.name}`} onClick={() => center.open(machine.id)}>
-                <span><b>{machine.name}</b><code>{machine.terminal!.user}@{machine.hostname ?? machine.name}</code></span><Icon name="terminal" />
+                <i aria-hidden="true">❯</i><code>{machine.terminal!.user}@{machine.hostname ?? machine.name}</code><b>{machine.name}</b><kbd aria-hidden="true">Enter ↵</kbd>
               </button>
             </li>
           );
         })}
       </ul>
+      {machines.length > 0 && <p className="term-line" aria-hidden="true"><b>pmx</b><i>❯</i><span className="terminal-cursor" /></p>}
     </div>
   );
 }

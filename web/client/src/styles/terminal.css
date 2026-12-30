@@ -1,11 +1,13 @@
 /* O terminal ocupa a tela toda. As cores vêm do tema dele, e não do tema do painel: quem as escreve é a TerminalPage. */
-main:has(.term-page) { padding: 0; }
-.term-page { color-scheme: dark; display: flex; flex-direction: column; height: calc(100dvh - var(--bar)); min-height: 320px; background: var(--term); color: var(--ink); }
-.term-page:fullscreen { height: 100%; }
+main:has(> .term-page) { padding: 16px var(--gutter); }
+.term-page { color-scheme: dark; display: flex; flex-direction: column; height: calc(100dvh - var(--bar) - 32px); min-height: 320px; overflow: hidden; border: 1px solid light-dark(#0a0f14, var(--rule-strong)); border-radius: 12px; background: var(--term); color: var(--ink); box-shadow: 0 16px 40px rgb(8 14 22 / 0.28); }
+.term-page:fullscreen { height: 100%; border: 0; border-radius: 0; }
+/* Os monitores antigos brilhavam em volta da letra. */
+.term-page:is([data-look="phosphor"], [data-look="amber"]) .xterm-rows { text-shadow: 0 0 6px color-mix(in srgb, var(--accent) 55%, transparent); }
 
 /* Embaixo de outra tela, preso ao fim da janela. */
 .term-dock { position: sticky; bottom: 0; z-index: 5; flex: none; height: var(--dock, 300px); border-top: 1px solid var(--rule-strong); }
-.term-dock .term-page { height: 100%; min-height: 0; }
+.term-dock .term-page { height: 100%; min-height: 0; border: 0; border-radius: 0; box-shadow: none; }
 .term-dock .term-bar { min-height: 38px; }
 .term-grip { position: absolute; top: -4px; right: 0; left: 0; z-index: 1; height: 8px; cursor: row-resize; touch-action: none; user-select: none; }
 .term-grip:is(:hover, :active, :focus-visible) { background: color-mix(in srgb, var(--link) 60%, transparent); outline: 0; }
@@ -75,7 +77,7 @@ main:has(.term-page) { padding: 0; }
 .commands li:is(:hover, [aria-selected="true"]) > button { opacity: 1; }
 
 .term-body { position: relative; flex: 1; min-height: 0; }
-.term-place { position: absolute; inset: 14px 6px 8px 18px; }
+.term-place { position: absolute; inset: 18px 8px 12px 22px; }
 .term-host { width: 100%; height: 100%; }
 /* O emulador deixa um fundo preto por baixo, que vaza na borda de um tema claro. */
 .term-host .xterm .xterm-viewport { background: none; }
@@ -88,33 +90,43 @@ main:has(.term-page) { padding: 0; }
 .term-card .term-warning { display: flex; gap: 8px; color: var(--ink); }
 .term-card .term-warning .icon { flex: none; color: var(--wait); }
 
-/* A barra de baixo, em blocos, como a de um editor no terminal. */
-.term-foot { display: flex; flex: none; align-items: stretch; min-height: 26px; background: var(--bar-back); box-shadow: inset 0 1px var(--rule); color: var(--ink-2); font: 11.5px var(--mono); white-space: nowrap; }
-.term-foot > * { display: flex; flex: none; align-items: center; gap: 7px; padding: 0 12px; }
-.term-state { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+/* A barra de baixo, em blocos que se encaixam, como a de um editor no terminal. */
+.term-foot { display: flex; flex: none; align-items: stretch; min-height: 28px; background: var(--bar-back); box-shadow: inset 0 1px var(--rule); color: var(--ink-2); font: 12px var(--mono); white-space: nowrap; }
+.term-foot > * { display: flex; flex: none; align-items: center; gap: 7px; padding: 0 14px; }
+.term-state, .term-who { --tip: 11px; clip-path: polygon(0 0, calc(100% - var(--tip)) 0, 100% 50%, calc(100% - var(--tip)) 100%, 0 100%); }
+.term-foot > :is(.term-state, .term-who) { padding-right: 24px; }
+.term-state { position: relative; z-index: 1; background: var(--accent); color: var(--on-accent); font-weight: 600; }
 .term-state i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
-.term-state:not([data-kind="ok"]) { background: var(--raised); color: var(--ink); }
+.term-state:not([data-kind="ok"]) { background: var(--rule-strong); color: var(--ink); }
 .term-state[data-kind="wait"] i { background: none; box-shadow: inset 0 0 0 2px var(--wait); }
-.term-who { background: var(--raised); color: var(--ink); }
+.term-foot > .term-who { margin-left: -11px; padding-left: 24px; background: var(--raised); color: var(--ink); }
 .term-who[data-root] { box-shadow: inset 0 -2px var(--wait); }
-.term-foot .term-title { display: block; flex: 1; min-width: 0; overflow: hidden; line-height: 26px; text-overflow: ellipsis; }
+.term-foot .term-title { display: block; flex: 1; min-width: 0; overflow: hidden; line-height: 28px; text-overflow: ellipsis; }
 .term-cells { font-variant-numeric: tabular-nums; }
 .term-foot button { min-height: 0; border: 0; border-left: 1px solid var(--rule); border-radius: 0; background: none; color: inherit; font: inherit; }
 .term-foot button:hover { background: var(--raised); color: var(--ink); }
 .term-foot button .icon { width: 13px; height: 13px; }
 
-.term-picker { width: 100%; max-width: 720px; margin: 0 auto; padding: 56px 24px; overflow-y: auto; }
-.term-picker h2 { margin-bottom: 20px; font: 600 18px var(--mono); }
-.term-picker h2 b { color: var(--accent); }
+.term-picker { width: 100%; padding: 26px 28px; overflow-y: auto; font: 14px/1.6 var(--mono); }
+.term-line { display: flex; align-items: center; gap: 9px; }
+.term-line b { color: var(--link); font-weight: 600; }
+.term-line i, .term-picker li > button > i { color: var(--accent); font-style: normal; font-weight: 700; }
+.term-line span { color: var(--ink); }
+.term-line .terminal-cursor { width: 9px; height: 19px; background: var(--accent); }
+.term-picker h2 { margin: 6px 0 10px; font: 400 14px/1.6 var(--mono); }
 .term-picker p { color: var(--ink-2); }
-.term-picker ul { display: grid; gap: 8px; }
-.term-picker li { overflow: hidden; border: 1px solid var(--rule); border-radius: 10px; }
-.term-picker li > div { padding: 14px 16px; color: var(--ink-2); }
-.term-picker li > button { display: flex; justify-content: space-between; gap: 14px; width: 100%; padding: 14px 16px; border: 0; border-radius: 10px; background: var(--panel); font-weight: 400; text-align: left; }
-.term-picker li:has(> button:hover) { border-color: var(--accent); }
-.term-picker li > button span { display: grid; gap: 3px; min-width: 0; }
-.term-picker li > button code { overflow: hidden; color: var(--ink-2); text-overflow: ellipsis; }
-.term-picker li > button .icon { flex: none; color: var(--accent); }
+.term-picker code { font-size: inherit; }
+.term-picker ul { display: grid; max-width: 860px; margin-bottom: 14px; }
+.term-picker li > div { display: grid; grid-template-columns: 14px minmax(0, 1.2fr) minmax(0, 1fr) 64px; gap: 12px; padding: 7px 12px; color: var(--ink-2); }
+.term-picker li > div i { font-style: normal; }
+.term-picker li > div b { font-weight: 400; }
+.term-picker li > button { display: grid; grid-template-columns: 14px minmax(0, 1.2fr) minmax(0, 1fr) 64px; justify-content: stretch; gap: 12px; width: 100%; min-height: 38px; padding: 6px 12px; border: 0; border-radius: 6px; background: none; color: var(--ink); font: inherit; text-align: left; }
+.term-picker li > button b { overflow: hidden; color: var(--ink-2); font-weight: 400; text-overflow: ellipsis; }
+.term-picker li > button code { overflow: hidden; text-overflow: ellipsis; }
+.term-picker li > button kbd { opacity: 0; }
+.term-picker li > button:is(:hover, :focus-visible) { background: var(--raised); }
+.term-picker li > button:is(:hover, :focus-visible) :is(i, kbd) { opacity: 1; }
+.term-picker kbd { font: 12px var(--mono); }
 
 .term-look { display: flex; flex: none; flex-direction: column; width: 316px; border-left: 1px solid var(--rule); background: var(--bar-back); }
 .term-look > header { display: flex; flex: none; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 8px 0 18px; }
@@ -143,7 +155,12 @@ main:has(.term-page) { padding: 0; }
   .term-place { inset: 10px 2px 4px 10px; }
   .term-panes[data-count] { grid-template-columns: minmax(0, 1fr); }
   .term-find input { font-size: 16px; }
-  .term-picker { padding: 24px 16px; }
+  main:has(> .term-page) { padding: 0; }
+  main > .term-page { height: calc(100dvh - var(--bar)); border: 0; border-radius: 0; }
+  .term-picker { padding: 20px 12px; }
+  .term-picker li > :is(button, div) { grid-template-columns: 14px minmax(0, 1fr); }
+  .term-picker li > :is(button, div) b { grid-column: 2; }
+  .term-picker kbd { display: none; }
   .term-foot :is(.term-cells, .term-who) { display: none; }
   /* Sobra um pedaço do terminal em cima, para ver a mudança. */
   .term-look { position: absolute; inset: 35% 0 0; z-index: 7; width: auto; border-top: 1px solid var(--rule-strong); border-left: 0; }

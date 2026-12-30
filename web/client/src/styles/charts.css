@@ -69,35 +69,6 @@ figcaption > :last-child { margin-left: auto; }
 .uptime-list .uptime-bars { height: 18px; }
 .uptime-list li:not(:last-child) .chart-axis { display: none; }
 
-/* Tela Apps: o dia de cada app em uma linha. */
-.apps-table :is(th, td) { padding: 9px 28px 9px 0; vertical-align: middle; }
-.apps-table :is(th, td):first-child { padding-left: var(--gutter); }
-.apps-table :is(th, td):last-child { padding-right: var(--gutter); }
-.apps-table tbody tr:last-child :is(th, td) { padding-bottom: 9px; border-bottom: 0; }
-.apps-table tbody tr:hover { background: var(--well); }
-.apps-table tbody th { width: 17%; color: var(--ink); font-size: 14px; }
-.apps-table tbody th a { color: inherit; }
-.apps-table tbody th small { display: block; }
-.apps-table td:nth-child(2) { width: 1%; }
-.apps-table td:nth-child(3) { width: 27%; }
-.apps-table .hour-map { grid-template-columns: repeat(24, minmax(0, 1fr)); }
-.apps-table .hour-map > span { height: 20px; border-radius: 2px; }
-.day-line { display: grid; grid-template-columns: minmax(60px, 1fr) minmax(48px, auto); align-items: center; gap: 12px; }
-.day-line > span { font-weight: 600; text-align: right; white-space: nowrap; }
-.day-line .plot-lines, .day-line .bars { height: 26px; }
-.day-line .bars { gap: 1px; }
-.day-line .bars i { border-radius: 1px 1px 0 0; }
-@container stage (max-width: 900px) {
-  /* Cada app vira um bloco, com o nome de cada medida ao lado dela. */
-  .apps-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .apps-table :is(table, tbody) { display: block; }
-  .apps-table tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 24px; padding: 14px var(--gutter); border-bottom: 1px solid var(--rule); }
-  .apps-table tbody tr:nth-child(n) :is(th, td):nth-child(n) { width: auto; padding: 0; border: 0; }
-  .apps-table tbody tr td:nth-child(2) { justify-self: end; }
-  .apps-table tbody tr td:is(:nth-child(3), :nth-child(4)) { grid-column: 1 / 3; }
-  .apps-table td[data-title]::before { content: attr(data-title); display: block; margin-bottom: 3px; color: var(--ink-2); font-size: 12px; }
-}
-
 @media (max-width: 860px) {
   .week-day { grid-template-columns: 46px repeat(24, minmax(0, 1fr)); gap: 1px; }
   .week-day > span:not(:first-child) { border-radius: 1px; }

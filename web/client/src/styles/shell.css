@@ -23,62 +23,30 @@ main { display: flex; flex: 1; flex-direction: column; width: 100%; min-width: 0
 .sidebar ul { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; }
 .sidebar :focus-visible { outline-offset: -2px; }
 
-/* Todas as linhas são iguais, do menu aos apps. Só o recuo diz o que está dentro do quê. */
-.sidebar .nav-link { position: relative; display: flex; align-items: center; justify-content: flex-start; gap: 10px; width: 100%; min-width: 0; min-height: 31px; padding: 4px 10px; border: 0; border-radius: 7px; background: none; color: #b7c5d2; font: 400 13.5px/1.4 var(--sans); }
-.nav-link > span:not(.status, .badge, .server-mark, .sync-mark, .sr-only) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sidebar .nav-link { position: relative; display: flex; align-items: center; justify-content: flex-start; gap: 10px; width: 100%; min-width: 0; min-height: 36px; padding: 6px 12px; border: 0; border-radius: 8px; background: none; color: #b7c5d2; font: 400 14px/1.4 var(--sans); }
+.nav-link > span:not(.badge, .nav-amount, .sr-only) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nav-link .icon { width: 17px; height: 17px; color: #8ea1b3; }
-.nav-link .sync-mark .icon { width: 13px; height: 13px; color: inherit; }
-.nav-link :is(small, kbd) { flex: none; margin-left: auto; color: #8496a7; font: 12px var(--sans); font-variant-numeric: tabular-nums; }
-.nav-link small[data-short] { color: var(--wait); }
-.nav-link .badge + small { margin-left: 0; }
+.nav-amount { flex: none; margin-left: auto; color: #8496a7; font-size: 12.5px; font-variant-numeric: tabular-nums; }
 .sidebar .nav-link:hover { background: rgb(255 255 255 / 0.06); color: var(--ink); text-decoration: none; }
-.sidebar .nav-link[aria-current] { background: rgb(255 255 255 / 0.09); color: #fff; font-weight: 600; }
+.sidebar .nav-link[aria-current] { background: color-mix(in srgb, var(--action) 32%, transparent); color: #fff; font-weight: 600; }
 .nav-link[aria-current] > .icon { color: var(--link); }
 .sidebar .badge { min-width: 18px; padding: 0 5px; border-radius: 9px; background: #c22b55; color: #fff; font-size: 11px; line-height: 18px; text-align: center; }
 
 .sidebar h2 { color: #7d90a2; font-size: 11.5px; font-weight: 600; }
-.nav-group > h2 { padding: 16px 10px 5px; }
-.sidebar-servers { margin-top: 12px; }
-.nav-heading { display: flex; align-items: center; justify-content: space-between; min-height: 28px; margin-bottom: 4px; padding: 0 5px 0 10px; }
-.sidebar .icon-button { flex: none; width: 24px; min-height: 24px; color: #8ea1b3; }
-.sidebar .icon-button .icon { width: 15px; height: 15px; }
-.sidebar .icon-button:hover:enabled { background: rgb(255 255 255 / 0.1); color: var(--ink); }
-.nav-server[data-open]:not(:last-child) { margin-bottom: 8px; }
-.nav-server[data-open] > .nav-row > .nav-link { color: #fff; font-weight: 600; }
-/* A seta tem um lugar só dela. Sem ela, o nome usa o espaço. */
-.nav-row { position: relative; display: flex; align-items: center; min-width: 0; }
-.nav-row > .nav-link { flex: 1; }
-.sidebar .nav-row > .nav-link:not(:only-child) { padding-right: 32px; }
-.nav-row > .icon-button { position: absolute; right: 4px; }
-.nav-row > .icon-button .icon { transition: transform 0.12s; }
-.nav-row > [aria-expanded="false"] .icon { transform: rotate(-90deg); }
-/* O ponto traz a pior situação entre os apps do servidor. */
-.server-mark { position: relative; display: grid; flex: none; }
-.server-mark::after { content: ""; position: absolute; right: -3px; bottom: -2px; width: 7px; height: 7px; border: 2px solid var(--side); border-radius: 50%; box-sizing: content-box; background: var(--good); }
-.server-mark[data-kind="bad"]::after { background: var(--bad); }
-.server-mark[data-kind="wait"]::after { background: var(--wait); }
-.server-mark[data-kind="off"]::after { background: var(--ink-2); }
-/* A linha sai do meio do ícone do servidor. */
-.sidebar .nav-branch { margin: 2px 0 0 18px; padding-left: 8px; border-left: 1px solid var(--rule); }
-.nav-branch .nav-link { gap: 11px; min-height: 29px; padding: 3px 10px; font-size: 13px; }
-.nav-branch .status i { width: 7px; height: 7px; }
-.sidebar .nav-branch .nav-branch { margin: 1px 0 3px 13px; }
+.nav-group > h2 { padding: 18px 12px 6px; }
+.nav-group:first-child > h2 { padding-top: 8px; }
 
-/* Só os ícones. O nome aparece ao lado, e cada servidor abre os projetos em um quadro. */
+/* Só os ícones. O nome aparece ao lado. */
 .sidebar[data-folded] > header { justify-content: center; padding: 0; }
 .sidebar[data-folded] > header .logo { height: 17px; }
 .sidebar[data-folded] .sidebar-scroll { scrollbar-width: none; }
-.sidebar[data-folded] li > .nav-link:not(.server-flyout *) { justify-content: center; min-height: 36px; padding: 0; }
-.sidebar[data-folded] .nav-link > .badge:not(.server-flyout *) { position: absolute; top: 1px; right: 2px; min-width: 15px; margin: 0; padding: 0 4px; font-size: 10px; line-height: 15px; }
-.sidebar[data-folded] .nav-heading { min-height: 0; padding: 0; }
-.sidebar[data-folded] .sidebar-servers > .icon-button { display: flex; width: 100%; min-height: 36px; }
-.sidebar[data-folded] .sidebar-servers > .icon-button .icon { width: 17px; height: 17px; }
+.sidebar[data-folded] .nav-link { justify-content: center; min-height: 38px; padding: 0; }
+.sidebar[data-folded] .nav-amount { display: none; }
+.sidebar[data-folded] .badge { position: absolute; top: 1px; right: 2px; min-width: 15px; margin: 0; padding: 0 4px; font-size: 10px; line-height: 15px; }
+.sidebar[data-folded] .nav-group + .nav-group { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--rule); }
 .nav-tip { position: fixed; left: 70px; z-index: 12; max-width: 280px; padding: 5px 10px; border: 1px solid var(--rule-strong); border-radius: 6px; background: var(--raised); box-shadow: var(--shadow); font-size: 12.5px; transform: translateY(-50%); pointer-events: none; }
-.server-flyout { inset: 0 auto auto 70px; width: 256px; margin: 0; padding: 6px; overflow-y: auto; border: 1px solid var(--rule-strong); border-radius: 8px; background: var(--side); color: var(--ink); box-shadow: var(--shadow); }
 @media (max-width: 860px), (hover: none) {
-  .sidebar .nav-row > .nav-link:not(:only-child) { padding-right: 42px; }
-  .nav-row > .icon-button { width: 36px; min-height: 36px; right: 2px; }
-  .sidebar .nav-link { min-height: 38px; }
+  .sidebar .nav-link { min-height: 40px; }
 }
 
 .avatar { display: grid; flex: none; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--action); color: #fff; font-size: 11px; font-weight: 600; }

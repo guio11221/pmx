@@ -4,6 +4,7 @@ import { Dialog } from "@/components/Dialog.tsx";
 import { plural } from "@/lib/format.ts";
 import { whyNoProjects } from "@/lib/projects.ts";
 import { siteOf } from "@/lib/repos.ts";
+import { openPage } from "@/lib/route.ts";
 import { isInProject } from "@/lib/target.ts";
 import { usePanel } from "@/live/PanelContext.ts";
 import { Check } from "@/pages/sync/SyncDialog.tsx";
@@ -25,7 +26,7 @@ export function RemoveProjectDialog({ machine, project, onClose }: { machine: Ma
     try {
       await askProject(machine.id, { type: "remove", project, folder: wipe ? folder : undefined });
       notify(`Projeto removido: ${project}`);
-      location.hash = "#/servers";
+      openPage("/projects");
       onClose();
     } catch (e) {
       setProblem((e as Error).message);

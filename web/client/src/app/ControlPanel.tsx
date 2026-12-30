@@ -3,6 +3,8 @@ import type { LinkAction } from "@pmx/link.ts";
 import { TERMINAL_LOCKED, type IssueInfo, type LogTarget, type MachineInfo, type PageMessage, type UserInfo } from "@web/api.ts";
 import { Dialog } from "@/components/Dialog.tsx";
 import { Icon } from "@/components/Icon.tsx";
+import { PageHead } from "@/components/PageHead.tsx";
+import { Empty, Panel } from "@/components/Panel.tsx";
 import { UnlockDialog } from "@/components/UnlockDialog.tsx";
 import { hasWholeServer } from "@/lib/access.ts";
 import { api } from "@/lib/api.ts";
@@ -12,7 +14,7 @@ import type { AskFile } from "@/lib/files.ts";
 import { clearFiles } from "@/lib/openFiles.ts";
 import type { AskProject } from "@/lib/projects.ts";
 import type { PlacedRepo } from "@/lib/repos.ts";
-import { useRoute } from "@/lib/route.ts";
+import { useRoute, openPage } from "@/lib/route.ts";
 import { plural, splitKey } from "@/lib/format.ts";
 import { isInProject, placedApps, targetId, targetOf } from "@/lib/target.ts";
 import { useApi } from "@/lib/useApi.ts";
@@ -22,7 +24,6 @@ import { useLive } from "@/live/useLive.ts";
 import { AccountPage } from "@/pages/account/AccountPage.tsx";
 import { AlertsPage } from "@/pages/alerts/AlertsPage.tsx";
 import { AppPage } from "@/pages/app/AppPage.tsx";
-import { AppsPage } from "@/pages/apps/AppsPage.tsx";
 import { DatabasePage } from "@/pages/databases/DatabasePage.tsx";
 import { DatabasesPage } from "@/pages/databases/DatabasesPage.tsx";
 import { EventsPage } from "@/pages/events/EventsPage.tsx";
@@ -31,7 +32,7 @@ import { IssuePage } from "@/pages/issues/IssuePage.tsx";
 import { IssuesPage } from "@/pages/issues/IssuesPage.tsx";
 import { LogsPage } from "@/pages/logs/LogsPage.tsx";
 import { NewProjectDialog } from "@/pages/project/NewProjectDialog.tsx";
-import { FindProject } from "@/pages/project/FindProject.tsx";
+import { ProjectsPage } from "@/pages/projects/ProjectsPage.tsx";
 import { ProjectPage } from "@/pages/project/ProjectPage.tsx";
 import { OverviewPage } from "@/pages/overview/OverviewPage.tsx";
 import { ConnectSteps } from "@/pages/servers/ConnectSteps.tsx";
@@ -77,7 +78,7 @@ export function ControlPanel({ user, onSignedOut }: { user: UserInfo; onSignedOu
   const follow = (all: MachineInfo[]): LogTarget[] => {
     if (inspected?.tab === "logs") return [inspected.target];
     if (route.page === "logs") return placedApps(all).map(targetOf);
-    if (route.page === "project" && route.tab === "logs") return placedApps(all).map(targetOf).filter((t) => t.machineId === route.machineId && isInProject(t.key, route.project ?? ""));
+    if (route.page === "project" && route.tab === "logs") return placedApps(all).map(targetOf).filter((t) => t.machineId === route.machineId && isInProject(t.key, route.project));
     return appRoute?.tab === "logs" ? [appRoute] : [];
   };
   const { machines, connected, issuesVersion, log, targets, busy, act, run, manage, repo, tell, ask, listen } = useLive(follow, onSignedOut);
@@ -141,7 +142,7 @@ export function ControlPanel({ user, onSignedOut }: { user: UserInfo; onSignedOu
       event.stopPropagation();
       if (event.repeat || onTerminalPage || document.querySelector("dialog[open]")) return;
       if (wide) setDocked((old) => !old);
-      else location.hash = "#/terminal";
+      else openPage("/terminal");
     };
     addEventListener("keydown", onKey, true);
     return () => removeEventListener("keydown", onKey, true);
@@ -167,7 +168,7 @@ export function ControlPanel({ user, onSignedOut }: { user: UserInfo; onSignedOu
       terminals.open(machineId, place);
       // Quem está nos arquivos continua vendo o que editava.
       if (wide && route.page === "files") setDocked(true);
-      else location.hash = "#/terminal";
+      else openPage("/terminal");
     },
     openConnect: () => setOverlay("connect"),
     inspect: (target, tab = inspected?.tab ?? "summary") => setInspected({ target, tab }),
@@ -183,7 +184,7 @@ export function ControlPanel({ user, onSignedOut }: { user: UserInfo; onSignedOu
   return (
     <PanelContext value={state}>
       <div className={connected ? "shell" : "shell offline"} data-inspecting={inspected ? "" : undefined}>
-        <Sidebar route={route} open={overlay === "menu"} onClose={close} onConnect={() => setOverlay("connect")} />
+        <Sidebar route={route} open={overlay === "menu"} onClose={close} />
         <div className="stage">
           <Topbar wide={wide} onMenu={() => setOverlay("menu")} onSearch={() => setOverlay("search")} onTerminal={wide && !onTerminalPage && hasWholeServer(machines) ? () => setDocked(!docked) : undefined} docked={docked} onSignOut={signOut} />
           <main>
@@ -213,22 +214,22 @@ export function ControlPanel({ user, onSignedOut }: { user: UserInfo; onSignedOu
           </div>
         )}
         {overlay === "search" && <CommandPalette onClose={close} />}
-        {overlay === "connect" && <Dialog title="Conectar servidor" onClose={close}><ConnectSteps onDone={() => { close(); location.hash = "#/servers"; }} /></Dialog>}
+        {overlay === "connect" && <Dialog title="Conectar servidor" onClose={close}><ConnectSteps onDone={() => { close(); openPage("/servers"); }} /></Dialog>}
       </div>
     </PanelContext>
   );
 
   function content(): ReactNode {
     switch (route.page) {
-      case "overview":
-      case "servers": return <WelcomeGate>{route.page === "servers" ? <ServersPage opened={inspected && targetId(inspected.target)} /> : <OverviewPage />}</WelcomeGate>;
+      case "overview": return <WelcomeGate><OverviewPage /></WelcomeGate>;
+      case "projects": return <WelcomeGate><ProjectsPage opened={inspected && targetId(inspected.target)} /></WelcomeGate>;
+      case "servers": return <WelcomeGate><ServersPage /></WelcomeGate>;
       case "server": return <ServerPage key={route.id} id={route.id} />;
       case "project": {
         const machine = machines!.find((m) => m.id === route.machineId);
-        if (!machine || !route.project) return <FindProject name={route.machineId} />;
+        if (!machine) return <Missing />;
         return <ProjectPage key={place} machine={machine} project={route.project} tab={route.tab} log={log} targets={targets} opened={inspected && targetId(inspected.target)} />;
       }
-      case "apps": return <AppsPage />;
       case "issues": return <IssuesPage />;
       case "issue": return <IssuePage id={route.id} />;
       case "logs": return <LogsPage targets={targets} log={log} />;
@@ -238,8 +239,18 @@ export function ControlPanel({ user, onSignedOut }: { user: UserInfo; onSignedOu
       case "terminal": return <TerminalPage center={terminals} />;
       case "alerts": return <AlertsPage />;
       case "team": return <TeamPage />;
-      case "account": return <AccountPage onSignOut={signOut} />;
+      case "account": return <AccountPage />;
+      case "missing": return <Missing />;
       case "app": return <AppPage target={route} tab={route.tab} log={log} targets={targets} />;
     }
   }
+}
+
+function Missing(): ReactNode {
+  return (
+    <>
+      <PageHead title="Página não encontrada" />
+      <Panel><Empty>Este endereço não leva a nenhuma tela do painel. <a href="/projects">Ver os projetos</a></Empty></Panel>
+    </>
+  );
 }

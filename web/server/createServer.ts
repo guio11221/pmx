@@ -71,6 +71,16 @@ export async function createServer(config: Config, logger: FastifyServerOptions[
   releaseRoutes(app, releases, hub);
   app.get("/agent", { websocket: true }, (socket, request) => hub.addAgent(socket, request.ip));
   app.get("/live", { websocket: true }, (socket, request) => hub.addPage(socket, request.session!));
-  if (fs.existsSync(PAGE_DIR)) await app.register(fastifyStatic, { root: PAGE_DIR });
+  if (fs.existsSync(PAGE_DIR)) await servePage(app);
   return app;
+}
+
+/** Os arquivos da página. Cada tela tem o próprio endereço, como /projects, e é a página que sabe qual mostrar. */
+async function servePage(app: FastifyInstance): Promise<void> {
+  await app.register(fastifyStatic, { root: PAGE_DIR });
+  app.setNotFoundHandler((request, reply) => {
+    const isScreen = request.method === "GET" && !/^\/(?:api|assets|pdf|agent|live)(?:[/?]|$)/.test(request.url) && request.headers.accept?.includes("text/html");
+    if (!isScreen) return reply.status(404).send({ message: "Este endereço não existe." });
+    return reply.header("Cache-Control", "no-cache").sendFile("index.html");
+  });
 }

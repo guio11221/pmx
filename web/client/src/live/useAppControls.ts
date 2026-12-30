@@ -5,7 +5,7 @@ import { canDo } from "@/lib/access.ts";
 import { isActive } from "@/lib/appStatus.ts";
 import { plural, splitKey } from "@/lib/format.ts";
 import { siteOf } from "@/lib/repos.ts";
-import { appPath, filesPath } from "@/lib/route.ts";
+import { appPath, filesPath, openPage } from "@/lib/route.ts";
 import { targetId, targetOf, type PlacedApp } from "@/lib/target.ts";
 import { usePanel } from "./PanelContext.ts";
 
@@ -72,9 +72,9 @@ export function useAppControls(): AppControls {
         { label: "Ver processos", icon: "cpu", onSelect: () => inspect(target, "processes") },
         manages && { label: "Configurar", icon: "settings", onSelect: () => inspect(target, "settings") },
         repo && { label: `Sincronizar com o ${siteOf(repo)}`, icon: "sync", onSelect: () => openSync({ machine, repo }) },
-        machine.terminal?.enabled && machine.terminal.files && app.cwd !== undefined && { label: "Ver os arquivos", icon: "folder", onSelect: () => { location.hash = filesPath(machine.id, app.cwd!); } },
+        machine.terminal?.enabled && machine.terminal.files && app.cwd !== undefined && { label: "Ver os arquivos", icon: "folder", onSelect: () => { openPage(filesPath(machine.id, app.cwd!)); } },
         machine.terminal?.enabled && { label: "Abrir terminal na pasta", icon: "terminal", onSelect: () => openTerminal(machine.id, { key: app.key }) },
-        { label: "Abrir a página do app", icon: "overview", onSelect: () => { location.hash = appPath(machine.id, app.key); } },
+        { label: "Abrir a página do app", icon: "overview", onSelect: () => { openPage(appPath(machine.id, app.key)); } },
         manages && { label: "Zerar reinícios", icon: "check", disabled: old || !app.restarts, onSelect: () => controls.resetRestarts(placed) },
         manages && { label: "Limpar logs", icon: "trash", danger: true, disabled: old, onSelect: () => controls.clearLogs([placed]) },
       ];

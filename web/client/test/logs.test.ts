@@ -84,11 +84,11 @@ test("logs: cada app tem um nome só dele e uma cor que não muda com a escolha"
 
 test("logs: cada seleção abre o log no lugar dela", () => {
   const at = (key: string) => ({ machineId: "a", key });
-  assert.equal(logsPath([at("loja/api")]), "#/app/a/loja/api/logs");
-  assert.equal(logsPath([at("loja/api"), at("loja/site")]), "#/project/a/loja/logs");
+  assert.equal(logsPath([at("loja/api")]), "/projects/a/loja/apps/api/logs");
+  assert.equal(logsPath([at("loja/api"), at("loja/site")]), "/projects/a/loja/logs");
   // O mesmo projeto em dois servidores são dois projetos.
-  assert.equal(logsPath([at("loja/api"), { machineId: "b", key: "loja/api" }]), "#/logs");
-  assert.equal(logsPath([at("loja/api"), at("blog/api")]), "#/logs");
+  assert.equal(logsPath([at("loja/api"), { machineId: "b", key: "loja/api" }]), "/logs");
+  assert.equal(logsPath([at("loja/api"), at("blog/api")]), "/logs");
 });
 
 test("logs: a busca aceita várias palavras, aspas e exclusão", () => {

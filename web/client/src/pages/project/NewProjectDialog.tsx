@@ -7,7 +7,7 @@ import { Icon } from "@/components/Icon.tsx";
 import { fromEditor, joinPath, toEditor } from "@/lib/files.ts";
 import { duration } from "@/lib/format.ts";
 import { suggestFolder, whyNoProjects } from "@/lib/projects.ts";
-import { projectPath } from "@/lib/route.ts";
+import { projectPath, openPage } from "@/lib/route.ts";
 import { usePanel } from "@/live/PanelContext.ts";
 import { Check } from "@/pages/sync/SyncDialog.tsx";
 import { Terminal } from "@/pages/sync/Terminal.tsx";
@@ -74,12 +74,12 @@ export function NewProjectDialog({ machineId, onClose }: { machineId?: string; o
       <>
         <Terminal place={`${machine.terminal?.user ?? ""}@${machine.name}:${setup.folder}`} sync={sync} onAnswer={(answer) => askProject(machine.id, answer).then(() => [], (e: Error) => [e.message])} />
         {sync.problem ? <p className="problem" role="alert">{sync.problem.text}{sync.problem.kind === "auth" && " Se este servidor usa uma chave SSH, comece de novo com o endereço que começa com git@."}</p>
-          : sync.finishedAt === undefined ? <p className="muted">Pode fechar esta janela: o servidor continua, e você volta por Processos.</p>
+          : sync.finishedAt === undefined ? <p className="muted">Pode fechar esta janela: o servidor continua, e você volta por Projetos.</p>
           : <p className="sync-done" role="status"><Icon name="check" />{plan!.name} está no ar. Levou {duration(sync.finishedAt - sync.startedAt)}.</p>}
         {failed}
         {sync.finishedAt !== undefined && (
           <div className="buttons dialog-buttons">
-            {stage === "done" ? <button type="button" className="primary" disabled={sending} onClick={() => void discard(() => { location.hash = projectPath(machine.id, plan!.name); onClose(); })}>Abrir o projeto</button>
+            {stage === "done" ? <button type="button" className="primary" disabled={sending} onClick={() => void discard(() => { openPage(projectPath(machine.id, plan!.name)); onClose(); })}>Abrir o projeto</button>
               : stage === "clone" ? <button type="button" className="primary" disabled={sending} onClick={() => void discard()}>Voltar ao endereço</button>
               : <button type="button" className="primary" onClick={() => setSeen(sync.startedAt)}>Voltar e corrigir</button>}
           </div>

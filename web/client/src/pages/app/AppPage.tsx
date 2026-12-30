@@ -35,7 +35,7 @@ export function AppPage({ target, tab, log, targets }: { target: LogTarget; tab:
   const { project, name } = splitKey(target.key);
   return (
     <>
-      <PageHead trail={[...(machine ? [{ label: machine.name, href: serverPath(machine.id) }] : []), ...(project !== name ? [{ label: project, href: projectPath(target.machineId, project) }] : [])]} title={name} state={app && <Status app={app} busy={busy.get(id)} />}>
+      <PageHead trail={[{ label: "Projetos", href: "/projects" }, { label: project, href: projectPath(target.machineId, project) }]} title={name} state={app && <Status app={app} busy={busy.get(id)} />} note={machine && <>App do projeto {project}, no servidor <a href={serverPath(machine.id)}>{machine.name}</a></>}>
         {machine && app && <><AppActions machine={machine} app={app} /><Menu label="Mais ações" items={menu({ machine, app }).filter((item) => item && /^(Sincronizar|Zerar|Limpar|Abrir terminal)/.test(item.label))} /></>}
       </PageHead>
       <nav className="tabs" aria-label={`Telas de ${name}`}>
@@ -51,7 +51,7 @@ export function AppPage({ target, tab, log, targets }: { target: LogTarget; tab:
   function content(): ReactNode {
     // Os problemas ficam no banco, e aparecem mesmo com o servidor desconectado.
     if (tab === "issues") return <IssueList key={id} target={target} />;
-    if (!machine || !app) return <Panel><Empty>Este app não existe mais. <a href="#/servers">Ver servidores</a></Empty></Panel>;
+    if (!machine || !app) return <Panel><Empty>Este app não existe mais. <a href="/projects">Ver os projetos</a></Empty></Panel>;
     if (tab === "logs") return <LogExplorer key={id} log={log} targets={targets} online={!app.off} />;
     if (tab === "actions") return <ActionsTab key={id} machine={machine} app={app} />;
     if (tab === "processes") return <Panel flush><ProcessList machine={machine} app={app} /></Panel>;

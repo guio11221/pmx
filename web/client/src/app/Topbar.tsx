@@ -25,7 +25,7 @@ export function Topbar({ wide, onMenu, onSearch, onTerminal, docked, onSignOut }
       ) : (
         <>
           <button type="button" className="icon-button" aria-label="Abrir o menu" onClick={onMenu}><Icon name="menu" /></button>
-          <a href="#/servers" className="home" aria-label="PMX, processos"><Logo /></a>
+          <a href="/" className="home" aria-label="PMX, visão geral"><Logo /></a>
           <button type="button" className="icon-button" aria-label="Buscar" onClick={onSearch}><Icon name="search" /></button>
         </>
       )}
