@@ -1,10 +1,11 @@
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { Data, NtExecutable, NtExecutableResource, Resource } from "resedit";
 import { DATA_FOLDER, EXTENSION, NAME, PROGRAM } from "./extension/src/names.ts";
 
 /** Aumente quando algo daqui ou de "brand" mudar, para as bases já prontas serem vestidas de novo. */
-const BRAND = 1;
+const BRAND = 2;
 const BRAND_DIR = path.join(import.meta.dirname, "brand");
 const ENGLISH = 1033;
 const UNICODE = 1200;
@@ -12,7 +13,10 @@ const LOGO = '<path d="M7.5 11h6l6 9-6 9h-6l6-9z"/><path d="M32.5 11h-6l-6 9 6 9
 /** A marca-d'água da área vazia, em cada tipo de tema. */
 const WATERMARKS: Record<string, [color: string, opacity: number]> = { dark: ["#fff", 0.08], light: ["#000", 0.08], hcDark: ["#fff", 0.3], hcLight: ["#000", 0.3] };
 
-type Product = Record<string, unknown> & { extensionEnabledApiProposals?: Record<string, string[]> };
+/** A página de cada janela, a partir da pasta "out" da base. */
+const WINDOW_PAGE = "vs/code/electron-browser/workbench/workbench.html";
+
+type Product = Record<string, unknown> & { checksums?: Record<string, string>; extensionEnabledApiProposals?: Record<string, string[]> };
 
 /** O nome, as pastas e os links. O "pmx" faz os links do painel serem desta IDE. */
 export function brandProduct(product: Product): Product {
@@ -48,12 +52,32 @@ export function applyBrand(folder: string): string {
   const product = path.join(resources, "product.json");
   const original = `${product}.original`;
   if (!fs.existsSync(original)) fs.copyFileSync(product, original);
-  fs.writeFileSync(product, JSON.stringify(brandProduct(JSON.parse(fs.readFileSync(original, "utf8")) as Product), null, 2));
+  const branded = brandProduct(JSON.parse(fs.readFileSync(original, "utf8")) as Product);
+  // Com a soma antiga, a IDE avisaria que a instalação está corrompida.
+  branded.checksums = { ...branded.checksums, [WINDOW_PAGE]: brandLoading(resources) };
+  fs.writeFileSync(product, JSON.stringify(branded, null, 2));
   brandPictures(resources);
   if (isWindows) brandWindows(folder, resources, program);
   else brandLinux(folder, resources, program);
   fs.writeFileSync(stamp, String(BRAND));
   return program;
+}
+
+/** Põe a tela de abertura na página da janela, onde aparece antes de a IDE carregar. */
+export function addLoading(page: string, screen: string): string {
+  const branded = page.replace(/<body[^>]*>/, (body) => `${body}\n${screen}`);
+  if (branded === page) throw new Error("A base mudou a página da janela, e a tela de abertura não tem onde ficar.");
+  return branded;
+}
+
+/** Devolve a soma da página pronta, do jeito que a base a confere. */
+function brandLoading(resources: string): string {
+  const file = path.join(resources, "out", WINDOW_PAGE);
+  const original = `${file}.original`;
+  if (!fs.existsSync(original)) fs.copyFileSync(file, original);
+  const page = addLoading(fs.readFileSync(original, "utf8"), fs.readFileSync(path.join(BRAND_DIR, "loading.html"), "utf8"));
+  fs.writeFileSync(file, page);
+  return createHash("sha256").update(page).digest("base64").replace(/=+$/, "");
 }
 
 /** As figuras de dentro da janela. */

@@ -9,7 +9,7 @@ import { ideLink } from "../../web/shared/ide.ts";
 import { authorityOf, isUnsafe, parseLink, toUriPath } from "../extension/src/link.ts";
 import { Refused } from "../extension/src/PanelAccess.ts";
 import { waitServer } from "../extension/src/waitServer.ts";
-import { brandProduct } from "../brand.ts";
+import { addLoading, brandProduct } from "../brand.ts";
 import { renewDate } from "../prepareApp.ts";
 
 const CODE = "a".repeat(43);
@@ -46,6 +46,11 @@ test("base: ganha o nosso nome e o acesso da extensão, sem perder o resto nem s
   const branded = brandProduct({ nameShort: "VSCodium", updateUrl: "https://x", commit: "abc", extensionEnabledApiProposals: { outra: ["x"] } });
   assert.deepEqual([branded.nameShort, branded.urlProtocol, branded.commit, "updateUrl" in branded], ["PMX IDE", "pmx", "abc", false]);
   assert.deepEqual(branded.extensionEnabledApiProposals, { outra: ["x"], "pmx.ide": ["resolvers"] });
+});
+
+test("abertura: a tela entra no começo da página, e uma base diferente não passa em silêncio", () => {
+  assert.equal(addLoading('<body aria-label="">\n</body>', "<p>$&</p>"), '<body aria-label="">\n<p>$&</p>\n</body>');
+  assert.throws(() => addLoading("<main></main>", "<p></p>"), /tela de abertura/);
 });
 
 test("base: cada montagem tem a própria data, sem mexer no que liga a IDE ao servidor", (t) => {
