@@ -6,12 +6,20 @@ import type { AddressInfo } from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { cleanInstallers, downloadInstaller, isNewer, readRelease } from "../extension/src/updates.ts";
+import { cleanInstallers, downloadInstaller, isNewer, readRelease, updateMode } from "../extension/src/updates.ts";
 
 const sha256 = "a".repeat(64);
 
 test("versão: compara os números, e não as letras", () => {
   assert.deepEqual([["0.10.0", "0.9.0"], ["1.0.0", "0.9.9"], ["0.1.0", "0.1.0"], ["0.1.0", "0.2.0"], ["1.0.0", "1.0.1"]].map(([a, b]) => isNewer(a!, b!)), [true, true, false, false, false]);
+});
+
+test("versão: procura sozinha, a não ser que a pessoa escolha outra coisa", () => {
+  assert.equal(updateMode("default", { defaultValue: "default" }), "default");
+  assert.equal(updateMode("none", { defaultValue: "none" }), "default");
+  assert.equal(updateMode("none", { defaultValue: "none", globalValue: "none" }), "none");
+  assert.equal(updateMode("manual", { defaultValue: "none", globalValue: "manual" }), "manual");
+  assert.equal(updateMode("none", { defaultValue: "default" }), "none");
 });
 
 test("versão: só aceita uma notícia inteira, de um endereço seguro", () => {

@@ -27,6 +27,14 @@ export function isNewer(version: string, current: string): boolean {
   return at >= 0 && a[at]! > (b[at] ?? 0);
 }
 
+/**
+ * Quando procurar uma versão nova. No Linux, a base vem com "none", porque lá quem a atualiza é o sistema, e uma
+ * extensão não pode mudar esse padrão. Então só vale o que foi escolhido pela pessoa ou por quem administra o computador.
+ */
+export function updateMode(value: string | undefined, { defaultValue, globalValue }: { defaultValue?: string; globalValue?: string } = {}): string {
+  return (value === defaultValue ? globalValue : value) ?? "default";
+}
+
 /** Baixa o instalador e confere a soma. Um que já está inteiro na pasta serve, e então "onPercent" não é chamado. */
 export async function downloadInstaller({ version, file }: Release, folder: string, onPercent: (percent: number) => void = () => {}): Promise<string> {
   const target = path.join(folder, version, file.name);
