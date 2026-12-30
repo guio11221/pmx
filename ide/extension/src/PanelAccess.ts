@@ -59,6 +59,12 @@ export class PanelAccess {
     await this.request("POST", "/api/terminal/unlock", fields);
   }
 
+  /** Um pedido qualquer ao painel. */
+  async ask<T>(method: "GET" | "POST", route: string, body?: object): Promise<T> {
+    await this.enter();
+    return this.request<T>(method, route, body);
+  }
+
   /** Abre uma conexão com o servidor. */
   tunnel(): Promise<WebSocket> {
     return this.socket(`/ide/tunnel?machineId=${this.saved.machineId}`);

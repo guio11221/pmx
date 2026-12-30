@@ -1,4 +1,4 @@
-import type { LinkAction, LinkLogLine } from "../../../src/shared/link.ts";
+import type { LinkLogLine } from "../../../src/shared/link.ts";
 import type { LiveMessage, MachineInfo, PageMessage } from "../../../web/shared/api.ts";
 import { Refused, type PanelAccess } from "./PanelAccess.ts";
 
@@ -7,11 +7,21 @@ const READ_MS = 5000;
 /** O código com que o painel fecha a conexão de quem saiu. */
 const ACCESS_ENDED = 4401;
 
+type Without<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
+/** O que dá para pedir a um servidor e tem resposta. */
+export type Request = Without<Extract<PageMessage, { id: string; machineId: string }>, "id" | "machineId">;
+export interface Answer {
+  errors: string[];
+  output?: string;
+}
+
 export interface LiveNews {
   /** Ausente se o servidor saiu do painel. */
   machine: (machine: MachineInfo | undefined) => void;
   /** `reset`: são as linhas antigas, e não uma continuação. */
   log: (key: string, lines: LinkLogLine[], reset: boolean) => void;
+  /** Os erros guardados no painel mudaram. */
+  issues: () => void;
   /** "ended": o acesso acabou, e só um link novo o traz de volta. */
   connection: (state: "on" | "retrying" | "ended") => void;
 }
@@ -20,7 +30,7 @@ export interface LiveNews {
 export class Live {
   private readonly access: () => Promise<PanelAccess | undefined>;
   private readonly news: LiveNews;
-  private readonly pending = new Map<string, (errors: string[]) => void>();
+  private readonly pending = new Map<string, (answer: Answer) => void>();
   private socket: WebSocket | undefined;
   private machineId = "";
   private logs: string[] = [];
@@ -82,13 +92,12 @@ export class Live {
     });
   }
 
-  /** Devolve o que deu errado, se deu. */
-  act(method: LinkAction, keys: string[]): Promise<string[]> {
+  ask(request: Request): Promise<Answer> {
     const id = crypto.randomUUID();
     return new Promise((resolve) => {
-      if (this.socket?.readyState !== WebSocket.OPEN) return resolve(["Sem conexão com o painel."]);
+      if (this.socket?.readyState !== WebSocket.OPEN) return resolve({ errors: ["Sem conexão com o painel."] });
       this.pending.set(id, resolve);
-      this.send({ type: "action", id, machineId: this.machineId, method, keys });
+      this.send({ ...request, id, machineId: this.machineId } as PageMessage);
     });
   }
 
@@ -106,9 +115,9 @@ export class Live {
       if (message.reset) this.reading.get(message.key)?.(message.lines);
     }
     else if (message.type === "result") {
-      this.pending.get(message.id)?.(message.errors);
+      this.pending.get(message.id)?.(message);
       this.pending.delete(message.id);
-    }
+    } else if (message.type === "issues") this.news.issues();
   }
 
   private changed(machine: MachineInfo | undefined): void {
@@ -130,7 +139,7 @@ export class Live {
   private dropped(code: number): void {
     this.socket = undefined;
     this.isOnline = false;
-    for (const resolve of this.pending.values()) resolve(["A conexão caiu antes da resposta. Confira a situação do app."]);
+    for (const resolve of this.pending.values()) resolve({ errors: ["A conexão caiu antes da resposta. Confira se deu certo."] });
     this.pending.clear();
     // Um link novo encerra o acesso antigo, então vale tentar já com o que está guardado.
     this.later(code === ACCESS_ENDED ? 0 : RETRY_MS);

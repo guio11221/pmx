@@ -72,7 +72,14 @@ A [IDE](../guia/ide.md) fica em `ide` e tem as próprias dependências. Nessa pa
 | `ide/languagePack.ts` | Pôr a tradução na base |
 | `ide/extension/src/extension.ts` | Receber o link e dizer ao VS Code como chegar ao servidor |
 | `ide/extension/src/waitServer.ts` | Esperar o servidor ficar pronto, ou voltar ao painel |
-| `ide/extension/src/AppsView.ts` | A aba com os apps e os logs, e os avisos de queda |
+| `ide/extension/src/workbench.ts` | Ligar tudo o que a janela mostra sobre o servidor |
+| `ide/extension/src/Server.ts` | O servidor da janela, como o painel o vê agora. As telas leem dele |
+| `ide/extension/src/views` | As listas da aba do PMX |
+| `ide/extension/src/AppPages.ts`, `appPage.ts` e `media` | A página de um app. A extensão a desenha, e a página só troca o que mudou |
+| `ide/extension/src/AppControls.ts` | Iniciar, parar, reiniciar e abrir o log e o site de um app |
+| `ide/extension/src/RepoSync.ts` | Sincronizar e voltar de versão |
+| `ide/extension/src/CrashNotices.ts` | Os avisos de queda |
+| `ide/extension/src/shared` | Os textos e as regras que o painel e a IDE usam. Os de mesmo nome em `web/client/src/lib` só os repassam |
 | `ide/extension/src/CodeLinks.ts` | Levar de um log à linha do código |
 | `ide/extension/src/codePlaces.ts` | Achar arquivos com linha em um texto. O painel usa este mesmo arquivo |
 | `ide/extension/src/Live.ts` | A conexão de onde vêm a situação e os logs, a mesma da página do painel |

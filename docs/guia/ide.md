@@ -47,11 +47,45 @@ Cada projeto abre em uma janela. Clicar de novo no mesmo projeto volta à janela
 
 O botão pede as mesmas coisas que os [arquivos no painel](painel-web.md#arquivos): `pmx link --terminal` no servidor e acesso completo na equipe.
 
-## Apps e logs
+## A aba do PMX
 
-O ícone do PMX, na barra da esquerda, abre a aba com os apps do servidor, com o projeto da janela primeiro. Clique em um app para ver o log ao vivo, no painel **Saída**. Os botões ao lado dele iniciam, param e reiniciam, e o que você fizer entra no histórico do painel. O número sobre o ícone conta os apps com problema.
+O ícone do PMX, na barra da esquerda, reúne o que o painel sabe do projeto da janela. O que você fizer aqui entra no histórico do painel. O número sobre o ícone conta os apps com problema.
 
-**Do erro ao código.** No log, segure `Ctrl` e clique em um arquivo com linha, como `src/pedido.js:5`, para abri-lo nesse ponto. Se ele foi compilado e o mapa está ao lado, abre o original.
+| Lista | O que mostra |
+| --- | --- |
+| **Projeto** | O ramo, os commits que faltam baixar ou enviar e os arquivos `.env` |
+| **Apps** | Os apps do servidor, com o projeto da janela primeiro |
+| **Erros** | Os [problemas em aberto](painel-web.md#problemas) no painel |
+| **Bancos** | Os bancos PostgreSQL que os apps usam, e há quanto tempo cada um tem um backup |
+| **Servidor** | CPU, memória e disco. Ficam em amarelo a partir de 80% e em vermelho a partir de 90% |
+
+A lista de bancos só aparece se os apps usarem algum. Se a pasta aberta não é de um projeto do PMX, elas mostram o servidor inteiro.
+
+### Sincronizar
+
+Clique no ramo para conferir se há commits novos. Se houver, a IDE mostra as etapas, como instalar as dependências, compilar e reiniciar os apps, e você tira as que não quiser. Se o Git pedir um usuário ou uma senha, a pergunta aparece na IDE.
+
+Para desfazer uma atualização feita pela IDE ou pelo painel, clique com o botão direito no ramo e escolha **Voltar à versão anterior**. O banco de dados não volta.
+
+Ao salvar um `.env`, a IDE oferece reiniciar os apps daquela pasta, porque eles só o leem ao iniciar.
+
+### A página de um app
+
+Clique em um app para abrir a página dele em uma aba do editor, com os últimos minutos de CPU e memória, os erros, o que aconteceu e os processos. Em um app Node.js, ela também traz as [métricas e ações dele](metricas-e-acoes.md). Os botões iniciam, param, reiniciam e abrem o app no navegador.
+
+O log ao vivo abre no painel **Saída**, por **Ver o log** ou pelo primeiro botão ao lado do app.
+
+### Erros
+
+Clique em um erro para ir à linha dele. O botão direito mostra os detalhes, com a pilha de chamadas e o log de antes, e marca como resolvido ou ignorado, também no painel.
+
+### Bancos
+
+O botão ao lado de um banco faz um backup agora. Para restaurar, agendar ou ver as tabelas, use o [painel](painel-web.md#bancos-de-dados).
+
+## Do log ao código
+
+**No log**, segure `Ctrl` e clique em um arquivo com linha, como `src/pedido.js:5`, para abri-lo nesse ponto. Se ele foi compilado e o mapa está ao lado, abre o original.
 
 **Quando um app cai**, para de responder ou não inicia, a IDE avisa com o motivo. O aviso leva ao log e, se o erro cita o código do projeto, à linha dele. Aparecem só os apps do projeto da janela, e o mesmo aviso não se repete por 5 minutos. Parar um app de propósito não avisa.
 

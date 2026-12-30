@@ -4,7 +4,7 @@ import type { History, HistoryPoint, HistoryRange } from "@web/api.ts";
 import { Chart } from "@/charts/Chart.tsx";
 import { insideUsage, liveSpan, liveUsage, MIN_CPU_SCALE } from "@/charts/live.ts";
 import type { Span } from "@/charts/Plot.tsx";
-import { shortMs } from "@/components/MetricGrid.tsx";
+import { shortMs } from "@/lib/metrics.ts";
 import { Panel } from "@/components/Panel.tsx";
 import { Segmented } from "@/components/Segmented.tsx";
 import { clock, count, dateTime, megabytes, percent } from "@/lib/format.ts";
