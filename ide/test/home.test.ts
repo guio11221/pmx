@@ -43,6 +43,14 @@ test("página inicial: o nome de uma pasta não vira parte da página", () => {
   assert.match(homeSections({ version: "1", panels: [], look: "other", recent: [] })[2]!.html, /Nenhum ainda/);
 });
 
+test("acessos: o antigo continua se ainda abre o servidor, e é da mesma pessoa", async (t) => {
+  const access = new PanelAccess({ panel: PANEL, machineId: "a", machineName: "a", cookie: "c", privateKey: "k" }, "teste");
+  const server = t.mock.method(PanelAccess.prototype, "server", async function (this: PanelAccess) { this.userEmail = "ana"; });
+  assert.deepEqual([await access.serves("ana"), await access.serves("bia")], [true, false]);
+  server.mock.mockImplementation(async () => { throw new Error("Confirme sua senha"); });
+  assert.equal(await access.serves("ana"), false);
+});
+
 test("acessos: dois servidores podem usar o mesmo, e ele só é encerrado quando nenhum usa", async (t) => {
   const closed: string[] = [];
   t.mock.method(PanelAccess.prototype, "close", async function (this: PanelAccess) { closed.push(this.saved.cookie); });

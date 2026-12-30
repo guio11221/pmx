@@ -1,14 +1,13 @@
 import { useSyncExternalStore } from "react";
 import type { LogTarget } from "@web/api.ts";
 import { splitKey } from "./format.ts";
+import { APP_PAGES, appPath, databasePath, filesPath, issuePath, PROJECT_PAGES, projectPath, serverPath, type AppPage, type ProjectPage } from "../../../../ide/extension/src/shared/paths.ts";
+
+export * from "../../../../ide/extension/src/shared/paths.ts";
 
 /** As telas do menu. Todas aparecem nele: não há tela que só se alcance por um link. */
 export const GLOBAL_PAGES = ["overview", "projects", "servers", "issues", "logs", "events", "terminal", "files", "databases", "alerts", "team", "account"] as const;
-export const APP_PAGES = ["dashboard", "issues", "logs", "actions", "processes", "settings", "events"] as const;
-export const PROJECT_PAGES = ["dashboard", "logs", "env"] as const;
 export type GlobalPage = (typeof GLOBAL_PAGES)[number];
-export type AppPage = (typeof APP_PAGES)[number];
-export type ProjectPage = (typeof PROJECT_PAGES)[number];
 
 /** O que está aberto fica no endereço, então dá para guardar o link e usar o botão voltar. */
 export type Route =
@@ -23,26 +22,7 @@ export type Route =
   | { page: "app"; machineId: string; key: string; tab: AppPage }
   | { page: "missing" };
 
-const join = (...parts: string[]): string => `/${parts.map(encodeURIComponent).join("/")}`;
-const tabOf = (tab: string): string[] => (tab === "dashboard" ? [] : [tab]);
-
 export const pagePath = (page: GlobalPage): string => (page === "overview" ? "/" : `/${page}`);
-export const projectPath = (machineId: string, project: string, tab: ProjectPage = "dashboard"): string => join("projects", machineId, project, ...tabOf(tab));
-export function appPath(machineId: string, key: string, tab: AppPage = "dashboard"): string {
-  const { project, name } = splitKey(key);
-  return join("projects", machineId, project, "apps", name, ...tabOf(tab));
-}
-export const serverPath = (id: string): string => join("servers", id);
-/** Sem a pasta, os projetos do servidor, para escolher um. A pasta vai na busca do endereço porque tem barras, e no Windows, dois-pontos. */
-export function filesPath(machineId: string, folder?: string, file?: string, at?: { line: number; column?: number }): string {
-  const query = new URLSearchParams();
-  if (folder !== undefined) query.set("folder", folder);
-  if (file !== undefined) query.set("file", file);
-  if (file !== undefined && at) query.set("at", `${at.line}${at.column ? `:${at.column}` : ""}`);
-  return `${join("files", machineId)}${query.size ? `?${query}` : ""}`;
-}
-export const databasePath = (machineId: string, id: string): string => join("databases", machineId, id);
-export const issuePath = (id: string): string => join("issues", id);
 
 /** Onde ver o log destes apps: na página do app, na do projeto ou, se são de vários projetos ou servidores, na tela Logs. */
 export function logsPath(targets: LogTarget[]): string {

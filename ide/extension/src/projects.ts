@@ -1,6 +1,7 @@
 import type { MachineInfo } from "../../../web/shared/api.ts";
 import { projectOf } from "./apps.ts";
 import { toUriPath } from "./link.ts";
+import { filesPath } from "./shared/paths.ts";
 
 /** Um projeto que dá para abrir a partir desta janela. */
 export interface ProjectChoice {
@@ -31,4 +32,4 @@ export function fromUriPath(path: string): string {
 }
 
 /** Onde, no painel, fica o botão que abre esta pasta na IDE. */
-export const panelFolder = (panel: string, machineId: string, folder: string): string => `${panel}/files/${encodeURIComponent(machineId)}?${new URLSearchParams({ folder })}`;
+export const panelFolder = (panel: string, machineId: string, folder: string): string => panel + filesPath(machineId, folder);

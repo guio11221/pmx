@@ -197,6 +197,12 @@
         "icon": "$(globe)"
       },
       {
+        "command": "pmx.inPanel",
+        "title": "Ver no painel",
+        "category": "PMX",
+        "icon": "$(globe)"
+      },
+      {
         "command": "pmx.update",
         "title": "Procurar versão nova da IDE",
         "category": "PMX"
@@ -315,6 +321,11 @@
           "command": "pmx.stop",
           "when": "viewItem =~ /^app-active/",
           "group": "2_acoes@2"
+        },
+        {
+          "command": "pmx.inPanel",
+          "when": "view =~ /^pmx\\./ && viewItem =~ /^(app-|repo|database|(project|issue|env|server)$)/",
+          "group": "9_painel@1"
         }
       ],
       "commandPalette": [
@@ -389,6 +400,10 @@
         {
           "command": "pmx.update",
           "when": "pmx.isInstalled"
+        },
+        {
+          "command": "pmx.inPanel",
+          "when": "false"
         }
       ]
     },

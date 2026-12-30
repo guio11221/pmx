@@ -72,6 +72,16 @@ describe("abrir na IDE", { skip }, () => {
     assert.equal(page.closeCode, 4401);
   });
 
+  test("o ponto do código chega à IDE sem passar pelo link, e só se estiver inteiro", async () => {
+    await unlock();
+    const place = { path: "/srv/loja/src/pedido.js", line: 5, column: 3, key: "loja/api" };
+    const { body } = await link(cookie, { machineId, folder: "/srv/loja", place });
+    assert.ok(!decodeURIComponent(body.link).includes("pedido"));
+    assert.deepEqual((await enter(codeIn(body.link))).body.place, place);
+    assert.equal((await enter(codeIn((await link()).body.link))).body.place, undefined);
+    for (const wrong of [{ ...place, line: 0 }, { ...place, line: "5; x" }, { path: "/a", line: 1 }]) assert.equal((await link(cookie, { machineId, folder: "/", place: wrong })).status, 400, JSON.stringify(wrong));
+  });
+
   test("um código sem chave, inventado ou de quem já saiu não entra", async () => {
     await unlock();
     assert.equal((await enter(codeIn((await link()).body.link), "x")).status, 400);

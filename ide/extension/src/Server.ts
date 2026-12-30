@@ -4,6 +4,7 @@ import type { IssueInfo, IssueStatus, MachineInfo, PanelApp, TERMINAL_LOCKED } f
 import { groupApps, projectOf, type Project } from "./apps.ts";
 import { Live, type Answer, type Request } from "./Live.ts";
 import { log } from "./log.ts";
+import { openInBrowser } from "./browser.ts";
 import type { PanelAccess } from "./PanelAccess.ts";
 
 /** Um erro que se repete avisa várias vezes por segundo, e a lista não precisa de tudo isso. */
@@ -113,8 +114,10 @@ export class Server implements vscode.Disposable {
     return access.ask<T>(method, route, body);
   }
 
-  async panelUrl(): Promise<string | undefined> {
-    return (await this.access())?.saved.panel;
+  /** Abre uma tela do painel no navegador. */
+  async openPanel(path: string): Promise<void> {
+    const access = await this.access();
+    if (access) await openInBrowser(access.saved.panel + path);
   }
 
   async setIssue(id: string, status: IssueStatus): Promise<void> {

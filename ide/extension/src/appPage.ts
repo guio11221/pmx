@@ -59,7 +59,7 @@ function head(key: string, machine: MachineInfo | undefined, app: PanelApp | und
     ...(isActive(app) ? [button("restart", "Reiniciar", "", wait), button("stop", "Parar", "", wait)] : [button("start", "Iniciar", "", ` class="primary"${wait}`)]),
     ...(isActive(app) && app.ports.length ? [button("site", "Abrir no navegador")] : []),
   ];
-  return `<div><h1>${escape(nameOf(key))} ${label && stateDot(kind, label)}</h1><p class="muted">${escape(place)}</p></div><div class="buttons">${buttons.join("")}${app ? button("log", "Ver o log") : ""}</div>`;
+  return `<div><h1>${escape(nameOf(key))} ${label && stateDot(kind, label)}</h1><p class="muted">${escape(place)}</p></div><div class="buttons">${buttons.join("")}${app ? button("log", "Ver o log") + button("panel", "Ver no painel") : ""}</div>`;
 }
 
 function stats(app: PanelApp, machine: MachineInfo, errors: number, online: boolean): string {

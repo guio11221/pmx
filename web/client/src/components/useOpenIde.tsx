@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { TERMINAL_LOCKED } from "@web/api.ts";
-import { ideDownload, IDE_RELEASES } from "@web/ide.ts";
+import { ideDownload, IDE_RELEASES, type IdePlace } from "@web/ide.ts";
 import { api } from "@/lib/api.ts";
 import { splitPath } from "@/lib/files.ts";
 import { usePanel } from "@/live/PanelContext.ts";
@@ -11,23 +11,25 @@ const GUIDE = "https://github.com/guio11221/pmx/blob/master/docs/guia/ide.md";
 /** O instalador para este computador, ou a ajuda, se não houver um. */
 const INSTALLER = ideDownload(/Windows/.test(navigator.userAgent) ? "win32-x64" : /Linux x86_64/.test(navigator.userAgent) ? "linux-x64" : "");
 
-interface Place {
+interface Target {
   machineId: string;
   folder: string;
+  /** Abre já neste ponto do código. */
+  place?: IdePlace;
 }
 
 /** Abre um projeto na IDE instalada neste computador. `view` precisa estar na tela. */
-export function useOpenIde(): { openIde: (place: Place) => void; view: ReactNode } {
+export function useOpenIde(): { openIde: (target: Target) => void; view: ReactNode } {
   const { fail } = usePanel();
-  const [locked, setLocked] = useState<Place>();
-  const [opening, setOpening] = useState<Place>();
+  const [locked, setLocked] = useState<Target>();
+  const [opening, setOpening] = useState<Target>();
 
-  const openIde = (place: Place) => {
-    api<{ link: string }>("POST", "/api/ide/link", place).then(({ link }) => {
-      setOpening(place);
+  const openIde = (target: Target) => {
+    api<{ link: string }>("POST", "/api/ide/link", target).then(({ link }) => {
+      setOpening(target);
       // O navegador entrega o link à IDE, e a página continua aberta.
       location.assign(link);
-    }, (e: Error) => (e.message === TERMINAL_LOCKED ? setLocked(place) : fail(e.message)));
+    }, (e: Error) => (e.message === TERMINAL_LOCKED ? setLocked(target) : fail(e.message)));
   };
   const view = (
     <>

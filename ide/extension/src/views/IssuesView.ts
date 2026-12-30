@@ -6,6 +6,7 @@ import { ownPlace } from "../codePlaces.ts";
 import { describeIssue, issueText } from "../issues.ts";
 import type { Server } from "../Server.ts";
 import { dateTime } from "../shared/format.ts";
+import { issuePath } from "../shared/paths.ts";
 import { orTell, Tree, type Row } from "./Tree.ts";
 
 interface IssueRow extends Row {
@@ -40,6 +41,7 @@ export class IssuesView extends Tree<IssueRow> implements vscode.TextDocumentCon
       contextValue: "issue",
       tooltip: `${issue.title}\n${describeIssue(issue, this.server.cwdOf(issue.key))}\nÚltima vez: ${dateTime(issue.lastSeenAt)}`,
       click: "pmx.issueOpen",
+      inPanel: issuePath(issue.id),
     }));
   }
 

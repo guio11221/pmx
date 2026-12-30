@@ -1,11 +1,13 @@
 import * as vscode from "vscode";
 import type { LinkCommit, LinkRepo } from "../../../../src/shared/link.ts";
 import type { AppControls } from "../AppControls.ts";
+import { projectOf } from "../apps.ts";
 import { uriOf } from "../CodeLinks.ts";
 import type { RepoSync } from "../RepoSync.ts";
 import type { Server } from "../Server.ts";
 import { isActive } from "../shared/appStatus.ts";
 import { ago, plural } from "../shared/format.ts";
+import { projectPath } from "../shared/paths.ts";
 import { canUndo, describeRepo, releaseOf, siteOf, stateOf, type RepoState } from "../shared/repos.ts";
 import { orTell, SPIN, Tree, type Row } from "./Tree.ts";
 
@@ -85,14 +87,16 @@ export class ProjectView extends Tree<ProjectRow> {
       contextValue: `repo${state === "syncing" ? "-busy" : canUndo(repo) ? "-undo" : ""}`,
       tooltip: [repo.url, root, describeRepo(repo, release), repo.checkedAt && `Conferido ${ago(repo.checkedAt)}`].filter(Boolean).join("\n"),
       click: "pmx.sync",
+      inPanel: projectPath(this.server.machine!.id, projectOf(repo.apps[0]!)),
       rows: [...commitRows(`Novos no ${siteOf(repo)}`, incoming, behind, root), ...commitRows("Só neste servidor", outgoing, ahead, root)],
     };
   }
 
   private envRows(): ProjectRow[] {
+    const { machine, project } = this.server;
     const top = vscode.workspace.workspaceFolders?.[0]?.uri;
     const place = (folder: string) => (top && folder.startsWith(`${top.path}/`) ? folder.slice(top.path.length + 1) : "");
-    const rows = this.envs.map(({ uri, name, folder }): ProjectRow => ({ id: `env:${uri.path}`, uri, label: name, description: place(folder), iconPath: new vscode.ThemeIcon("gear"), tooltip: uri.path, click: "pmx.openFile" }));
+    const rows = this.envs.map(({ uri, name, folder }): ProjectRow => ({ id: `env:${uri.path}`, uri, label: name, description: place(folder), iconPath: new vscode.ThemeIcon("gear"), tooltip: uri.path, click: "pmx.openFile", ...(machine && project && { contextValue: "env", inPanel: projectPath(machine.id, project.name, "env") }) }));
     if (rows.length || !top || !this.searched) return rows;
     const uri = vscode.Uri.joinPath(top, ".env");
     return [{ id: "env:new", uri, label: "Criar .env", iconPath: new vscode.ThemeIcon("add"), tooltip: "As variáveis de ambiente do projeto", click: "pmx.createEnv" }];

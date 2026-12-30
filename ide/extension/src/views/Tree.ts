@@ -16,6 +16,8 @@ export interface Row extends Omit<vscode.TreeItem, "label" | "id" | "command"> {
   label: string;
   /** Um comando com esta linha como argumento, ao clicar nela. */
   click?: string;
+  /** A tela do painel que mostra a mesma coisa. */
+  inPanel?: string;
   rows?: Row[];
   isOpen?: boolean;
 }
@@ -48,7 +50,7 @@ export abstract class Tree<R extends Row = Row> implements vscode.TreeDataProvid
   }
 
   getTreeItem(row: R): vscode.TreeItem {
-    const { label, click, rows, isOpen, ...rest } = row;
+    const { label, click, inPanel: _, rows, isOpen, ...rest } = row;
     const state = !rows?.length ? vscode.TreeItemCollapsibleState.None : isOpen ? vscode.TreeItemCollapsibleState.Expanded : vscode.TreeItemCollapsibleState.Collapsed;
     const item = Object.assign(new vscode.TreeItem(label, state), rest);
     if (typeof rest.description === "string") item.accessibilityInformation ??= { label: `${label}, ${rest.description}` };

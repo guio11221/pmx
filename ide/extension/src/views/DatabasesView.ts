@@ -3,6 +3,7 @@ import type { LinkDatabase } from "../../../../src/shared/link.ts";
 import type { Server } from "../Server.ts";
 import { backupState, describeJob, describeResult } from "../shared/databases.ts";
 import { bytes, dateTime } from "../shared/format.ts";
+import { databasePath } from "../shared/paths.ts";
 import { SPIN, Tree, type Row } from "./Tree.ts";
 
 interface DatabaseRow extends Row {
@@ -35,6 +36,7 @@ export class DatabasesView extends Tree<DatabaseRow> {
         label: name,
         description: job ? `${describeJob(job)}…` : (problem ?? (backups.length ? `backup ${state.text}` : state.text).toLowerCase()),
         iconPath: job ? SPIN : new vscode.ThemeIcon("database", new vscode.ThemeColor(COLORS[problem ? "bad" : state.kind])),
+        inPanel: databasePath(machine!.id, id),
         contextValue: job ? "database-busy" : "database",
         tooltip: [`${name} em ${host}:${port}`, problem, size !== undefined && `Tamanho: ${bytes(size)}`, `Usado por: ${apps.join(", ")}`, backups[0] && `Última cópia: ${dateTime(backups[0].at)}, ${bytes(backups[0].bytes)}`].filter(Boolean).join("\n"),
       };
