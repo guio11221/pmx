@@ -28,7 +28,7 @@ A primeira vez baixa cerca de 220 MB.
 
 ## Atualizar
 
-A IDE procura uma versão nova ao abrir e a cada 6 horas, baixa em segundo plano e pergunta se pode reiniciar. A troca leva um ou dois minutos. No Linux, o sistema pede a sua senha para instalar.
+A IDE procura uma versão nova ao abrir e a cada hora, baixa em segundo plano, com o andamento na barra de baixo, e pergunta se pode reiniciar. A troca leva um ou dois minutos. No Linux, o sistema pede a sua senha para instalar.
 
 Para procurar na hora, aperte `F1` e escolha **PMX: Procurar versão nova da IDE**. Para não procurar sozinha, mude `update.mode` nas configurações para `manual`.
 
