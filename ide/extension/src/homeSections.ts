@@ -32,3 +32,11 @@ function row({ uri, name, folder, server, panel }: Recent): string {
   const place = [server ?? "Neste computador", folder, panel && "o acesso terminou, então abre pelo painel"].filter(Boolean).join(" · ");
   return `<li><div>${button("open", name, uri, ' class="link"')}<p class="muted">${escape(place)}</p></div>${button("forget", "Tirar da lista", uri, ` aria-label="${escape(`Tirar da lista: ${name}`)}"`)}</li>`;
 }
+
+/**
+ * Se a única aba é o "Bem-vindo" da base. Em um perfil novo, ela pode abri-lo antes de ler da extensão que não deve.
+ * O VS Code não diz que aba é essa: ela só vem sem conteúdo conhecido, e ainda não fixada.
+ */
+export function isWelcome(tabs: ReadonlyArray<{ input: unknown; isPreview: boolean }>): boolean {
+  return tabs.length === 1 && tabs[0]!.input === undefined && tabs[0]!.isPreview;
+}

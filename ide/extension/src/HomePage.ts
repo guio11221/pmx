@@ -1,7 +1,7 @@
 import * as vscode from "vscode";
 import type { Accesses } from "./Accesses.ts";
 import { openInBrowser } from "./browser.ts";
-import { homeSections, type Look } from "./homeSections.ts";
+import { homeSections, isWelcome, type Look } from "./homeSections.ts";
 import { log } from "./log.ts";
 import type { Click } from "./page.ts";
 import { readRecent, type Recent, type RecentEntry } from "./recent.ts";
@@ -39,8 +39,11 @@ export class HomePage implements vscode.Disposable, vscode.WebviewPanelSerialize
   /** Só em uma janela vazia, e se a pessoa não escolheu nas configurações como a IDE começa. */
   showIfEmpty(): void {
     const chosen = vscode.workspace.getConfiguration("workbench").inspect("startupEditor")?.globalValue;
-    const isBusy = vscode.workspace.workspaceFolders?.length || vscode.workspace.workspaceFile || vscode.env.remoteName || vscode.window.tabGroups.all.some(({ tabs }) => tabs.length);
-    if (!isBusy && chosen === undefined) this.show();
+    const tabs = vscode.window.tabGroups.all.flatMap((group) => group.tabs);
+    const isBusy = vscode.workspace.workspaceFolders?.length || vscode.workspace.workspaceFile || vscode.env.remoteName || (tabs.length && !isWelcome(tabs));
+    if (isBusy || chosen !== undefined) return;
+    this.show();
+    if (tabs.length) void vscode.window.tabGroups.close(tabs, true);
   }
 
   show(): void {
