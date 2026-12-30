@@ -1,5 +1,6 @@
 import * as vscode from "vscode";
 import type { Accesses } from "./Accesses.ts";
+import { openInBrowser } from "./browser.ts";
 import { homeSections, type Look } from "./homeSections.ts";
 import { log } from "./log.ts";
 import type { Click } from "./page.ts";
@@ -95,17 +96,17 @@ export class HomePage implements vscode.Disposable, vscode.WebviewPanelSerialize
     const recent = this.recent.find(({ uri }) => uri === value);
     switch (act) {
       case "ready": return this.refresh();
-      case "panel": return void (await vscode.env.openExternal(vscode.Uri.parse(value)));
+      case "panel": return openInBrowser(value);
       case "folder": return vscode.commands.executeCommand("workbench.action.files.openFolder");
       case "open":
-        if (recent?.panel) return void (await vscode.env.openExternal(vscode.Uri.parse(recent.panel)));
+        if (recent?.panel) return openInBrowser(recent.panel);
         return recent && vscode.commands.executeCommand("vscode.openFolder", vscode.Uri.parse(recent.uri), { forceReuseWindow: true });
       case "forget":
         if (recent) await vscode.commands.executeCommand("vscode.removeFromRecentlyOpened", vscode.Uri.parse(recent.uri));
         return this.refresh();
       case "look": return chooseLook(value as Look);
       case "themes": return vscode.commands.executeCommand("workbench.action.selectTheme");
-      case "guide": return void (await vscode.env.openExternal(vscode.Uri.parse(GUIDE)));
+      case "guide": return openInBrowser(GUIDE);
       case "commands": return vscode.commands.executeCommand("workbench.action.showCommands");
     }
   }

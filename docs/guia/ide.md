@@ -47,6 +47,10 @@ Cada projeto abre em uma janela. Clicar de novo no mesmo projeto volta à janela
 
 O botão pede as mesmas coisas que os [arquivos no painel](painel-web.md#arquivos): `pmx link --terminal` no servidor e acesso completo na equipe.
 
+### Direto na linha de um erro
+
+No painel, um [problema](painel-web.md#problemas) ou uma linha de log que cita o código do projeto também tem **Abrir na IDE**. A IDE abre o projeto já nessa linha ou, se ele estiver aberto, vai até ela. Se o arquivo foi compilado e o mapa está ao lado, abre o original.
+
 ### Voltar a um projeto
 
 Sem projeto aberto, a IDE começa em uma página com os **projetos recentes**. Clique em um para abri-lo, sem passar pelo painel. Se o acesso àquele servidor já terminou, o clique leva ao projeto no painel, para você clicar em **Abrir na IDE** de novo.
@@ -74,6 +78,8 @@ O ícone do PMX, na barra da esquerda, reúne o que o painel sabe do projeto da 
 | **Servidor** | CPU, memória e disco. Ficam em amarelo a partir de 80% e em vermelho a partir de 90% |
 
 A lista de bancos só aparece se os apps usarem algum. Se a pasta aberta não é de um projeto do PMX, elas mostram o servidor inteiro.
+
+Para ver a mesma coisa no navegador, clique com o botão direito em um item e escolha **Ver no painel**. O globo, no alto da lista de apps, abre o projeto da janela.
 
 ### Sincronizar
 

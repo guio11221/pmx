@@ -80,6 +80,8 @@ A [IDE](../guia/ide.md) fica em `ide` e tem as próprias dependências. Nessa pa
 | `ide/extension/src/HomePage.ts`, `homeSections.ts` e `recent.ts` | A página inicial, com os projetos recentes |
 | `ide/extension/src/webview.ts`, `page.ts` e `media` | O que as duas páginas têm em comum. A extensão as desenha, e a página só troca o que mudou |
 | `ide/extension/src/StatusBar.ts` | A barra de baixo |
+| `ide/extension/src/Arrivals.ts` | Passar o ponto do código que veio com o link para a janela do projeto |
+| `ide/extension/src/browser.ts` | Abrir o painel no navegador. O `openExternal` do VS Code procuraria um `localhost` no servidor |
 | `ide/extension/src/ProjectSwitch.ts` e `projects.ts` | Trocar de projeto |
 | `ide/extension/src/Accesses.ts` | Os acessos guardados, um por servidor |
 | `ide/extension/src/AppControls.ts` | Iniciar, parar, reiniciar e abrir o log e o site de um app |

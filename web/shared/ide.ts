@@ -9,6 +9,16 @@ export interface IdeAccess {
   machineId: string;
   machineName: string;
   folder: string;
+  place?: IdePlace;
+}
+
+/** Um ponto do código a mostrar ao abrir. */
+export interface IdePlace {
+  path: string;
+  line: number;
+  column?: number;
+  /** O app de onde veio, como "loja/api". */
+  key: string;
 }
 
 /** O endereço que chama a IDE instalada. O VS Code entrega o link à extensão que está no lugar do site: "pmx.ide". */

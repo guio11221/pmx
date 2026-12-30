@@ -1,6 +1,7 @@
 import * as vscode from "vscode";
 import type { Server } from "../Server.ts";
 import { duration, gigabytes, percent } from "../shared/format.ts";
+import { serverPath } from "../shared/paths.ts";
 import { Tree, type Row } from "./Tree.ts";
 
 /** A partir daqui o número merece atenção, e depois preocupa. */
@@ -17,15 +18,16 @@ export class ServerView extends Tree {
   }
 
   protected rows(): Row[] {
-    const { system, version } = this.server.machine ?? {};
+    const { id = "", system, version } = this.server.machine ?? {};
     if (!system) return [];
     const { cpuPercent, cpuModel, cores, memoryBytes, totalMemoryBytes, disks = [], uptimeMs, os, node } = system;
-    return [
+    const rows: Row[] = [
       use("cpu", "CPU", "chip", cpuPercent, `${cores} núcleos`, cpuModel),
       use("memory", "Memória", "circuit-board", share(memoryBytes, totalMemoryBytes), `${gigabytes(memoryBytes)} de ${gigabytes(totalMemoryBytes)}`),
       ...disks.map((disk) => use(`disk:${disk.name}`, disks.length > 1 ? `Disco ${disk.name}` : "Disco", "database", share(disk.usedBytes, disk.totalBytes), `${gigabytes(disk.totalBytes - disk.usedBytes)} livres`)),
       { id: "uptime", label: "Ligado há", description: duration(uptimeMs), iconPath: new vscode.ThemeIcon("clock"), tooltip: [os, `Node.js ${node}`, version && `PMX ${version}`].filter(Boolean).join("\n") },
     ];
+    return rows.map((row) => ({ ...row, contextValue: "server", inPanel: serverPath(id) }));
   }
 
   protected override decorate(): void {

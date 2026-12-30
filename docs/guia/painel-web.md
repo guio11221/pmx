@@ -441,7 +441,7 @@ Só contam os erros que aparecerem depois de conectar, porque as linhas antigas 
 
 ### Do erro à linha do código
 
-**Abrir no código**, em um problema ou em uma linha do log aberta, leva ao editor na linha em que o erro aconteceu. Ele escolhe o primeiro ponto que é do seu projeto, e não o de uma biblioteca. Na pilha, cada arquivo com linha também é um link.
+**Abrir no código**, em um problema ou em uma linha do log aberta, leva ao editor na linha em que o erro aconteceu. Ele escolhe o primeiro ponto que é do seu projeto, e não o de uma biblioteca. Na pilha, cada arquivo com linha também é um link. **Abrir na IDE**, ao lado, abre essa mesma linha na [PMX IDE](ide.md#direto-na-linha-de-um-erro).
 
 - **TypeScript e outros compilados**: se o compilador deixou o mapa (`.map`) ao lado do arquivo e o original está no servidor, abre o original. Sem isso, abre o arquivo compilado. No `tsc`, o mapa se liga com `"sourceMap": true`.
 - **Reconhece** as pilhas do Node.js, Python, PHP e .NET, e caminhos como `src/pedido.ts:12`. O Java só escreve o nome do arquivo, sem a pasta, então não vira link.

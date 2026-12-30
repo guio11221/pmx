@@ -4,6 +4,7 @@ import { BUSY, type AppControls } from "../AppControls.ts";
 import { describeApp, nameOf, type Project } from "../apps.ts";
 import type { Server } from "../Server.ts";
 import { isActive, statusOf } from "../shared/appStatus.ts";
+import { appPath, projectPath } from "../shared/paths.ts";
 import { iconOf, SPIN, Tree, type Row } from "./Tree.ts";
 
 interface AppRow extends Row {
@@ -42,7 +43,7 @@ export class AppsView extends Tree<AppRow> {
 
   private projectRow({ name, apps, isOpen }: Project, isOnly: boolean): AppRow {
     const running = apps.filter((app) => !app.off && app.status === "online").length;
-    return { id: `project:${name}`, label: name, description: `${running} de ${apps.length} rodando`, contextValue: "project", isOpen: isOpen || isOnly, rows: apps.map((app) => this.appRow(app)) };
+    return { id: `project:${name}`, label: name, description: `${running} de ${apps.length} rodando`, contextValue: "project", inPanel: projectPath(this.server.machine!.id, name), isOpen: isOpen || isOnly, rows: apps.map((app) => this.appRow(app)) };
   }
 
   private appRow(app: PanelApp): AppRow {
@@ -58,6 +59,7 @@ export class AppsView extends Tree<AppRow> {
       contextValue: busy || app.off ? "app-waiting" : isActive(app) ? (app.ports.length ? "app-active-site" : "app-active") : "app-idle",
       tooltip: [`${key}: ${label}`, app.error, app.command, app.cwd].filter(Boolean).join("\n"),
       click: "pmx.app",
+      inPanel: appPath(this.server.machine!.id, key),
     };
   }
 }

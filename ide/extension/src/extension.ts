@@ -1,5 +1,7 @@
 import * as vscode from "vscode";
 import { Accesses } from "./Accesses.ts";
+import { leavePlace, openArrivals } from "./Arrivals.ts";
+import { openInBrowser } from "./browser.ts";
 import { HomePage } from "./HomePage.ts";
 import { authorityOf, isUnsafe, parseLink, toUriPath } from "./link.ts";
 import { log } from "./log.ts";
@@ -29,7 +31,10 @@ export function activate(context: vscode.ExtensionContext): void {
       if (!own) throw new Error(ENDED);
       await askPassword(own);
     };
-    if (!server) context.subscriptions.push(...openWorkbench((server = new Server({ access, unlock, authority })), context.extensionUri));
+    if (!server) {
+      server = new Server({ access, unlock, authority });
+      context.subscriptions.push(...openWorkbench(server, context.extensionUri), ...openArrivals(context.secrets, server));
+    }
     server.connect();
     // A base sabe levar uma porta do servidor até este computador, mas só mostra a aba se a extensão pedir.
     void vscode.commands.executeCommand("setContext", "forwardedPortsViewEnabled", true);
@@ -41,7 +46,7 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand("pmx.switchProject", () => server && switchProject(server, accesses).catch((e: Error) => tellFailure(e))),
     vscode.commands.registerCommand("pmx.connectionLog", () => log.show()),
     // Um link novo trouxe outro acesso.
-    context.secrets.onDidChange(() => server?.connect()),
+    context.secrets.onDidChange(({ key }) => key === server?.authority && server.connect()),
     vscode.window.registerUriHandler({ handleUri: (uri) => openLink(uri, context, accesses).catch((e: Error) => tellFailure(e)) }),
     vscode.workspace.registerRemoteAuthorityResolver("pmx", {
       resolve: async (authority, { resolveAttempt }) => {
@@ -78,11 +83,14 @@ async function openLink(uri: vscode.Uri, context: vscode.ExtensionContext, acces
     if (!(await askTrust(link.panel))) return log.info("A conexão não foi aceita.");
     await context.globalState.update(TRUSTED, [...trusted, link.panel]);
   }
-  const { access, folder } = await PanelAccess.open(link.panel, link.code, accesses.agent);
+  const { access, folder, place } = await PanelAccess.open(link.panel, link.code, accesses.agent);
   const authority = authorityOf(link.panel, access.saved.machineId);
   log.info(`O painel deu acesso a ${access.saved.machineName}.`);
-  await accesses.replace(authority, access);
+  // Trocar o acesso de uma janela aberta derrubaria a conexão dela por alguns segundos.
+  if (await (await accesses.get(authority))?.serves(access.userEmail)) await access.close();
+  else await accesses.replace(authority, access);
   const target = vscode.Uri.from({ scheme: "vscode-remote", authority, path: toUriPath(folder) });
+  if (place) await leavePlace(context.secrets, target, place);
   // Uma janela vazia vira a do projeto. Com o projeto já aberto, o VS Code só vai até a janela dele.
   const isEmpty = !vscode.workspace.workspaceFolders?.length && !vscode.window.tabGroups.all.some(({ tabs }) => tabs.some(({ isDirty }) => isDirty));
   log.info(`Abrindo ${folder} ${isEmpty ? "nesta janela" : "em outra janela"}.`);
@@ -152,7 +160,7 @@ async function tellEnded(panel: string): Promise<void> {
   isTelling = true;
   const answer = await vscode.window.showErrorMessage(ENDED, "Abrir o painel");
   isTelling = false;
-  if (answer) await vscode.env.openExternal(vscode.Uri.parse(panel));
+  if (answer) await openInBrowser(panel);
 }
 
 /** Uma conexão com o servidor, como o VS Code a espera. */

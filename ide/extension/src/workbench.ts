@@ -4,12 +4,14 @@ import { AppPages } from "./AppPages.ts";
 import { CrashNotices } from "./CrashNotices.ts";
 import { RepoSync } from "./RepoSync.ts";
 import type { Server } from "./Server.ts";
+import { projectPath } from "./shared/paths.ts";
 import { StatusBar } from "./StatusBar.ts";
 import { AppsView } from "./views/AppsView.ts";
 import { DatabasesView } from "./views/DatabasesView.ts";
 import { IssuesView } from "./views/IssuesView.ts";
 import { ProjectView } from "./views/ProjectView.ts";
 import { ServerView } from "./views/ServerView.ts";
+import type { Row } from "./views/Tree.ts";
 
 /** Tudo o que a janela mostra sobre o servidor dela. */
 export function openWorkbench(server: Server, extension: vscode.Uri): vscode.Disposable[] {
@@ -35,9 +37,7 @@ export function openWorkbench(server: Server, extension: vscode.Uri): vscode.Dis
     new AppPages(server, controls, issues, extension),
     new CrashNotices(server, controls),
     new StatusBar(server),
-    vscode.commands.registerCommand("pmx.panel", async () => {
-      const panel = await server.panelUrl();
-      if (panel) await vscode.env.openExternal(vscode.Uri.parse(panel));
-    }),
+    vscode.commands.registerCommand("pmx.panel", () => server.openPanel(server.machine && server.project ? projectPath(server.machine.id, server.project.name) : "/")),
+    vscode.commands.registerCommand("pmx.inPanel", (row?: Row) => row?.inPanel && server.openPanel(row.inPanel)),
   ];
 }

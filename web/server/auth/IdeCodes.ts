@@ -1,3 +1,4 @@
+import type { IdePlace } from "../../shared/ide.ts";
 import { hashSecret, randomSecret } from "./secrets.ts";
 
 /** Só o tempo de o navegador chamar a IDE. */
@@ -10,6 +11,7 @@ export interface IdeTarget {
   sessionId: string;
   machineId: string;
   folder: string;
+  place?: IdePlace;
 }
 
 /** Os códigos dos links que abrem a IDE. Cada um serve uma vez. Ficam na memória: se o painel reiniciar, basta clicar de novo. */

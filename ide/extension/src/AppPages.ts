@@ -4,6 +4,7 @@ import { BUSY } from "./AppControls.ts";
 import { appSections } from "./appPage.ts";
 import type { Click } from "./page.ts";
 import type { Server } from "./Server.ts";
+import { appPath } from "./shared/paths.ts";
 import type { IssuesView } from "./views/IssuesView.ts";
 import { iconOf, mediaOf, webviewHtml, webviewOptions } from "./webview.ts";
 
@@ -76,6 +77,7 @@ export class AppPages implements vscode.Disposable, vscode.WebviewPanelSerialize
       case "restart": return this.controls.run(act, [key]);
       case "log": return this.controls.openLog(key);
       case "site": return this.controls.openSite(key);
+      case "panel": return this.server.machine && this.server.openPanel(appPath(this.server.machine.id, key));
       case "issue": return issue && this.issues.open(issue);
       case "resolve": return issue && this.server.setIssue(issue.id, "resolved");
       case "run": return this.runAction(key, value);
