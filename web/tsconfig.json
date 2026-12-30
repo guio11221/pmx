@@ -1,5 +1,5 @@
 {
   "extends": "../tsconfig.json",
   "compilerOptions": { "types": ["node"] },
-  "include": ["server", "shared", "test", "prisma.config.ts", "vite.config.ts"]
+  "include": ["server", "shared", "test", "prisma.config.ts", "vite.config.ts", "vite.ide.config.ts"]
 }

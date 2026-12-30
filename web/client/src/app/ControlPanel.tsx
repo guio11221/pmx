@@ -2,10 +2,10 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNod
 import type { LinkAction } from "@pmx/link.ts";
 import { TERMINAL_LOCKED, type IssueInfo, type LogTarget, type MachineInfo, type PageMessage, type UserInfo } from "@web/api.ts";
 import { Dialog } from "@/components/Dialog.tsx";
-import { Icon } from "@/components/Icon.tsx";
 import { PageHead } from "@/components/PageHead.tsx";
 import { Empty, Panel } from "@/components/Panel.tsx";
 import { UnlockDialog } from "@/components/UnlockDialog.tsx";
+import { useNotices } from "@/components/useNotices.tsx";
 import { hasWholeServer } from "@/lib/access.ts";
 import { api } from "@/lib/api.ts";
 import { statusOf } from "@/lib/appStatus.ts";
@@ -19,7 +19,7 @@ import { plural, splitKey } from "@/lib/format.ts";
 import { isInProject, placedApps, targetId, targetOf } from "@/lib/target.ts";
 import { useApi } from "@/lib/useApi.ts";
 import { useMedia } from "@/lib/useMedia.ts";
-import { LOCKED, PanelContext, type InspectorTab, type PanelState, type Question } from "@/live/PanelContext.ts";
+import { LOCKED, PanelContext, type InspectorTab, type PanelState } from "@/live/PanelContext.ts";
 import { useLive } from "@/live/useLive.ts";
 import { AccountPage } from "@/pages/account/AccountPage.tsx";
 import { AlertsPage } from "@/pages/alerts/AlertsPage.tsx";
@@ -52,8 +52,6 @@ import { Topbar } from "./Topbar.tsx";
 const FilesPage = lazy(() => import("@/pages/files/FilesPage.tsx").then((m) => ({ default: m.FilesPage })));
 /** A página é lida do disco e já vem nova, mas o processo do painel só muda quando reinicia. */
 const OLD_PANEL = "O painel foi atualizado, mas ainda não reiniciou, e por isso não conhece este pedido. Reinicie o painel no servidor e recarregue esta página.";
-const FAILURE_MS = 8000;
-const NOTICE_MS = 3500;
 const DONE: Record<LinkAction, string> = { start: "Iniciado", stop: "Parado", restart: "Reiniciado" };
 const NO_ISSUES: IssueInfo[] = [];
 
@@ -64,13 +62,11 @@ export function ControlPanel({ user, onSignedOut }: { user: UserInfo; onSignedOu
   const route = useRoute();
   const wide = useMedia("(min-width: 861px)");
   const [overlay, setOverlay] = useState<Overlay>();
-  const [failure, setFailure] = useState("");
-  const [notice, setNotice] = useState("");
+  const { view: notices, confirm, notify, fail } = useNotices();
   const [activityVersion, setActivityVersion] = useState(0);
   const [inspected, setInspected] = useState<{ target: LogTarget; tab: InspectorTab }>();
   const [syncing, setSyncing] = useState<{ placed: PlacedRepo; branches: boolean }>();
   const [creating, setCreating] = useState<{ machineId?: string }>();
-  const [question, setQuestion] = useState<Question & { answer: (yes: boolean) => void }>();
   const appRoute = route.page === "app" ? route : undefined;
   const tab = "tab" in route ? route.tab : undefined;
   const place = route.page === "project" ? `${route.machineId} ${route.project}` : route.page === "server" || route.page === "databases" ? route.id : undefined;
@@ -104,16 +100,6 @@ export function ControlPanel({ user, onSignedOut }: { user: UserInfo; onSignedOu
 
   useEffect(() => terminals.connect(), [terminals]);
   useEffect(() => terminals.sync(machines ?? [], connected), [terminals, machines, connected]);
-  useEffect(() => {
-    if (!failure) return;
-    const timer = setTimeout(setFailure, FAILURE_MS, "");
-    return () => clearTimeout(timer);
-  }, [failure]);
-  useEffect(() => {
-    if (!notice) return;
-    const timer = setTimeout(setNotice, NOTICE_MS, "");
-    return () => clearTimeout(timer);
-  }, [notice]);
   useEffect(() => {
     setInspected(undefined);
     scrollTo(0, 0);
@@ -152,12 +138,12 @@ export function ControlPanel({ user, onSignedOut }: { user: UserInfo; onSignedOu
 
   const close = () => setOverlay(undefined);
   const changed = () => setActivityVersion((n) => n + 1);
-  const signOut = () => void api("POST", "/api/logout").then(() => { terminals.clear(); clearFiles(); onSignedOut(); }, (e: Error) => setFailure(e.message));
+  const signOut = () => void api("POST", "/api/logout").then(() => { terminals.clear(); clearFiles(); onSignedOut(); }, (e: Error) => fail(e.message));
   const state: PanelState = {
-    user, machines, issues, issuesVersion, activityVersion, busy, fail: setFailure, notify: setNotice,
+    user, machines, issues, issuesVersion, activityVersion, busy, fail, notify, confirm,
     run: (...request) => run(...request).finally(changed),
     manage: (...request) => manage(...request).finally(changed),
-    dismissRelease: (id) => void api("POST", `/api/releases/${id}/dismiss`).catch((e: Error) => setFailure(e.message)),
+    dismissRelease: (id) => void api("POST", `/api/releases/${id}/dismiss`).catch((e: Error) => fail(e.message)),
     askRepo: ({ machine, repo: { root } }, request) => repo(machine.id, root, request).then(({ errors, ...rest }) => ({ ...rest, errors: errors.map((e) => (e === "Pedido inválido." ? OLD_PANEL : e)) })).finally(changed),
     askFile,
     askDatabase,
@@ -172,15 +158,14 @@ export function ControlPanel({ user, onSignedOut }: { user: UserInfo; onSignedOu
     },
     openConnect: () => setOverlay("connect"),
     inspect: (target, tab = inspected?.tab ?? "summary") => setInspected({ target, tab }),
-    confirm: (asked) => new Promise((resolve) => setQuestion({ ...asked, answer: (yes) => { setQuestion(undefined); resolve(yes); } })),
     // Uma ação que deu certo não apaga a falha de outra, feita quase junto.
     act: (machineId, method, keys) => void act(machineId, method, keys).then((errors) => {
       changed();
-      if (errors.length) setFailure(errors.join("\n"));
-      else setNotice(`${DONE[method]}: ${keys.length === 1 ? splitKey(keys[0]!).name : plural(keys.length, "app", "apps")}`);
+      if (errors.length) fail(errors.join("\n"));
+      else notify(`${DONE[method]}: ${keys.length === 1 ? splitKey(keys[0]!).name : plural(keys.length, "app", "apps")}`);
     }),
   };
-  terminals.askPaste = (lines) => state.confirm({ title: `Colar ${lines.length} linhas?`, text: `Neste terminal, cada linha roda assim que é colada. A primeira é: ${lines[0]!.trim().slice(0, 120)}`, button: "Colar e rodar" });
+  terminals.askPaste = (lines) => confirm({ title: `Colar ${lines.length} linhas?`, text: `Neste terminal, cada linha roda assim que é colada. A primeira é: ${lines[0]!.trim().slice(0, 120)}`, button: "Colar e rodar" });
   return (
     <PanelContext value={state}>
       <div className={connected ? "shell" : "shell offline"} data-inspecting={inspected ? "" : undefined}>
@@ -194,25 +179,10 @@ export function ControlPanel({ user, onSignedOut }: { user: UserInfo; onSignedOu
           {docked && wide && !onTerminalPage && <TerminalDock center={terminals} onClose={() => setDocked(false)} />}
         </div>
         {inspected && <Inspector target={inspected.target} tab={inspected.tab} log={log} onClose={() => setInspected(undefined)} />}
-        {notice && !failure && <div className="toast good" role="status"><Icon name="check" /><p>{notice}</p></div>}
         {syncing && <SyncDialog opened={syncing.placed} branches={syncing.branches} onClose={() => setSyncing(undefined)} />}
         {creating && <NewProjectDialog machineId={creating.machineId} onClose={() => setCreating(undefined)} />}
-        {question && (
-          <Dialog title={question.title} onClose={() => question.answer(false)}>
-            <p className="question">{question.text}</p>
-            <div className="buttons dialog-buttons">
-              <button type="button" onClick={() => question.answer(false)}>Cancelar</button>
-              <button type="button" className="danger solid" onClick={() => question.answer(true)}>{question.button}</button>
-            </div>
-          </Dialog>
-        )}
         {unlock && <UnlockDialog onDone={unlock.done} />}
-        {failure && (
-          <div className="toast" role="alert">
-            <p>{failure}</p>
-            <button type="button" className="icon-button" aria-label="Fechar aviso" onClick={() => setFailure("")}><Icon name="close" /></button>
-          </div>
-        )}
+        {notices}
         {overlay === "search" && <CommandPalette onClose={close} />}
         {overlay === "connect" && <Dialog title="Conectar servidor" onClose={close}><ConnectSteps onDone={() => { close(); openPage("/servers"); }} /></Dialog>}
       </div>

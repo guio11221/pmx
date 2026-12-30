@@ -11,7 +11,7 @@ declare module "fastify" {
   }
 }
 
-const PUBLIC_ROUTES = new Set(["/api/session", "/api/setup", "/api/login", "/api/logout", "/api/enter", "/api/invite", "/api/invite/accept"]);
+const PUBLIC_ROUTES = new Set(["/api/session", "/api/setup", "/api/login", "/api/logout", "/api/enter", "/api/invite", "/api/invite/accept", "/api/ide/enter"]);
 const LOCAL_HOSTS = ["localhost", "127.0.0.1"];
 
 /** O que vale para todo pedido: cabeçalhos de proteção, origem, login e a chave da tela. */

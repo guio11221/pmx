@@ -11,6 +11,7 @@
     "setup": "prisma generate && prisma migrate deploy && vite build",
     "start": "node server/main.ts",
     "build": "npm run setup",
+    "build:ide": "vite build --config vite.ide.config.ts",
     "dev": "vite",
     "reset-access": "node server/resetAccess.ts",
     "db:generate": "prisma generate",

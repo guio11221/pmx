@@ -252,6 +252,6 @@ function refuseWeak(password: string, ...known: string[]): void {
   if (problem) throw new HttpError(400, problem);
 }
 
-function toInfo({ name, email, twoFactorSecret, ownerId }: User): UserInfo {
+export function toInfo({ name, email, twoFactorSecret, ownerId }: User): UserInfo {
   return { name, email, twoFactor: twoFactorSecret !== null, owner: ownerId === null };
 }

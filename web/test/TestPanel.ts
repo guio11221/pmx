@@ -18,7 +18,7 @@ const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256
 export const deviceKey = publicKey.export({ type: "spki", format: "der" }).toString("base64");
 export const signChallenge = (challenge: string, key = privateKey) => sign("sha256", Buffer.from(`pmx-enter:${challenge}`), { key, dsaEncoding: "ieee-p1363" }).toString("base64");
 /** Como na página: estas não pedem a chave da tela. */
-const OPEN_ROUTES = ["/api/session", "/api/enter", "/api/login", "/api/logout", "/api/setup", "/api/invite", "/api/invite/accept"];
+const OPEN_ROUTES = ["/api/session", "/api/enter", "/api/login", "/api/logout", "/api/setup", "/api/invite", "/api/invite/accept", "/api/ide/enter"];
 
 /** Um painel de verdade com um banco só dele, criado pelas migrações e apagado no fim. */
 export class TestPanel {

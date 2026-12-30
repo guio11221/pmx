@@ -42,6 +42,7 @@ html:has(.files-page[data-full]) { scrollbar-gutter: auto; overflow: hidden; }
 .files-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 460px) minmax(0, 1fr); align-items: center; gap: 12px; height: 40px; padding: 0 8px; border-bottom: 1px solid var(--rule); background: var(--canvas); }
 .head-project { display: flex; align-items: center; gap: 4px; min-width: 0; }
 .head-project .logo { height: 13px; }
+.files-head .ide-button { min-height: 28px; height: 28px; padding: 0 10px; font-size: 13px; }
 .head-project .menu { min-width: 0; margin: 0; }
 .menu-text { gap: 7px; max-width: 100%; min-height: 28px; padding: 0 8px; border-color: transparent; background: none; font-size: 13px; }
 .menu-text b { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
