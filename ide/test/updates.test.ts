@@ -35,8 +35,10 @@ test("versão: baixa uma vez, recusa um arquivo trocado e apaga os que já servi
   await assert.rejects(downloadInstaller(release(sha256), folder), /diferente do esperado/);
   assert.deepEqual(fs.readdirSync(path.join(folder, "0.2.0")), []);
   const good = release(createHash("sha256").update("instalador ").digest("hex"));
-  const file = await downloadInstaller(good, folder);
-  assert.equal(await downloadInstaller(good, folder), file);
+  const percents: number[] = [];
+  const file = await downloadInstaller(good, folder, (percent) => percents.push(percent));
+  assert.equal(percents.at(-1), 100);
+  assert.equal(await downloadInstaller(good, folder, () => assert.fail("baixou de novo")), file);
   assert.equal(asked, 2);
   cleanInstallers(folder, "0.1.0");
   assert.ok(fs.existsSync(file));

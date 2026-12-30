@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { Readable } from "node:stream";
+import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 
 export interface Release {
@@ -27,8 +27,8 @@ export function isNewer(version: string, current: string): boolean {
   return at >= 0 && a[at]! > (b[at] ?? 0);
 }
 
-/** Baixa o instalador e confere a soma. Um que já está inteiro na pasta serve. */
-export async function downloadInstaller({ version, file }: Release, folder: string): Promise<string> {
+/** Baixa o instalador e confere a soma. Um que já está inteiro na pasta serve, e então "onPercent" não é chamado. */
+export async function downloadInstaller({ version, file }: Release, folder: string, onPercent: (percent: number) => void = () => {}): Promise<string> {
   const target = path.join(folder, version, file.name);
   if (fs.existsSync(target) && (await sumOf(target)) === file.sha256) return target;
   // Cada janela tem o seu, e a última a terminar vence.
@@ -37,7 +37,7 @@ export async function downloadInstaller({ version, file }: Release, folder: stri
   try {
     const response = await fetch(file.url);
     if (!response.ok || !response.body) throw new Error(`O download respondeu com o erro ${response.status}.`);
-    await pipeline(Readable.from(response.body), fs.createWriteStream(work));
+    await pipeline(Readable.from(response.body), countPercent(Number(response.headers.get("content-length")), onPercent), fs.createWriteStream(work));
     if ((await sumOf(work)) !== file.sha256) throw new Error("O instalador veio diferente do esperado, então não foi usado.");
     fs.renameSync(work, target);
     return target;
@@ -50,6 +50,19 @@ export async function downloadInstaller({ version, file }: Release, folder: stri
 export function cleanInstallers(folder: string, current: string): void {
   if (!fs.existsSync(folder)) return;
   for (const version of fs.readdirSync(folder)) if (!isNewer(version, current)) fs.rmSync(path.join(folder, version), { recursive: true, force: true });
+}
+
+/** Avisa só quando o número muda. Sem o tamanho do arquivo, não há o que dizer. */
+function countPercent(total: number, onPercent: (percent: number) => void): Transform {
+  let [received, shown] = [0, -1];
+  return new Transform({
+    transform(chunk: Buffer, _, done) {
+      received += chunk.length;
+      const percent = Math.floor((received / total) * 100);
+      if (total && percent !== shown) onPercent((shown = percent));
+      done(null, chunk);
+    },
+  });
 }
 
 async function sumOf(file: string): Promise<string> {
