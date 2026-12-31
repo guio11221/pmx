@@ -130,7 +130,7 @@ Um terminal de verdade do servidor, no navegador: cores, Ctrl+C e programas de t
 pmx link --terminal
 ```
 
-Depois, abra a tela **Terminal**. O **⋯** de um servidor também abre um, e o de um app abre direto na pasta dele.
+Depois, abra a tela **Terminal** e escolha o servidor ou, para já começar na pasta certa, um projeto dele. O **⋯** de um servidor também abre um, e o de um app abre direto na pasta dele.
 
 O shell roda com o usuário que iniciou o PMX. Se foi o `root`, **quem abre o terminal pode fazer qualquer coisa no servidor**. Por isso:
 
@@ -141,15 +141,27 @@ O shell roda com o usuário que iniciou o PMX. Se foi o `root`, **quem abre o te
 
 Trocar de tela, recarregar a página ou reiniciar o painel não interrompe nada: o terminal volta como estava. Se ninguém voltar em 5 minutos, ele é encerrado. Reiniciar a conexão, com `pmx link --restart` ou `pmx kill`, também fecha os terminais. Para algo demorado, use o `tmux` ou o próprio PMX.
 
-Uma aba pode ter até quatro terminais lado a lado. Um ponto azul na aba diz que apareceu algo novo nela, e dois cliques mudam o nome.
+Com um terminal aberto, o **+** abre outro no mesmo servidor, e a seta ao lado dele deixa escolher onde.
+
+Uma aba pode ter até seis terminais, lado a lado ou um embaixo do outro. Arraste a borda entre eles para mudar o tamanho, ou dê dois cliques nela para deixar todos iguais. Para ver um só, amplie-o: os outros continuam rodando. No Linux, dividir abre na pasta em que você está.
+
+Cada servidor tem uma cor, que aparece na aba e na barra de baixo, para você não digitar no errado. Um ponto na aba diz que apareceu algo novo nela, e um sino, que um programa chamou. Dois cliques mudam o nome, e arrastar muda a ordem.
+
+O botão direito abre um menu com tudo o que dá para fazer, no terminal e nas abas. No Android, toque e segure. Com `Shift`, aparece o menu do navegador.
+
+Se você rolar para cima, o terminal não pula para o fim quando algo aparece: um botão avisa e leva até lá.
 
 O botão de terminal na barra do topo abre os mesmos terminais embaixo de qualquer tela. Arraste a borda para mudar a altura. Em **Arquivos**, o **⋯** de uma pasta abre um terminal nela, sem sair do que você está editando.
 
 | Para | Use |
 | --- | --- |
 | Mostrar ou esconder o terminal embaixo | `Ctrl` e a tecla à esquerda do `1` |
-| Dividir, na mesma pasta em que ele abriu | `Ctrl Shift D` |
-| Ir ao terminal do lado | `Ctrl Shift ←` ou `→` |
+| Abrir outro, escolhendo o servidor ou o projeto | `Ctrl Shift O` |
+| Dividir ao lado ou embaixo | `Ctrl Shift D` ou `Ctrl Shift E` |
+| Ir ao terminal vizinho | `Ctrl Shift` e uma seta |
+| Ampliar um, ou voltar | `Ctrl Shift Enter` |
+| Ir a uma aba | `Ctrl Shift 1` a `8`, e `9` para a última |
+| Mudar o tamanho da letra | `Ctrl +`, `Ctrl −` e `Ctrl 0`, ou `Ctrl` e a roda do mouse |
 | Buscar no que já apareceu | `Ctrl Shift F`, e `Enter` para o mais antigo |
 | Escolher um comando salvo | `Ctrl Shift S` |
 | Copiar e colar | `Ctrl C`, com texto selecionado, e `Ctrl V` |
@@ -159,7 +171,7 @@ Sem nada selecionado, `Ctrl C` interrompe o programa. Colar várias linhas em um
 
 Os comandos salvos ficam só no seu navegador, então não guarde senhas neles. Escolher um só o escreve: quem aperta `Enter` é você.
 
-No **⋯** do terminal também dá para copiar ou baixar tudo o que apareceu, limpar a tela e, com a aba dividida, digitar em todos ao mesmo tempo. No celular, uma fileira de teclas tem `Esc`, `Tab`, `Ctrl C`, `Ctrl D` e as setas.
+No **⋯** do terminal também dá para copiar ou baixar tudo o que apareceu, limpar a tela e, com a aba dividida, digitar em todos ao mesmo tempo. No celular, uma fileira de teclas tem `Esc`, `Tab`, as setas, colar e um `Ctrl` que vale para a próxima letra.
 
 A paleta, no topo do terminal ou no nome do tema embaixo, abre a **Aparência**. Cada escolha vale na hora, em todos os terminais, e fica guardada só neste navegador:
 
@@ -167,7 +179,7 @@ A paleta, no topo do terminal ou no nome do tema embaixo, abre a **Aparência**.
 - **Letra**: as de terminal que o seu computador tem, o tamanho e o espaço entre as linhas.
 - **Cursor**: barra, bloco ou linha, piscando ou não.
 
-A barra de baixo mostra a conexão, o usuário, a pasta (se o shell informar) e o tamanho em colunas e linhas. Um traço embaixo do usuário avisa que ele é o `root`.
+A barra de baixo mostra o servidor, o usuário, a pasta (se o shell informar), o uso de CPU e memória do servidor e o tamanho em colunas e linhas. O usuário fica em destaque quando é o `root`.
 
 São até 12 terminais por servidor.
 

@@ -4,6 +4,7 @@ import { SearchAddon } from "@xterm/addon-search";
 import { WebLinksAddon } from "@xterm/addon-web-links";
 import { Terminal, type ITerminalOptions } from "@xterm/xterm";
 import { copyText } from "@/lib/copy.ts";
+import type { Direction } from "@/lib/panes.ts";
 import { pastedLines } from "@/lib/terminal.ts";
 import { fontFamily, LINE_HEIGHT, mix, THEMES, type TerminalLook } from "@/lib/terminalLook.ts";
 
@@ -20,8 +21,22 @@ function optionsOf({ theme, font, fontSize, spacing, cursor, blink }: TerminalLo
   };
 }
 
-export type Shortcut = "find" | "split" | "previous" | "next" | "commands";
-const SHORTCUTS: Record<string, Shortcut> = { KeyF: "find", KeyD: "split", KeyS: "commands", ArrowLeft: "previous", ArrowRight: "next" };
+/** Com Ctrl e Shift. Um número é a posição de uma aba. */
+export type Shortcut = "find" | "split" | "split-down" | "zoom" | "commands" | "open" | Direction | FontStep | number;
+type FontStep = "bigger" | "smaller" | "usual";
+const SHORTCUTS: Record<string, Shortcut> = {
+  KeyF: "find", KeyD: "split", KeyE: "split-down", Enter: "zoom", KeyS: "commands", KeyO: "open", ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down",
+  ...Object.fromEntries(Array.from({ length: 9 }, (_, i) => [`Digit${i + 1}`, i + 1])),
+};
+/** Só com Ctrl, como no navegador, mas para a letra do terminal. */
+const FONT_KEYS: Record<string, FontStep> = { "=": "bigger", "+": "bigger", "-": "smaller", "0": "usual" };
+/** Quanto a roda do mouse precisa andar para mudar a letra. Um toque com dois dedos manda muitos passos pequenos. */
+const WHEEL_STEP = 60;
+
+export interface Point {
+  x: number;
+  y: number;
+}
 
 /** `current` conta do zero, e é -1 se há achados demais para numerar. */
 export interface FoundInfo {
@@ -35,6 +50,11 @@ export interface ScreenEvents {
   onTitle: (title: string) => void;
   onFocus: () => void;
   onShortcut: (shortcut: Shortcut) => void;
+  /** O botão direito, ou um toque demorado. */
+  onMenu: (at: Point) => void;
+  /** A pessoa subiu, ou voltou ao fim. */
+  onAway: (away: boolean) => void;
+  onBell: () => void;
   /** Várias linhas coladas em um shell que rodaria uma a uma. Devolve se pode. */
   onRiskyPaste: (lines: string[]) => Promise<boolean>;
   /** Desenhou esta quantidade. */
@@ -50,6 +70,7 @@ export class Screen {
   private readonly events: ScreenEvents;
   private styles: CSSStyleSheet[] = [];
   private replaying = false;
+  private wheel = 0;
   private look: TerminalLook;
 
   constructor(look: TerminalLook, events: ScreenEvents) {
@@ -64,6 +85,10 @@ export class Screen {
     this.terminal.loadAddon(new WebLinksAddon(openLink, { hover: () => this.hint(LINK_HINT), leave: () => this.hint("") }));
     this.element.addEventListener("focusin", events.onFocus);
     this.element.addEventListener("paste", (event) => this.onPaste(event), true);
+    this.element.addEventListener("contextmenu", (event) => this.onContextMenu(event), true);
+    this.element.addEventListener("wheel", (event) => this.onWheel(event), { capture: true, passive: false });
+    this.terminal.onRender(() => events.onAway(this.isAway()));
+    this.terminal.onBell(() => !this.replaying && events.onBell());
     // Ao mostrar de novo o que já passou, o emulador responderia a perguntas antigas, e isso cairia no shell como se fosse digitado.
     this.terminal.onData((data) => !this.replaying && events.onInput(data));
     this.terminal.onResize(({ cols, rows }) => events.onResize(cols, rows));
@@ -97,6 +122,31 @@ export class Screen {
     this.terminal.write(data, () => {
       if (reset) this.replaying = false;
       if (data) this.events.onRead(data.length);
+    });
+  }
+
+  /** Se há algo selecionado, para copiar. */
+  selection(): string {
+    return this.terminal.getSelection();
+  }
+
+  selectAll(): void {
+    this.terminal.selectAll();
+    this.terminal.focus();
+  }
+
+  toEnd(): void {
+    this.terminal.scrollToBottom();
+    this.terminal.focus();
+  }
+
+  /** Cola o que veio da área de transferência, perguntando antes se for rodar mais de um comando. */
+  pasteSafely(text: string): void {
+    const lines = this.riskyLines(text);
+    if (!lines.length) return this.paste(text);
+    void this.events.onRiskyPaste(lines).then((allowed) => {
+      if (allowed) this.paste(text);
+      else this.terminal.focus();
     });
   }
 
@@ -168,22 +218,53 @@ export class Screen {
   }
 
   /** Um shell que entende colagens espera o Enter. Os outros rodariam cada linha na hora. */
+  private riskyLines(text: string): string[] {
+    return this.terminal.modes.bracketedPasteMode ? [] : pastedLines(text);
+  }
+
   private onPaste(event: ClipboardEvent): void {
     const text = event.clipboardData?.getData("text/plain") ?? "";
-    const lines = this.terminal.modes.bracketedPasteMode ? [] : pastedLines(text);
-    if (!lines.length) return;
+    if (!this.riskyLines(text).length) return;
     event.preventDefault();
     event.stopPropagation();
-    void this.events.onRiskyPaste(lines).then((allowed) => {
-      if (allowed) this.paste(text);
-      else this.terminal.focus();
-    });
+    this.pasteSafely(text);
+  }
+
+  /** Com Shift, aparece o menu do navegador. Um programa que usa o mouse, como o htop, recebe o clique. */
+  private onContextMenu(event: MouseEvent): void {
+    if (event.shiftKey) return;
+    event.preventDefault();
+    if (this.terminal.modes.mouseTrackingMode !== "none") return;
+    event.stopPropagation();
+    this.events.onMenu({ x: event.clientX, y: event.clientY });
+  }
+
+  private onWheel(event: WheelEvent): void {
+    if (!event.ctrlKey) return;
+    event.preventDefault();
+    event.stopPropagation();
+    this.wheel += event.deltaY;
+    if (Math.abs(this.wheel) < WHEEL_STEP) return;
+    this.events.onShortcut(this.wheel < 0 ? "bigger" : "smaller");
+    this.wheel = 0;
+  }
+
+  /** Programas de tela cheia não têm o que rolar. */
+  private isAway(): boolean {
+    const { type, viewportY, baseY } = this.terminal.buffer.active;
+    return type === "normal" && viewportY < baseY;
   }
 
   /** Copiar e colar ficam com o navegador. Sem nada selecionado, o Ctrl+C interrompe, como sempre. */
   private isForShell(event: KeyboardEvent): boolean {
     if (!(event.ctrlKey || event.metaKey) || event.altKey) return true;
     const key = event.key.toLowerCase();
+    const font = FONT_KEYS[key];
+    if (font && (!event.shiftKey || key === "+")) {
+      event.preventDefault();
+      if (event.type === "keydown") this.events.onShortcut(font);
+      return false;
+    }
     if (event.shiftKey) {
       const shortcut = SHORTCUTS[event.code];
       const copies = key === "c" && this.terminal.hasSelection();
@@ -191,7 +272,8 @@ export class Screen {
       event.preventDefault();
       if (event.type !== "keydown") return false;
       if (copies) void copyText(this.terminal.getSelection());
-      else this.events.onShortcut(shortcut!);
+      // Segurar a tecla abriria um terminal atrás do outro.
+      else if (!event.repeat) this.events.onShortcut(shortcut!);
       return false;
     }
     if (key === "v") return false;
