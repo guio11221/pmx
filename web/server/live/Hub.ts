@@ -521,7 +521,7 @@ export class Hub {
 
   /** Sem o PMX, só o painel sabe quais apps a máquina tem. Grava apenas quando a lista muda. */
   private rememberApps({ machine, apps }: Agent): void {
-    const lastApps = apps.map(({ id, key }) => ({ id, key }));
+    const lastApps = apps.map(toSaved);
     if (JSON.stringify(lastApps) === JSON.stringify(savedApps(machine))) return;
     machine.lastApps = lastApps;
     this.db.machine.updateMany({ where: { id: machine.id }, data: { lastApps } }).catch((e) => this.log.error(e));
@@ -671,12 +671,14 @@ function mergeEvents(old: AppEvent[], added: AppEvent[]): AppEvent[] {
   return [...byId.values()].sort((a, b) => a.at - b.at).slice(-RECENT_EVENTS);
 }
 
-/** Campo a campo: o Postgres não guarda a ordem das chaves de um JSON. */
-function savedApps({ lastApps }: Machine): Array<Pick<PanelApp, "id" | "key">> {
-  return (lastApps as unknown as Array<Pick<PanelApp, "id" | "key">>).map(({ id, key }) => ({ id, key }));
-}
+/** O que se lembra de um app com o PMX desligado. A pasta mantém os projetos na tela de arquivos. */
+type SavedApp = Pick<PanelApp, "id" | "key" | "cwd">;
 
-function offApp(app: Pick<PanelApp, "id" | "key">): PanelApp {
+/** Campo a campo: o Postgres não guarda a ordem das chaves de um JSON. */
+const toSaved = ({ id, key, cwd }: SavedApp) => ({ id, key, ...(cwd && { cwd }) });
+const savedApps = ({ lastApps }: Machine): SavedApp[] => (lastApps as unknown as SavedApp[]).map(toSaved);
+
+function offApp(app: SavedApp): PanelApp {
   return { ...app, off: true, status: "stopped", ports: [], cpuPercent: 0, memoryBytes: 0, restarts: 0, peakMemoryBytes: 0, processes: [], samples: [] };
 }
 

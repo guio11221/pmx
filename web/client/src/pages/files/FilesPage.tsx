@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Icon } from "@/components/Icon.tsx";
+import { OffNotice } from "@/components/OffNotice.tsx";
 import { PageHead } from "@/components/PageHead.tsx";
 import { Empty, Panel } from "@/components/Panel.tsx";
 import { splitPath, whyNoFiles } from "@/lib/files.ts";
@@ -18,6 +19,7 @@ export function FilesPage({ machineId, folder, file, at }: { machineId?: string;
   return (
     <>
       <PageHead title={machine ? machine.name : "Arquivos"} trail={machine && [{ label: "Arquivos", href: "/files" }]} note="Escolha um projeto para abrir" />
+      <OffNotice machines={(machine ? [machine] : machines).filter((m) => !whyNoFiles(m))} />
       {(machine ? [machine] : machines).map((m) => (
         <Panel key={m.id} title={m.name} flush>
           {whyNoFiles(m) ? <NoAccess machine={m} /> : (
