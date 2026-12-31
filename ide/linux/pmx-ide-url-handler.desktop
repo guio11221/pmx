@@ -1,9 +1,0 @@
-[Desktop Entry]
-Name=PMX IDE - Links do painel
-Exec=/usr/bin/pmx-ide --open-url %U
-Icon=pmx-ide
-Type=Application
-NoDisplay=true
-StartupNotify=true
-Categories=Development;
-MimeType=x-scheme-handler/pmx;

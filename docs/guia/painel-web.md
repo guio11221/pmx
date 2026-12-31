@@ -243,10 +243,6 @@ A lateral **Git** mostra os arquivos mudados. Clique em um para compará-lo com 
 
 Precisa do PMX desta versão no servidor. Em um mais antigo, atualize e rode `pmx link --restart`, que não para os apps.
 
-### Abrir na IDE
-
-O botão **Abrir na IDE**, no projeto e nos arquivos, abre a pasta na [PMX IDE](ide.md), um programa do seu computador que já chega conectado ao servidor. Ele não usa SSH.
-
 ### Abrir no VS Code
 
 Em um projeto, o botão **Abrir no VS Code**, no topo, abre a mesma pasta no editor do seu computador, com as suas extensões. Também abre só o arquivo atual, na mesma linha. Funciona com o VS Code, o VS Code Insiders e o Cursor.
@@ -441,7 +437,7 @@ Só contam os erros que aparecerem depois de conectar, porque as linhas antigas 
 
 ### Do erro à linha do código
 
-**Abrir no código**, em um problema ou em uma linha do log aberta, leva ao editor na linha em que o erro aconteceu. Ele escolhe o primeiro ponto que é do seu projeto, e não o de uma biblioteca. Na pilha, cada arquivo com linha também é um link. **Abrir na IDE**, ao lado, abre essa mesma linha na [PMX IDE](ide.md#direto-na-linha-de-um-erro).
+**Abrir no código**, em um problema ou em uma linha do log aberta, leva ao editor na linha em que o erro aconteceu. Ele escolhe o primeiro ponto que é do seu projeto, e não o de uma biblioteca. Na pilha, cada arquivo com linha também é um link.
 
 - **TypeScript e outros compilados**: se o compilador deixou o mapa (`.map`) ao lado do arquivo e o original está no servidor, abre o original. Sem isso, abre o arquivo compilado. No `tsc`, o mapa se liga com `"sourceMap": true`.
 - **Reconhece** as pilhas do Node.js, Python, PHP e .NET, e caminhos como `src/pedido.ts:12`. O Java só escreve o nome do arquivo, sem a pasta, então não vira link.

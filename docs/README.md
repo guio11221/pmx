@@ -26,7 +26,6 @@ Versão atual: **[0.4.0](versoes/0.4.0.md)** · [Todas as versões](versoes/READ
 | [Monitoramento](guia/monitoramento.md) | Painel ao vivo, saúde, memória e histórico |
 | [Métricas e ações](guia/metricas-e-acoes.md) | O que acontece por dentro dos apps em Node.js, e botões para eles |
 | [Painel web](guia/painel-web.md) | Site com login para acompanhar um ou mais computadores |
-| [IDE](guia/ide.md) | Editar os arquivos do servidor em um programa do seu computador, aberto pelo painel |
 | [Logs](guia/logs.md) | Ver, filtrar e limpar a saída dos apps |
 | [Solução de problemas](guia/solucao-de-problemas.md) | O que fazer quando algo não funciona |
 

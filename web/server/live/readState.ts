@@ -469,8 +469,8 @@ export const readFolder = (value: unknown): string | undefined => (typeof value 
 
 export function readTerminal(value: unknown): LinkTerminal | undefined {
   if (typeof value !== "object" || value === null) return undefined;
-  const { enabled, user, files, projects, databases, logs, ide, editor } = value as Fields;
-  return { enabled: enabled === true, user: text(user), files: files === true, projects: projects === true, databases: databases === true, logs: logs === true, ide: ide === true, editor: editor === true };
+  const { enabled, user, files, projects, databases, logs, ide } = value as Fields;
+  return { enabled: enabled === true, user: text(user), files: files === true, projects: projects === true, databases: databases === true, logs: logs === true, ide: ide === true };
 }
 
 export function readKey(value: unknown): string | undefined {

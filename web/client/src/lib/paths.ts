@@ -1,6 +1,6 @@
 import { splitKey } from "./format.ts";
 
-/** Os endereços das telas do painel, que a IDE também abre. */
+/** Os endereços das telas do painel. */
 export const APP_PAGES = ["dashboard", "issues", "logs", "actions", "processes", "settings", "events"] as const;
 export const PROJECT_PAGES = ["dashboard", "logs", "env"] as const;
 export type AppPage = (typeof APP_PAGES)[number];
