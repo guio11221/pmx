@@ -14,11 +14,8 @@ import { Empty, Panel, Waiting } from "@/components/Panel.tsx";
 import { Segmented } from "@/components/Segmented.tsx";
 import { Stat } from "@/components/Stat.tsx";
 import { StatusLabel } from "@/components/Status.tsx";
-import { useOpenIde } from "@/components/useOpenIde.tsx";
 import { canDo } from "@/lib/access.ts";
 import { isActive } from "@/lib/appStatus.ts";
-import { whyNoFiles } from "@/lib/files.ts";
-import { projectAround } from "@/lib/projectRoot.ts";
 import { count, megabytes, percent, plural, splitKey } from "@/lib/format.ts";
 import { siteOf } from "@/lib/repos.ts";
 import { appPath, PROJECT_PAGES, databasePath, projectPath, serverPath, type ProjectPage as ProjectTab, openPage } from "@/lib/route.ts";
@@ -49,7 +46,6 @@ const DAYS: Record<keyof typeof RANGES, number> = { day: 1, week: 7 };
 /** Um projeto de um servidor: os apps dele e o que precisa de atenção. O de mesmo nome em outro servidor tem a própria página. */
 export function ProjectPage({ machine, project, tab, log, targets, opened }: { machine: MachineInfo; project: string; tab: ProjectTab; log: LogEntry[]; targets: LogTarget[]; opened?: string }): ReactNode {
   const { issues, issuesVersion, openSync } = usePanel();
-  const { openIde, view: ideView } = useOpenIde();
   const [removing, setRemoving] = useState(false);
   const { start, stop, restart } = useAppControls();
   const [sorting, setSorting] = useState<Sorting>();
@@ -84,12 +80,9 @@ export function ProjectPage({ machine, project, tab, log, targets, opened }: { m
   const select = (ids: string[], on: boolean) => setMarked((old) => new Set(on ? [...old, ...ids] : [...old].filter((id) => !ids.includes(id))));
   const operates = canDo(machine, "operate", project);
   const wholeServer = canDo(machine, "full");
-  const cwd = rows.find(({ app }) => app.cwd)?.app.cwd;
-  const folder = cwd && !whyNoFiles(machine) ? projectAround(machine, cwd) ?? cwd : undefined;
   const head = (
     <>
       <PageHead trail={[{ label: "Projetos", href: "/projects" }]} title={project} state={<StatusLabel kind={state.kind}>{state.label}</StatusLabel>} note={<>{plural(rows.length, "app", "apps")} no servidor <a href={serverPath(machine.id)}>{machine.name}</a></>}>
-        {folder && <button type="button" onClick={() => openIde({ machineId: machine.id, folder })}><Icon name="open-out" />Abrir na IDE</button>}
         {operates && running.length < rows.length && <button type="button" disabled={off} onClick={() => start(rows)}><Icon name="start" />Iniciar os parados</button>}
         {operates && running.length > 0 && <button type="button" onClick={() => restart(rows.filter((r) => isActive(r.app)))}><Icon name="restart" />Reiniciar</button>}
         {operates && running.length > 0 && <button type="button" onClick={() => stop(rows)}><Icon name="stop" />Parar</button>}
@@ -100,7 +93,6 @@ export function ProjectPage({ machine, project, tab, log, targets, opened }: { m
           wholeServer && { label: "Remover o projeto", icon: "trash" as const, danger: true, disabled: off, onSelect: () => setRemoving(true) },
         ]} />}
       </PageHead>
-      {ideView}
       {removing && <RemoveProjectDialog machine={machine} project={project} onClose={() => setRemoving(false)} />}
       <nav className="tabs" aria-label={`Telas de ${project}`}>
         {PROJECT_PAGES.filter((page) => page !== "env" || wholeServer).map((page) => <a key={page} href={projectPath(machine.id, project, page)} aria-current={tab === page ? "page" : undefined}>{TABS[page]}</a>)}

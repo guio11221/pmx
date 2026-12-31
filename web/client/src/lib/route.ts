@@ -1,9 +1,9 @@
 import { useSyncExternalStore } from "react";
 import type { LogTarget } from "@web/api.ts";
 import { splitKey } from "./format.ts";
-import { APP_PAGES, appPath, databasePath, filesPath, issuePath, PROJECT_PAGES, projectPath, serverPath, type AppPage, type ProjectPage } from "../../../../ide/extension/src/shared/paths.ts";
+import { APP_PAGES, appPath, databasePath, filesPath, issuePath, PROJECT_PAGES, projectPath, serverPath, type AppPage, type ProjectPage } from "./paths.ts";
 
-export * from "../../../../ide/extension/src/shared/paths.ts";
+export * from "./paths.ts";
 
 /** As telas do menu. Todas aparecem nele: não há tela que só se alcance por um link. */
 export const GLOBAL_PAGES = ["overview", "projects", "servers", "issues", "logs", "events", "terminal", "files", "databases", "alerts", "team", "account"] as const;

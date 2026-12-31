@@ -2,7 +2,6 @@ import os from "node:os";
 import { CLOSE_CODES, HEARTBEAT_MS, LINK_PROTOCOL, type AgentMessage, type AgentStatus, type LinkLogLine, type PanelMessage } from "../shared/link.ts";
 import type { Link } from "../storage/LinkStore.ts";
 import type { AppReporter } from "./AppReporter.ts";
-import { EditorServer } from "./editor/EditorServer.ts";
 import { Files } from "./files/Files.ts";
 import { Terminals } from "./terminal/Terminals.ts";
 
@@ -34,7 +33,6 @@ export class Agent {
   private readonly reporter: AppReporter;
   private readonly terminals: Terminals;
   private readonly files: Files;
-  private readonly editor: EditorServer;
   private socket: WebSocket | undefined;
   private retryMs = MIN_RETRY_MS;
   private live = false;
@@ -50,7 +48,6 @@ export class Agent {
     this.reporter = reporter;
     this.terminals = new Terminals(link.terminal === true, (message) => this.send(message));
     this.files = new Files(link.terminal === true, () => reporter.folders);
-    this.editor = new EditorServer(link.terminal === true, link.url);
     this.status = { url: link.url, state: "connecting" };
   }
 
@@ -117,16 +114,6 @@ export class Agent {
         return this.answer(message.id, result);
       }
       case "files": return this.answer(message.id, await this.files.answer(message.request));
-      case "editor-start":
-        return this.answer(message.id, await this.editor.prepare().then((info) => ({ errors: [], output: JSON.stringify(info) }), (e: Error) => ({ errors: [e.message] })));
-      case "editor-tunnel": {
-        try {
-          this.editor.open(message.secret);
-          return this.answer(message.id, { errors: [] });
-        } catch (e) {
-          return this.answer(message.id, { errors: [(e as Error).message] });
-        }
-      }
       case "terminal-open":
         return this.answer(message.id, await this.terminals.start(message).then(() => ({ errors: [] }), (e: Error) => ({ errors: [e.message] })));
       case "terminal-attach": {
@@ -149,7 +136,6 @@ export class Agent {
   close(): void {
     this.terminals.closeAll();
     this.files.close();
-    this.editor.close();
     this.reporter.databases.close();
   }
 

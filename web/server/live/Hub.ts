@@ -1,15 +1,14 @@
 import { randomUUID } from "node:crypto";
 import type { FastifyBaseLogger } from "fastify";
 import type { WebSocket } from "ws";
-import { CLOSE_CODES, HEARTBEAT_MS, LINK_PROTOCOL, type AgentMessage, type DatabaseRequest, type FileRequest, type LinkAction, type LinkApp, type LinkDatabase, type LinkEditor, type LinkIssue, type LinkManage, type LinkProject, type LinkRepo, type LinkSetup, type LinkSystem, type LinkTerminal, type PanelMessage, type ProjectRequest } from "../../../src/shared/link.ts";
+import { CLOSE_CODES, HEARTBEAT_MS, LINK_PROTOCOL, type AgentMessage, type DatabaseRequest, type FileRequest, type LinkAction, type LinkApp, type LinkDatabase, type LinkIssue, type LinkManage, type LinkProject, type LinkRepo, type LinkSetup, type LinkSystem, type LinkTerminal, type PanelMessage, type ProjectRequest } from "../../../src/shared/link.ts";
 import type { AppEvent, AppSettings } from "../../../src/shared/protocol.ts";
 import type { Level } from "../../shared/access.ts";
-import { MAX_LOGS, SERVER_OFFLINE, TERMINAL_LOCKED, type LiveMessage, type LogTarget, type MachineInfo, type OverLimit, type PageMessage, type PanelApp, type ReleaseInfo } from "../../shared/api.ts";
+import { MAX_LOGS, TERMINAL_LOCKED, type LiveMessage, type LogTarget, type MachineInfo, type OverLimit, type PageMessage, type PanelApp, type ReleaseInfo } from "../../shared/api.ts";
 import { hashSecret } from "../auth/secrets.ts";
 import type { OpenSession, Sessions } from "../auth/Sessions.ts";
 import { accessOf, can, NOT_ALLOWED, visible } from "../auth/Viewer.ts";
 import type { Database } from "../database.ts";
-import { HttpError } from "../http/HttpError.ts";
 import type { Machine } from "../generated/client.ts";
 import type { IssueStore } from "./IssueStore.ts";
 import type { LimitWatcher } from "./LimitWatcher.ts";
@@ -18,7 +17,6 @@ import { number, readApps, readDatabaseRequest, readDatabases, readEvents, readF
 import type { Recorder } from "./Recorder.ts";
 import type { ReleaseWatcher } from "./ReleaseWatcher.ts";
 import { Terminals } from "./Terminals.ts";
-import { Tunnels } from "./Tunnels.ts";
 import type { UptimeStore } from "./UptimeStore.ts";
 
 const HELLO_TIMEOUT_MS = 10_000;
@@ -80,7 +78,6 @@ export interface Stores {
 /** Liga as máquinas às páginas abertas: repassa a situação, os logs e as ações entre elas. */
 export class Hub {
   readonly terminals: Terminals;
-  readonly tunnels: Tunnels;
   /** Conexões de cada endereço que ainda não mostraram um token. */
   private readonly strangers = new Map<string, number>();
   private readonly db: Database;
@@ -107,7 +104,6 @@ export class Hub {
     this.limits = limits;
     this.releases = releases;
     this.log = log;
-    this.tunnels = new Tunnels(sessions);
     this.terminals = new Terminals({
       tell: (page, machineId, message) => {
         const agent = this.wholeServer(page, machineId);
@@ -193,29 +189,6 @@ export class Hub {
     this.recheck(page).catch((e) => this.log.error(e));
   }
 
-  /** Liga o servidor da PMX IDE na máquina, ou diz quanto falta para ele estar pronto. */
-  async startEditor(session: OpenSession, machineId: string): Promise<LinkEditor> {
-    const { errors: [error], output } = await this.askEditor(session, machineId, (id) => ({ type: "editor-start", id }));
-    if (error || !output) throw new HttpError(409, error || "A máquina não respondeu como esperado.");
-    return JSON.parse(output) as LinkEditor;
-  }
-
-  /** Uma conexão da PMX IDE com o servidor dela na máquina. */
-  addTunnel(socket: WebSocket, session: OpenSession, machineId: string): void {
-    if (!this.terminals.useSession(session.id)) return socket.close(4403);
-    this.tunnels.add(socket, session, machineId, (secret) => this.askEditor(session, machineId, (id) => ({ type: "editor-tunnel", id, secret })));
-  }
-
-  private async askEditor(session: OpenSession, machineId: string, message: (id: string) => PanelMessage): Promise<Result> {
-    const agent = this.wholeServer({ session }, machineId);
-    // Antes da primeira notícia, não se sabe o que o PMX de lá sabe fazer.
-    if (!agent?.repos) return failed(can(session.viewer, "full", machineId) ? SERVER_OFFLINE : NOT_ALLOWED);
-    if (!agent.terminal?.editor) return failed("O PMX deste servidor é de uma versão anterior. Na pasta dele, rode npm run build e pmx link --restart. Os apps não param.");
-    // O agente confere de novo: é ele quem manda no que pode acontecer lá.
-    if (!agent.terminal.enabled) return failed("O acesso não foi liberado neste servidor. Rode nele: pmx link --terminal");
-    return this.ask(agent, message);
-  }
-
   /** A lista de máquinas mudou: criada ou removida. */
   async refreshPages(userId: string): Promise<void> {
     await Promise.all([...this.pages].filter((p) => p.session.viewer.accountId === userId).map((p) => this.sendMachines(p)));
@@ -232,7 +205,7 @@ export class Hub {
 
   /** Fecha as páginas de quem saiu ou trocou a senha, e aplica nas abertas as permissões que mudaram. */
   async recheckSessions(): Promise<void> {
-    await Promise.all([this.tunnels.recheck(), ...[...this.pages].map((page) => this.recheck(page))]);
+    await Promise.all([...this.pages].map((page) => this.recheck(page)));
   }
 
   private async recheck(page: Page): Promise<void> {
@@ -259,7 +232,6 @@ export class Hub {
     this.closing = true;
     clearInterval(this.timer);
     this.notifier.close();
-    this.tunnels.closeAll();
     for (const { socket } of [...this.agents.values(), ...this.pages]) socket.close(1001);
   }
 
@@ -537,7 +509,6 @@ export class Hub {
     if (this.agents.get(id) !== agent) return; // Outra conexão já assumiu.
     this.agents.delete(id);
     this.terminals.machineGone(id);
-    this.tunnels.machineGone(id);
     this.uptime.disconnected(id);
     this.limits.forget(id);
     this.releases.forget(id);
@@ -624,8 +595,6 @@ export class Hub {
       peer.socket.ping();
     }
     this.updateWatches();
-    // Com a IDE aberta, a senha confirmada continua valendo. Ela não tem como contar cada tecla como uso.
-    for (const id of this.tunnels.inUse) this.terminals.unlock(id);
     await this.recheckSessions();
   }
 }

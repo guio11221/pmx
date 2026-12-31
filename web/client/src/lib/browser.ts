@@ -1,4 +1,4 @@
-const BROWSERS: Array<[RegExp, string]> = [[/^PMX IDE/, "PMX IDE"], [/Edg/, "Edge"], [/OPR\//, "Opera"], [/Firefox\//, "Firefox"], [/Chrome\//, "Chrome"], [/Safari\//, "Safari"]];
+const BROWSERS: Array<[RegExp, string]> = [[/Edg/, "Edge"], [/OPR\//, "Opera"], [/Firefox\//, "Firefox"], [/Chrome\//, "Chrome"], [/Safari\//, "Safari"]];
 const SYSTEMS: Array<[RegExp, string]> = [[/Windows/, "Windows"], [/Android/, "Android"], [/iPhone|iPad/, "iOS"], [/Mac OS/, "macOS"], [/Linux/, "Linux"]];
 
 /** Sem https fora deste computador, o que se digita passa aberto pela rede. */

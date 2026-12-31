@@ -22,7 +22,6 @@ import { alertRoutes } from "./routes/alerts.ts";
 import { authRoutes } from "./routes/auth.ts";
 import { historyRoutes } from "./routes/history.ts";
 import { hourRoutes } from "./routes/hours.ts";
-import { ideRoutes } from "./routes/ide.ts";
 import { issueRoutes } from "./routes/issues.ts";
 import { limitRoutes } from "./routes/limits.ts";
 import { machineRoutes } from "./routes/machines.ts";
@@ -60,7 +59,6 @@ export async function createServer(config: Config, logger: FastifyServerOptions[
   handleErrors(app);
 
   authRoutes(app, db, { sessions, keys, needsDeviceKey: canHaveDeviceKey(config) }, hub);
-  ideRoutes(app, db, { sessions, keys }, hub, config.publicUrl);
   machineRoutes(app, db, hub, { recorder, uptime, limits, notifier }, config.publicUrl);
   historyRoutes(app, db);
   hourRoutes(app, db);
@@ -72,7 +70,6 @@ export async function createServer(config: Config, logger: FastifyServerOptions[
   teamRoutes(app, db, hub, config.publicUrl);
   releaseRoutes(app, releases, hub);
   app.get("/agent", { websocket: true }, (socket, request) => hub.addAgent(socket, request.ip));
-  app.get("/agent/tunnel", { websocket: true }, (socket) => hub.tunnels.meet(socket));
   app.get("/live", { websocket: true }, (socket, request) => hub.addPage(socket, request.session!));
   if (fs.existsSync(PAGE_DIR)) await servePage(app);
   return app;
@@ -82,7 +79,7 @@ export async function createServer(config: Config, logger: FastifyServerOptions[
 async function servePage(app: FastifyInstance): Promise<void> {
   await app.register(fastifyStatic, { root: PAGE_DIR });
   app.setNotFoundHandler((request, reply) => {
-    const isScreen = request.method === "GET" && !/^\/(?:api|assets|pdf|agent|live|ide)(?:[/?]|$)/.test(request.url) && request.headers.accept?.includes("text/html");
+    const isScreen = request.method === "GET" && !/^\/(?:api|assets|pdf|agent|live)(?:[/?]|$)/.test(request.url) && request.headers.accept?.includes("text/html");
     if (!isScreen) return reply.status(404).send({ message: "Este endereço não existe." });
     return reply.header("Cache-Control", "no-cache").sendFile("index.html");
   });

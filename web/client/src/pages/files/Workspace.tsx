@@ -6,7 +6,6 @@ import { Field, Form } from "@/components/Form.tsx";
 import { Icon, type IconName } from "@/components/Icon.tsx";
 import { LogoMark } from "@/components/Logo.tsx";
 import { Menu, type MenuItem } from "@/components/Menu.tsx";
-import { useOpenIde } from "@/components/useOpenIde.tsx";
 import { isActive } from "@/lib/appStatus.ts";
 import { definitionsIn, marksOf } from "@/lib/codeSearch.ts";
 import { copyText } from "@/lib/copy.ts";
@@ -77,7 +76,6 @@ interface Props {
 export function Workspace({ machine, folder, file, at }: Props): ReactNode {
   const { askFile: ask, confirm, notify, fail, openTerminal, inspect } = usePanel();
   const { restart } = useAppControls();
-  const { openIde, view: ideView } = useOpenIde();
   const hasIde = machine.terminal?.ide === true;
   // Uma pasta já vista aparece na hora, e é conferida em seguida.
   const [lists, setLists] = useState<Record<string, FileList>>({});
@@ -397,7 +395,6 @@ export function Workspace({ machine, folder, file, at }: Props): ReactNode {
       ...apps.filter(({ app }) => !app.off && isActive(app)).map((placed): Choice => ({ label: `Reiniciar ${splitKey(placed.app.key).name}`, icon: "restart", onPick: () => restart([placed]) })),
       ...apps.map(({ app }): Choice => ({ label: `Ver os logs de ${splitKey(app.key).name}`, icon: "logs", onPick: () => inspect({ machineId: machine.id, key: app.key }, "logs") })),
       { label: "Abrir terminal na raiz do projeto", icon: "terminal", onPick: () => openTerminal(machine.id, { folder: root }) },
-      wide && { label: "Abrir na IDE", icon: "open-out", onPick: () => openIde({ machineId: machine.id, folder: root }) },
       wide && { label: `Abrir o projeto no ${outsideName}`, icon: "open-out", onPick: () => openOutside({ path: root }) },
       wide && path !== undefined && { label: `Abrir este arquivo no ${outsideName}`, icon: "open-out", onPick: openHere },
       { label: "Novo arquivo", icon: "plus", onPick: () => setNaming({ type: "file", folder: here }) },
@@ -476,7 +473,6 @@ export function Workspace({ machine, folder, file, at }: Props): ReactNode {
     { icon: "menu", label: "Ver todos os comandos", keys: "Ctrl Shift P", onSelect: openCommands },
     { icon: "file-new", label: "Novo arquivo", onSelect: () => setNaming({ type: "file", folder: here }) },
     { icon: "terminal", label: "Abrir terminal aqui", onSelect: () => openTerminal(machine.id, { folder: root }) },
-    { icon: "open-out", label: "Abrir na IDE", onSelect: () => openIde({ machineId: machine.id, folder: root }) },
     { icon: "open-out", label: `Abrir no ${outsideName}`, onSelect: () => openOutside({ path: root }) },
     { icon: "logs", label: "Ver a pasta como lista", onSelect: () => setListing(true) },
   ];
@@ -498,7 +494,6 @@ export function Workspace({ machine, folder, file, at }: Props): ReactNode {
         <button type="button" className="head-search" disabled={!here} aria-label="Abrir arquivo" title="Abrir arquivo (Ctrl P)" onClick={() => setPicking("here")}><Icon name="search" /><span>Abrir arquivo em {name}</span><kbd>Ctrl P</kbd></button>
         <div className="head-tools">
           {wide && <button type="button" className="icon-button" aria-label="Lateral" title="Lateral (Ctrl B)" aria-pressed={hasSide} onClick={() => setView(view ? "" : "files")}><Icon name="sidebar" /></button>}
-          {wide && <button type="button" className="ide-button" disabled={!here} title="Abrir este projeto na PMX IDE, neste computador" onClick={() => openIde({ machineId: machine.id, folder: root })}>Abrir na IDE</button>}
           <button type="button" className="icon-button" disabled={!here} aria-label="Abrir terminal nesta pasta" title="Abrir terminal nesta pasta" onClick={() => openTerminal(machine.id, { folder: here })}><Icon name="terminal" /></button>
           {wide && here && <Menu label={`Abrir no ${outsideName}`} icon="open-out" items={[
             { label: `Abrir o projeto no ${outsideName}`, icon: "folder", onSelect: () => openOutside({ path: root }) },
@@ -575,7 +570,6 @@ export function Workspace({ machine, folder, file, at }: Props): ReactNode {
         setAsking(undefined);
         openOutside(asking, editor, at);
       }} />}
-      {ideView}
       {choosing && <Picker {...choosing} onClose={() => setChoosing(undefined)} />}
       {moving && <div className="file-progress" role="status"><p><span>{moving.text}</span><b>{Math.round(moving.share * 100)}%</b></p><progress value={moving.share} aria-label={moving.text} /></div>}
       {naming && (

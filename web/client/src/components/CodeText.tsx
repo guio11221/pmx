@@ -3,7 +3,6 @@ import type { LogTarget } from "@web/api.ts";
 import { fullPath, ownPlace, placesIn, type Place } from "@/lib/codePlaces.ts";
 import { useCodePlaces, type CodePlaces } from "@/live/useCodePlaces.ts";
 import { Icon } from "./Icon.tsx";
-import { useOpenIde } from "./useOpenIde.tsx";
 
 function PlaceLink({ place, places, className, children }: { place: Place; places: CodePlaces; className: string; children: ReactNode }): ReactNode {
   const onClick = (event: MouseEvent) => {
@@ -34,16 +33,7 @@ export function CodeText({ text, target }: { text: string; target: LogTarget }):
 /** Vai direto ao ponto da falha no código do projeto. Não aparece se o texto só cita bibliotecas, ou nada. */
 export function OpenCode({ text, target }: { text: string; target: LogTarget }): ReactNode {
   const places = useCodePlaces(target);
-  const { openIde, view } = useOpenIde();
   const place = places && ownPlace(text, places.cwd);
   if (!place) return null;
-  const { machineId, key } = target;
-  const { root } = places;
-  return (
-    <>
-      <PlaceLink className="button" places={places} place={place}><Icon name="code" />Abrir no código</PlaceLink>
-      {root && <button type="button" title={`Abrir na PMX IDE, neste computador: ${place.path}, linha ${place.line}`} onClick={() => openIde({ machineId, folder: root, place: { ...place, key } })}><Icon name="open-out" />Abrir na IDE</button>}
-      {view}
-    </>
-  );
+  return <PlaceLink className="button" places={places} place={place}><Icon name="code" />Abrir no código</PlaceLink>;
 }

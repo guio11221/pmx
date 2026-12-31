@@ -48,8 +48,6 @@ export const paths = {
   databaseBackups: path.join(home, "databases"),
   /** O programa que o Git roda para perguntar algo. */
   askpass: path.join(home, "askpass.sh"),
-  /** O servidor da PMX IDE: o programa, as extensões e as configurações. */
-  editor: path.join(home, "editor"),
   /** Log do agente que fala com o painel web. */
   agentLog: path.join(home, "agent.log"),
   /** Log do próprio daemon. */

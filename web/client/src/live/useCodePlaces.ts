@@ -1,7 +1,6 @@
 import type { FileList } from "@pmx/link.ts";
 import { mapPathOf, mayHaveMap, originalPlace, type Place } from "@/lib/codePlaces.ts";
 import { readWhole, splitPath, whyNoFiles } from "@/lib/files.ts";
-import { projectAround } from "@/lib/projectRoot.ts";
 import { filesPath, openPage } from "@/lib/route.ts";
 import type { LogTarget } from "@web/api.ts";
 import { LOCKED, usePanel } from "./PanelContext.ts";
@@ -11,8 +10,6 @@ const MAX_MAP = 20 * 1024 * 1024;
 export interface CodePlaces {
   /** Onde o app roda, de onde partem os caminhos relativos. */
   cwd?: string;
-  /** O projeto do app, para abrir na IDE. */
-  root?: string;
   hrefOf: (place: Place) => string;
   open: (place: Place) => Promise<void>;
 }
@@ -47,5 +44,5 @@ export function useCodePlaces({ machineId, key }: LogTarget): CodePlaces | undef
       openPage(hrefOf(place));
     }
   };
-  return { cwd, root: cwd && (projectAround(machine, cwd) ?? cwd), hrefOf, open };
+  return { cwd, hrefOf, open };
 }
