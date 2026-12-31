@@ -14,3 +14,8 @@ export async function copyText(text: string): Promise<boolean> {
   before?.focus();
   return done;
 }
+
+/** O que está copiado, se o navegador deixar ler. Sem https, ou se a pessoa não permitir, só o Ctrl+V funciona. */
+export async function readCopied(): Promise<string | undefined> {
+  return navigator.clipboard?.readText?.().catch(() => undefined);
+}

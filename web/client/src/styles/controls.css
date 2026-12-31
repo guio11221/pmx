@@ -37,11 +37,15 @@ input[type="checkbox"] { min-height: 0; width: 16px; height: 16px; margin: 0; ac
 .segmented button:focus-visible { outline-offset: -2px; }
 
 .menu { display: inline-flex; }
-.menu-list { position: fixed; inset: auto; display: grid; margin: 0; min-width: 210px; max-width: min(320px, 100vw - 16px); padding: 5px; border: 1px solid var(--rule-strong); border-radius: 6px; background: var(--panel); box-shadow: var(--shadow); }
+.menu-list { position: fixed; max-height: calc(100dvh - 16px); overflow-y: auto; outline: 0; inset: auto; display: grid; margin: 0; min-width: 210px; max-width: min(320px, 100vw - 16px); padding: 5px; border: 1px solid var(--rule-strong); border-radius: 6px; background: var(--panel); box-shadow: var(--shadow); }
 .menu-list button { justify-content: flex-start; gap: 11px; min-height: 32px; padding: 4px 10px; border: 0; background: none; font-weight: 400; }
 .menu-list button:hover:enabled, .menu-list button:focus-visible { outline: 0; background: var(--raised); }
 .menu-list .icon { width: 15px; height: 15px; color: var(--ink-2); }
 .menu-list .danger .icon { color: inherit; }
+.menu-list kbd { margin-left: auto; padding-left: 24px; color: var(--ink-2); font: 11.5px var(--sans); }
+.menu-list .apart { position: relative; margin-top: 11px; }
+.menu-list .apart:first-child { margin-top: 0; }
+.menu-list .apart:not(:first-child)::before { position: absolute; top: -6px; right: 4px; left: 4px; height: 1px; background: var(--rule); content: ""; }
 
 .settings { display: grid; max-width: 640px; }
 .setting { display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 52px; padding: 7px 0; border-bottom: 1px solid var(--rule); }

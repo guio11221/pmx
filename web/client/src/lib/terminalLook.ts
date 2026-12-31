@@ -120,6 +120,18 @@ export function chromeOf({ background, foreground, accent, light, colors }: Term
   };
 }
 
+/** Uma cor do tema para cada servidor, para não digitar no errado. O vermelho fica para os problemas. */
+export function serverColor({ colors }: TerminalTheme, position: number): string {
+  return [colors.cyan, colors.yellow, colors.magenta, colors.blue, colors.green][position % 5]!;
+}
+
+/** O título que o programa escolheu, sem o caminho e o ".exe" com que o Windows o anuncia. */
+export function programTitle(title: string | undefined): string | undefined {
+  const program = /^(?:.*: )?[A-Za-z]:\\(?:.*\\)?([^\\]+)\.exe\s*$/i.exec(title ?? "")?.[1];
+  if (!program) return title;
+  return /^powershell$/i.test(program) ? "PowerShell" : program;
+}
+
 /** O que o shell diz de si, como "root@loja: /var/www", separado em quem e onde. */
 export function shellPlace(title: string | undefined): { who: string; folder: string } | undefined {
   const found = /^([^\s@:]+@[^\s@:]+):\s*(\S.*)$/.exec(title ?? "");

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { isAnswer, pastedLines } from "../src/lib/terminal.ts";
-import { chromeOf, contrast, lookFrom, shellPlace, THEMES, USUAL_LOOK } from "../src/lib/terminalLook.ts";
+import { isAnswer, pastedLines, withCtrl } from "../src/lib/terminal.ts";
+import { chromeOf, contrast, lookFrom, programTitle, serverColor, shellPlace, THEMES, USUAL_LOOK } from "../src/lib/terminalLook.ts";
 
 describe("terminal", () => {
   test("separa o que o emulador responde do que a pessoa digita", () => {
@@ -14,6 +14,11 @@ describe("terminal", () => {
     assert.deepEqual(pastedLines("ls -la\n"), []);
     assert.deepEqual(pastedLines("cd /var\r\n\r\nrm x\r\n"), ["cd /var", "rm x"]);
   });
+
+  test("o Ctrl do celular vale para uma letra, e não estraga o resto", () => {
+    assert.deepEqual(["c", "D", "[", " "].map(withCtrl), ["\x03", "\x04", "\x1b", "\0"]);
+    for (const same of ["\r", "\x1b[A", "ls", "é", "1"]) assert.equal(withCtrl(same), same);
+  });
 });
 
 describe("aparência do terminal", () => {
@@ -25,6 +30,7 @@ describe("aparência do terminal", () => {
       assert.ok(contrast(chrome["--ink"]!, chrome["--raised"]!) >= 4.5, `${id}: bloco`);
       assert.ok(contrast(chrome["--on-accent"]!, theme.accent) >= 4.5, `${id}: texto sobre a cor de destaque`);
       assert.ok(contrast(theme.foreground, theme.selection) >= 3, `${id}: selecionado`);
+      for (let i = 0; i < 5; i++) assert.ok(contrast(serverColor(theme, i), theme.background) >= 3, `${id}: cor do servidor ${i}`);
     }
   });
 
@@ -32,6 +38,12 @@ describe("aparência do terminal", () => {
     assert.deepEqual(lookFrom(null), USUAL_LOOK);
     assert.deepEqual(lookFrom({ theme: "toString", font: "x\", url(y)", fontSize: "9", spacing: 3, cursor: null, blink: 1 }), USUAL_LOOK);
     assert.deepEqual(lookFrom({ theme: "nord", fontSize: 99, blink: false }), { ...USUAL_LOOK, theme: "nord", fontSize: 22, blink: false });
+  });
+
+  test("o título do Windows vira só o nome do programa", () => {
+    assert.equal(programTitle("C:\\WINDOWS\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"), "PowerShell");
+    assert.equal(programTitle("Administrador: C:\\Windows\\System32\\cmd.exe"), "cmd");
+    for (const same of [undefined, "htop", "npm run dev"]) assert.equal(programTitle(same), same);
   });
 
   test("separa quem e onde do que o shell diz de si", () => {

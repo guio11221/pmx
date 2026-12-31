@@ -115,9 +115,11 @@ describe("conexão com o PMX", { skip }, () => {
 
   test("os eventos vão para o banco sem repetir, e o histórico os devolve", async () => {
     await until("evento gravado", async () => (await panel.db.event.count({ where: { type: "started" } })) > 0);
+    const folder = page.machine(machine.id)!.apps[0]!.cwd;
+    assert.ok(folder);
     await box.pmx("kill"); // Também encerra o agente.
     await until("desconectou", () => page.machine(machine.id)?.online === false);
-    assert.deepEqual(page.machine(machine.id)!.apps.map(({ key, off, status }) => ({ key, off, status })), [{ key: KEY, off: true, status: "stopped" }], "o app continua na lista, desligado");
+    assert.deepEqual(page.machine(machine.id)!.apps.map(({ key, off, status, cwd }) => ({ key, off, status, cwd })), [{ key: KEY, off: true, status: "stopped", cwd: folder }], "o app continua na lista, desligado e com a pasta");
     await box.pmx("list"); // Reabre o daemon e, com ele, o agente.
     await until("reconectou", () => page.machine(machine.id)?.online === true && page.machine(machine.id)!.events.length > 0);
     assert.ok(page.machine(machine.id)!.apps.every((app) => !app.off));
